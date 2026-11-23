@@ -4,6 +4,24 @@ import { createHmac } from 'crypto';
 
 const prisma = new PrismaClient();
 
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function daysAgo(days: number): Date {
+  return new Date(Date.now() - days * MILLISECONDS_PER_DAY);
+}
+
+function endingDaysAgo<T extends { date: string }>(
+  sessions: T[],
+  lastSessionDaysAgo: number,
+): (Omit<T, 'date'> & { date: Date })[] {
+  const lastRecordedDate = new Date(sessions[sessions.length - 1].date).getTime();
+  const shift = daysAgo(lastSessionDaysAgo).getTime() - lastRecordedDate;
+  return sessions.map((session) => ({
+    ...session,
+    date: new Date(new Date(session.date).getTime() + shift),
+  }));
+}
+
 async function main(): Promise<void> {
   console.log('🌱 Seeding database...');
 
@@ -149,7 +167,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient1.id,
       name: 'Protocolo Fase 2 – Recuperación Activa',
-      startDate: new Date('2026-01-15'),
+      startDate: daysAgo(32),
       status: 'ACTIVE',
       therapistNotes: 'Aumentar dificultad cada 2 semanas según tolerancia.',
       items: {
@@ -181,12 +199,12 @@ async function main(): Promise<void> {
     { date: '2026-02-15', score: 79, dur: 1290 },
   ];
 
-  for (const s of sessions1) {
+  for (const s of endingDaysAgo(sessions1, 1)) {
     const acc = s.score;
     await prisma.session.create({
       data: {
         routineId: routine1.id,
-        date: new Date(s.date),
+        date: s.date,
         durationSeconds: s.dur,
         score: acc,
         isSynced: true,
@@ -202,6 +220,25 @@ async function main(): Promise<void> {
       },
     });
   }
+
+  await prisma.routine.create({
+    data: {
+      patientId: patient1.id,
+      name: 'Protocolo Fase 3 – Fortalecimiento',
+      startDate: daysAgo(0),
+      status: 'DRAFT',
+      therapistNotes: 'Activar cuando la precisión promedio supere 80%.',
+      items: {
+        create: [
+          { exerciseId: exEyesInverse.id, orderIndex: 0, sets: 2, repsPerSet: 10, targetHoldSeconds: 0, restBetweenSets: 20, difficultyLevel: 1.2, strictMode: false, allowSkip: true },
+          { exerciseId: exBrows.id,       orderIndex: 1, sets: 3, repsPerSet: 12, targetHoldSeconds: 4, restBetweenSets: 30, difficultyLevel: 1.4, strictMode: true,  allowSkip: false },
+          { exerciseId: exSmile.id,       orderIndex: 2, sets: 3, repsPerSet: 12, targetHoldSeconds: 5, restBetweenSets: 30, difficultyLevel: 1.5, strictMode: true,  allowSkip: false },
+          { exerciseId: exKiss.id,        orderIndex: 3, sets: 3, repsPerSet: 10, targetHoldSeconds: 4, restBetweenSets: 30, difficultyLevel: 1.2, strictMode: false, allowSkip: true },
+          { exerciseId: exJaw.id,         orderIndex: 4, sets: 1, repsPerSet: 6,  targetHoldSeconds: 5, restBetweenSets: 60, difficultyLevel: 0.8, strictMode: false, allowSkip: true },
+        ],
+      },
+    },
+  });
 
   // --- Patient 2: Síndrome de Ramsay Hunt – baja adherencia, pocas sesiones
   const patient2 = await prisma.patient.create({
@@ -226,7 +263,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient2.id,
       name: 'Protocolo Inicial – Fase 1',
-      startDate: new Date('2026-02-01'),
+      startDate: daysAgo(24),
       status: 'ACTIVE',
       therapistNotes: 'Ejercicios suaves únicamente. No forzar movimientos.',
       items: {
@@ -245,12 +282,12 @@ async function main(): Promise<void> {
     { date: '2026-02-20', score: 25, dur: 640 },
   ];
 
-  for (const s of sessions2) {
+  for (const s of endingDaysAgo(sessions2, 5)) {
     const acc = s.score;
     await prisma.session.create({
       data: {
         routineId: routine2.id,
-        date: new Date(s.date),
+        date: s.date,
         durationSeconds: s.dur,
         score: acc,
         isSynced: true,
@@ -288,7 +325,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient3.id,
       name: 'Protocolo Post-Quirúrgico Intensivo',
-      startDate: new Date('2025-12-01'),
+      startDate: daysAgo(42),
       status: 'ACTIVE',
       therapistNotes: 'Paciente con alta adherencia. Protocolo intensivo autorizado.',
       items: {
@@ -325,12 +362,12 @@ async function main(): Promise<void> {
     { date: '2026-01-11', score: 87, dur: 1540 },
   ];
 
-  for (const s of sessions3) {
+  for (const s of endingDaysAgo(sessions3, 0.2)) {
     const acc = s.score;
     await prisma.session.create({
       data: {
         routineId: routine3.id,
-        date: new Date(s.date),
+        date: s.date,
         durationSeconds: s.dur,
         score: acc,
         isSynced: true,
@@ -371,7 +408,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient4.id,
       name: 'Protocolo Básico',
-      startDate: new Date('2026-01-10'),
+      startDate: daysAgo(14),
       status: 'ACTIVE',
       items: {
         create: [
@@ -382,11 +419,10 @@ async function main(): Promise<void> {
     },
   });
 
-  // Solo 2 sesiones hace tiempo – aparece como paciente en riesgo
   await prisma.session.create({
     data: {
       routineId: routine4.id,
-      date: new Date('2026-01-12'),
+      date: daysAgo(12),
       durationSeconds: 480,
       score: 35,
       isSynced: true,
@@ -402,7 +438,7 @@ async function main(): Promise<void> {
   await prisma.session.create({
     data: {
       routineId: routine4.id,
-      date: new Date('2026-01-15'),
+      date: daysAgo(9),
       durationSeconds: 510,
       score: 38,
       isSynced: true,
@@ -421,23 +457,27 @@ async function main(): Promise<void> {
     throw new Error('PIN_HMAC_SECRET must match the API to seed the demo access code');
   }
   const accessCodeHash = createHmac('sha256', pinHmacSecret).update('123456').digest('hex');
-  await prisma.patient.create({
+  const demoPatient = await prisma.patient.create({
+    include: { routines: true },
     data: {
       therapistId: therapist.id,
       firstName: 'Demo',
       lastName: 'Paciente',
       dateOfBirth: new Date('1985-06-15'),
       gender: 'OTHER',
+      phoneNumber: '55 5678 9012',
       email: 'demo@symma.com',
       status: 'ACTIVE',
       diagnosis: 'Parálisis de Bell',
       initialParalysisDegree: 4,
-      clinicalNotes: 'Paciente de prueba para desarrollo móvil.',
+      clinicalNotes: 'Parálisis grado IV. Realiza la rutina desde la app móvil con buena constancia.',
+      emergencyContactName: 'Lucía Paciente',
+      emergencyContactPhone: '55 5555 6666',
       accessCodeHash,
       routines: {
         create: {
           name: 'Rutina Demo – Todos los Módulos',
-          startDate: new Date('2026-01-01'),
+          startDate: daysAgo(10),
           status: 'ACTIVE',
           items: {
             create: [
@@ -454,6 +494,37 @@ async function main(): Promise<void> {
     },
   });
 
+  const demoSessions = [
+    { daysAgo: 8, score: 52, dur: 840 },
+    { daysAgo: 6, score: 56, dur: 870 },
+    { daysAgo: 4, score: 61, dur: 900 },
+    { daysAgo: 2, score: 64, dur: 915 },
+    { daysAgo: 1, score: 68, dur: 930 },
+  ];
+
+  for (const s of demoSessions) {
+    const acc = s.score;
+    await prisma.session.create({
+      data: {
+        routineId: demoPatient.routines[0].id,
+        date: daysAgo(s.daysAgo),
+        durationSeconds: s.dur,
+        score: acc,
+        isSynced: true,
+        items: {
+          create: [
+            { exerciseId: exEyes.id,        repsCompleted: 10, averageAccuracy: Math.max(0, acc - 4) },
+            { exerciseId: exEyesInverse.id, repsCompleted: 10, averageAccuracy: Math.max(0, acc - 6) },
+            { exerciseId: exBrows.id,       repsCompleted: 30, averageAccuracy: acc },
+            { exerciseId: exSmile.id,       repsCompleted: 30, averageAccuracy: Math.min(100, acc + 3) },
+            { exerciseId: exKiss.id,        repsCompleted: 16, averageAccuracy: Math.max(0, acc - 2) },
+            { exerciseId: exJaw.id,         repsCompleted: 5,  averageAccuracy: Math.min(100, acc + 5) },
+          ],
+        },
+      },
+    });
+  }
+
   console.log('✅ Patients + Routines + Sessions created');
   console.log('');
   console.log('─────────────────────────────────────────────────────');
@@ -462,7 +533,7 @@ async function main(): Promise<void> {
   console.log('🏥 Clinic:      Clínica de Rehabilitación Facial Symma');
   console.log('');
   console.log('👤 Admin:       admin@symma.com        / Admin123!');
-  console.log('👤 Therapist:   dra.garcia@symma.com   / Therapist123!');
+  console.log('👤 Specialist:  dra.garcia@symma.com   / Therapist123!');
   console.log('');
   console.log('📱 Mobile demo: demo@symma.com         / Code: 123456');
   console.log('');
@@ -470,10 +541,10 @@ async function main(): Promise<void> {
   console.log('');
   console.log('🧑‍🦽 Patients (5):');
   console.log('   Carlos Mendoza  – Bell grado V,        14 sesiones, progreso bueno');
-  console.log('   Laura Vázquez   – Ramsay Hunt grado VI, 3 sesiones, adherencia baja');
+  console.log('   Laura Vázquez   – Ramsay Hunt grado VI, 3 sesiones, 5 días inactiva');
   console.log('   Ana Reyes       – Post-quirúrgica IV,  18 sesiones, progreso excelente');
-  console.log('   Miguel Herrera  – Bell grado III,       2 sesiones, EN RIESGO');
-  console.log('   Demo Paciente   – Pruebas móvil, todos los módulos, sin sesiones');
+  console.log('   Miguel Herrera  – Bell grado III,       2 sesiones, 9 días inactivo');
+  console.log('   Demo Paciente   – App móvil, todos los módulos, 5 sesiones');
   console.log('─────────────────────────────────────────────────────');
 }
 

@@ -105,7 +105,7 @@
   },
   "login": {
     "welcomeBack": "Welcome back",
-    "enterCredentials": "Enter your credentials to access the Symma patient portal.",
+    "enterCredentials": "Enter your credentials to access the Symma specialist portal.",
     "enterPassword": "Enter your password",
     "emailPlaceholder": "name@clinic.com"
   },
