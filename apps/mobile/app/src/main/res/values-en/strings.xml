@@ -63,7 +63,7 @@
     <string name="home_exercises_count">%d exercises</string>
     <string name="home_start_session">Start Session</string>
     <string name="home_no_routine_title">No routine found</string>
-    <string name="home_no_routine_desc">Check your internet connection or contact your therapist.</string>
+    <string name="home_no_routine_desc">Check your internet connection or contact your specialist.</string>
     <string name="home_try_again">Try again</string>
     <string name="home_sync_error">Sync error</string>
     <string name="home_retry">Retry</string>
@@ -161,7 +161,7 @@
 
     <!-- Enums -->
     <string name="enum_role_admin">Administrator</string>
-    <string name="enum_role_therapist">Therapist</string>
+    <string name="enum_role_therapist">Specialist</string>
     <string name="enum_gender_male">Male</string>
     <string name="enum_gender_female">Female</string>
     <string name="enum_gender_other">Other</string>

@@ -27,7 +27,7 @@ Abreviaturas de rutas:
 | SYM-012 | La escala única de `averageAccuracy` es 0–100 en contrato y base de datos. |
 | SYM-020 | Se cambia el código: ventana de calibración de 3 s y wizard de 5 pasos, como dice la documentación. |
 | SYM-021 | Se implementa: la calibración se cifra en el dispositivo y se envía al backend con la sesión. |
-| SYM-032 | Se agrega el estado DRAFT; el clon queda en borrador hasta que el terapeuta lo activa. |
+| SYM-032 | Se agrega el estado DRAFT; el clon queda en borrador hasta que el especialista lo activa. |
 | SYM-041 | Se implementa: SQLCipher y autenticación offline. |
 | SYM-042 | Se implementa: almacenamiento S3 y snapshot del mejor intento. |
 | SYM-045 | Se implementa: solo ADMIN modifica el catálogo global. |
@@ -64,7 +64,7 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 | SYM-002 | Validar propiedad de la rutina en `POST /sessions` | API | P0 | Hecho |
 | SYM-003 | Login de paciente con identificador y límite de intentos | API + Móvil | P0 | Hecho |
 | SYM-004 | Dejar de exponer el hash del PIN y endurecer su generación | API | P0 | Hecho |
-| SYM-005 | Revocar acceso de verdad (PIN revocado, paciente archivado, terapeuta inactivo) | API | P0 | Hecho |
+| SYM-005 | Revocar acceso de verdad (PIN revocado, paciente archivado, especialista inactivo) | API | P0 | Hecho |
 | SYM-006 | Quitar secretos por defecto y completar `.env.example` | API + Infra | P0 | Hecho |
 | SYM-007 | Móvil: quitar logs con PIN/JWT, tráfico en claro y backup de datos clínicos | Móvil | P0 | Hecho |
 | SYM-008 | Resolver la métrica de simetría facial (Decisión) | Móvil + Tesis | P0 | En progreso |
@@ -119,10 +119,10 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 
 ### SYM-001 · Proteger los endpoints de analítica
 - **Requerimientos:** RF-008, RF-009, RNF-014.
-- **Problema:** `GET /routines/:id/stats` y `GET /routines/:id/history` no tienen guard ni filtro por terapeuta. Cualquiera con un id de rutina lee el historial clínico sin token.
+- **Problema:** `GET /routines/:id/stats` y `GET /routines/:id/history` no tienen guard ni filtro por especialista. Cualquiera con un id de rutina lee el historial clínico sin token.
 - **Evidencia:** `api/analytics/analytics.controller.ts:5-10,85`. El test `apps/api/test/sessions.e2e-spec.ts:153-155` llama sin token y espera 200.
-- **Qué hacer:** agregar el guard JWT de terapeuta y verificar que la rutina pertenece a un paciente del terapeuta autenticado.
-- **Listo cuando:** sin token responde 401; con token de otro terapeuta responde 403/404; hay test e2e de ambos casos.
+- **Qué hacer:** agregar el guard JWT de especialista y verificar que la rutina pertenece a un paciente del especialista autenticado.
+- **Listo cuando:** sin token responde 401; con token de otro especialista responde 403/404; hay test e2e de ambos casos.
 
 ### SYM-002 · Validar propiedad de la rutina en `POST /sessions`
 - **Requerimientos:** RF-009, RF-037, RNF-014.
@@ -147,9 +147,9 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 
 ### SYM-005 · Revocar acceso de verdad
 - **Requerimientos:** RF-005, RF-007, RNF-040.
-- **Problema:** revocar el PIN no invalida los JWT ya emitidos (7 días); un paciente ARCHIVED sigue entrando; la estrategia del terapeuta no revisa `isActive`. Paciente y terapeuta comparten secreto y caducidad.
+- **Problema:** revocar el PIN no invalida los JWT ya emitidos (7 días); un paciente ARCHIVED sigue entrando; la estrategia del especialista no revisa `isActive`. Paciente y especialista comparten secreto y caducidad.
 - **Evidencia:** `api/auth/strategies/patient-jwt.strategy.ts:19-32`, `api/auth/jwt.strategy.ts:22-32`, `api/auth/auth.module.ts:21`.
-- **Qué hacer:** en `validate` de cada estrategia, rechazar si el paciente no tiene PIN activo o está archivado, y si el terapeuta está inactivo. Separar la caducidad por tipo de usuario.
+- **Qué hacer:** en `validate` de cada estrategia, rechazar si el paciente no tiene PIN activo o está archivado, y si el especialista está inactivo. Separar la caducidad por tipo de usuario.
 - **Listo cuando:** tras revocar el PIN, el token anterior recibe 401.
 
 ### SYM-006 · Quitar secretos por defecto y completar `.env.example`
@@ -275,7 +275,7 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 - **Requerimientos:** brief §5 (`calibration_vector`).
 - **Problema:** la calibración se guarda en `SharedPreferences` sin cifrar y nunca llega al backend; el esquema de Prisma ya no tiene `calibration_vector`.
 - **Evidencia:** `mobile/data/repository/CalibrationRepositoryImpl.kt:24-37`, `mobile/core/di/DatabaseModule.kt:106-108`.
-- **Qué decidir:** si el terapeuta necesita ver la calibración (entonces se envía con la sesión) o si se retira del modelo de datos de la tesis.
+- **Qué decidir:** si el especialista necesita ver la calibración (entonces se envía con la sesión) o si se retira del modelo de datos de la tesis.
 - **Listo cuando:** la decisión está reflejada en el brief y, si aplica, en el contrato de sesiones.
 
 ### SYM-022 · Reparar `CalibrationViewModelTest`
@@ -353,7 +353,7 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 - **Problema:** el clon se crea ACTIVE con fecha de hoy, dejando dos rutinas activas; el móvil toma el clon. La doc dice DRAFT, estado que no existe en el esquema.
 - **Evidencia:** `api/routines/routines.service.ts:261-296`.
 - **Qué hacer:** definir el estado del clon (agregar DRAFT o archivar la original) y garantizar una sola rutina activa por paciente.
-- **Listo cuando:** clonar no cambia la rutina que recibe el paciente hasta que el terapeuta la activa.
+- **Listo cuando:** clonar no cambia la rutina que recibe el paciente hasta que el especialista la activa.
 
 ### SYM-033 · El contenedor de la API no arranca con Docker Compose
 - **Requerimientos:** RNF-034.
@@ -363,7 +363,7 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 
 ### SYM-034 · Escribir los tests que los RNF citan como evidencia
 - **Problema:** varios criterios de medición nombran tests que no existen o no prueban lo que dicen.
-- **Faltan:** acceso con JWT de otro terapeuta → 403 (RNF-014); crear paciente sin JWT → 401 (RNF-040); unitarios de `AuthService` (RNF-012); `TokenManager` (RNF-013); resultados vacíos y errores de MediaPipe (RNF-010); `syncRoutine()` en `HomeViewModelTest` (RNF-005); medición de tiempos en `mobile.e2e-spec.ts` y k6 (RNF-003, RNF-004). Sin cobertura: auth y mobile en la API; login, pacientes, PIN y middleware en web; ningún test instrumentado en Android.
+- **Faltan:** acceso con JWT de otro especialista → 403 (RNF-014); crear paciente sin JWT → 401 (RNF-040); unitarios de `AuthService` (RNF-012); `TokenManager` (RNF-013); resultados vacíos y errores de MediaPipe (RNF-010); `syncRoutine()` en `HomeViewModelTest` (RNF-005); medición de tiempos en `mobile.e2e-spec.ts` y k6 (RNF-003, RNF-004). Sin cobertura: auth y mobile en la API; login, pacientes, PIN y middleware en web; ningún test instrumentado en Android.
 - **Listo cuando:** cada RNF que cita un test apunta a uno que existe y pasa, o el criterio se reescribe.
 
 ## P2
@@ -395,7 +395,7 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 ### SYM-039 · Parámetros de la rutina que se pierden en Room
 - **Problema:** `engageThreshold` y `releaseThreshold` llegan del backend pero la entidad de Room no los guarda; el tipo de ejercicio se deduce de `holdTimeSeconds > 0` ignorando `exercise.type`. El modo estricto reinicia por un solo frame bajo el umbral, sin margen.
 - **Evidencia:** `mobile/data/mapper/RoutineMapper.kt:84-127`, `mobile/domain/model/RoutineItem.kt:28`, `mobile/presentation/player/PlayerViewModel.kt:324-327`.
-- **Listo cuando:** el Player usa los umbrales y el tipo que definió el terapeuta.
+- **Listo cuando:** el Player usa los umbrales y el tipo que definió el especialista.
 - **Avance (2026-11-19, sin commitear):** el tipo sale de `exercise.type` y el modo estricto tolera 300 ms. **Reclamo falso:** `engageThreshold`/`releaseThreshold` no llegan del backend (no existen en la API ni en Prisma). **Falta (decisión):** si el backend los expondrá; confirmar los 300 ms y el hold mínimo de 1 s.
 
 ### SYM-040 · Pantalla de resumen sin métricas por ejercicio
@@ -428,7 +428,7 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 - **Avance (2026-11-19, sin commitear):** `browserslist`, tokens de contraste (`brand` #0f766e, 5.47:1), Zod en formularios de paciente y ejercicio, y página `/privacy`. **Falta:** revisión legal del aviso y datos del responsable; corregir el 4.55:1 de RNF-020; el punto de Server Components.
 
 ### SYM-045 · Aplicar el rol ADMIN en el catálogo global
-- **Problema:** no existe `RolesGuard`; cualquier terapeuta puede editar o borrar ejercicios del catálogo que usan otros.
+- **Problema:** no existe `RolesGuard`; cualquier especialista puede editar o borrar ejercicios del catálogo que usan otros.
 - **Evidencia:** `api/exercises/exercises.controller.ts`.
 - **Listo cuando:** solo ADMIN modifica el catálogo, o la tesis documenta que es compartido.
 

@@ -1,7 +1,7 @@
 {
   "Role": {
     "ADMIN": "Administrador",
-    "THERAPIST": "Terapeuta"
+    "THERAPIST": "Especialista"
   },
   "Gender": {
     "MALE": "Masculino",

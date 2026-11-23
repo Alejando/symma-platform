@@ -84,7 +84,7 @@ Android native internationalization using string resources and Kotlin extension 
 
     <!-- Enums - Role -->
     <string name="enum_role_admin">Administrador</string>
-    <string name="enum_role_therapist">Terapeuta</string>
+    <string name="enum_role_therapist">Especialista</string>
 
     <!-- Enums - Gender -->
     <string name="enum_gender_male">Masculino</string>

@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 const mockTranslations = {
   Role: {
     ADMIN: 'Administrador',
-    THERAPIST: 'Terapeuta'
+    THERAPIST: 'Especialista'
   }
 };
 

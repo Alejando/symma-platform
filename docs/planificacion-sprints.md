@@ -85,15 +85,15 @@ La siguiente tabla presenta todas las historias de usuario del proyecto ordenada
 | ID | Título | Actor | Sprint | Prioridad | Story Points |
 |:---|:-------|:------|:------:|:---------:|:------------:|
 | US-001 | Configuración del Monorepo e Infraestructura Base | Sistema | 0 | Alta | 5 |
-| US-002 | Autenticación de Terapeuta en el Portal Web | Terapeuta | 0 | Alta | 5 |
-| US-003 | Gestión de Pacientes | Terapeuta | 0 | Alta | 8 |
-| US-004 | Creación de Rutinas Clínicas | Terapeuta | 1 | Alta | 8 |
-| US-007 | Catálogo y Gestión de Ejercicios | Terapeuta | 1 | Media | 5 |
-| US-005 | Vista de Perfil de Paciente con Tabs | Terapeuta | 2 | Alta | 5 |
-| US-006 | Analítica de Rutinas con Gráficas | Terapeuta | 2 | Alta | 8 |
-| US-008 | Ciclo de Vida de Rutinas | Terapeuta | 2 | Alta | 8 |
-| US-009 | Generación de PIN de Acceso para Paciente | Terapeuta | 2 | Alta | 5 |
-| US-010 | Dashboard Principal del Portal Web | Terapeuta | 2 | Alta | 8 |
+| US-002 | Autenticación de Especialista en el Portal Web | Especialista | 0 | Alta | 5 |
+| US-003 | Gestión de Pacientes | Especialista | 0 | Alta | 8 |
+| US-004 | Creación de Rutinas Clínicas | Especialista | 1 | Alta | 8 |
+| US-007 | Catálogo y Gestión de Ejercicios | Especialista | 1 | Media | 5 |
+| US-005 | Vista de Perfil de Paciente con Tabs | Especialista | 2 | Alta | 5 |
+| US-006 | Analítica de Rutinas con Gráficas | Especialista | 2 | Alta | 8 |
+| US-008 | Ciclo de Vida de Rutinas | Especialista | 2 | Alta | 8 |
+| US-009 | Generación de PIN de Acceso para Paciente | Especialista | 2 | Alta | 5 |
+| US-010 | Dashboard Principal del Portal Web | Especialista | 2 | Alta | 8 |
 | US-011 | Gateway de Autenticación Móvil | Sistema | 3 | Alta | 5 |
 | US-012 | Configuración del Proyecto Android | Sistema | 3 | Alta | 5 |
 | US-013 | Cliente de Red Android con Retrofit | Sistema | 3 | Alta | 5 |
@@ -114,11 +114,11 @@ La siguiente tabla presenta todas las historias de usuario del proyecto ordenada
 | US-032 | Calibración Clínica Avanzada | Paciente | 8 | Alta | 13 |
 | US-028 | Motor de Ejercicios con Patrón Strategy | Sistema | 9 | Alta | 13 |
 | US-029 | Datos de Prueba (Seed) para Validación | Sistema | 9 | Media | 3 |
-| US-030 | Esquema Backend con Módulos Clínicos | Terapeuta | 9 | Alta | 8 |
+| US-030 | Esquema Backend con Módulos Clínicos | Especialista | 9 | Alta | 8 |
 | US-031 | Motor Clínico Avanzado en la App Móvil | Paciente | 9 | Alta | 13 |
 | US-033 | Contratos OpenAPI Centralizados | Sistema | 10 | Media | 5 |
 | US-034 | Sincronización Offline de Sesiones | Paciente | 10 | Alta | 8 |
-| US-035 | Vista de Analítica de Sesiones en Portal | Terapeuta | 10 | Alta | 8 |
+| US-035 | Vista de Analítica de Sesiones en Portal | Especialista | 10 | Alta | 8 |
 | US-036 | Internacionalización Español / Inglés | Sistema | 10 | Media | 5 |
 
 **Total de story points del proyecto: 257 puntos**
@@ -142,7 +142,7 @@ La siguiente tabla presenta todas las historias de usuario del proyecto ordenada
 | ID | Historia de Usuario | Story Points | Prioridad |
 |----|---------------------|:------------:|:---------:|
 | US-001 | Configuración del Monorepo e Infraestructura Base | 5 | Alta |
-| US-002 | Autenticación de Terapeuta en el Portal Web | 5 | Alta |
+| US-002 | Autenticación de Especialista en el Portal Web | 5 | Alta |
 | US-003 | Gestión de Pacientes | 8 | Alta |
 
 **Definición de Terminado (DoD):**
@@ -152,7 +152,7 @@ La siguiente tabla presenta todas las historias de usuario del proyecto ordenada
 - [ ] El portal Next.js es accesible en `http://localhost:4000` y redirige a `/login`
 - [ ] El login con `admin@symma.com` / `admin123` retorna un JWT válido y redirige a `/dashboard`
 - [ ] El CRUD de pacientes funciona: crear, listar, ver detalle y archivar (soft delete)
-- [ ] La isolación de datos entre terapeutas es funcional: un terapeuta no ve los pacientes de otro
+- [ ] La isolación de datos entre especialistas es funcional: un especialista no ve los pacientes de otro
 - [ ] Todos los campos del paciente (nombre, apellido, email, diagnóstico, House-Brackmann, etc.) se persisten correctamente
 
 **Entregables verificables:**
@@ -200,7 +200,7 @@ La siguiente tabla presenta todas las historias de usuario del proyecto ordenada
 
 | Campo | Valor |
 |-------|-------|
-| **Objetivo** | Completar el portal del terapeuta con perfil de paciente, analítica y ciclo de vida de rutinas |
+| **Objetivo** | Completar el portal del especialista con perfil de paciente, analítica y ciclo de vida de rutinas |
 | **Duración estimada** | 10 días hábiles (2 semanas) |
 | **Story Points** | 34 pts |
 
@@ -224,7 +224,7 @@ La siguiente tabla presenta todas las historias de usuario del proyecto ordenada
 - [ ] La revocación de PIN establece `auth_pin_hash = null` en la base de datos
 - [ ] El dashboard muestra KPIs de Pacientes Activos, Alertas de Cumplimiento y Eficacia Promedio con datos reales
 - [ ] Los datos del dashboard se renderizan desde Server Components de Next.js
-- [ ] Los datos del dashboard corresponden únicamente al terapeuta autenticado
+- [ ] Los datos del dashboard corresponden únicamente al especialista autenticado
 
 **Entregables verificables:**
 - Vista de perfil de paciente con navegación por tabs
@@ -547,7 +547,7 @@ La siguiente tabla presenta todas las historias de usuario del proyecto ordenada
 - [ ] El portal muestra la lista de sesiones con fecha, duración y métricas principales
 - [ ] El detalle de sesión muestra: nombre del ejercicio, reps completadas, precisión promedio y hold time promedio
 - [ ] La vista de analítica incluye una gráfica de línea o área de Recharts con la tendencia de precisión
-- [ ] Los datos de analítica corresponden únicamente al terapeuta autenticado
+- [ ] Los datos de analítica corresponden únicamente al especialista autenticado
 - [ ] El portal web usa `next-intl` y cambia todos los textos al cambiar idioma sin recargar la página
 - [ ] El backend usa `nestjs-i18n` y retorna mensajes en el idioma del header `Accept-Language`
 - [ ] La app Android usa archivos `strings.xml` separados (`values/` para ES, `values-en/` para EN)
@@ -614,7 +614,7 @@ La siguiente distribución refleja la naturaleza técnica del proyecto, con una 
 |:------|:------------:|:------------:|
 | Sistema | 107 pts | 15 |
 | Paciente | 100 pts | 13 |
-| Terapeuta | 63 pts | 8 |
+| Especialista | 63 pts | 8 |
 
 ### 4.5 Análisis de Riesgo por Sprint
 

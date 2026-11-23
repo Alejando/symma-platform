@@ -6,7 +6,7 @@
     "routines": "Routines",
     "settings": "Settings",
     "logout": "Log out",
-    "therapistPortal": "Therapist Portal"
+    "therapistPortal": "Specialist Portal"
   },
   "buttons": {
     "save": "Save",
@@ -326,14 +326,14 @@
     "en": "English"
   },
   "meta": {
-    "title": "Symma - Therapist Portal",
+    "title": "Symma - Specialist Portal",
     "description": "Facial paralysis rehabilitation platform"
   },
   "privacy": {
     "title": "Privacy notice",
-    "intro": "Symma is a facial paralysis rehabilitation platform. This notice describes how the personal data of the patients and therapists who use it is processed, in accordance with the Mexican Federal Law on the Protection of Personal Data Held by Private Parties (LFPDPPP).",
+    "intro": "Symma is a facial paralysis rehabilitation platform. This notice describes how the personal data of the patients and specialists who use it is processed, in accordance with the Mexican Federal Law on the Protection of Personal Data Held by Private Parties (LFPDPPP).",
     "controllerTitle": "Data controller",
-    "controller": "The therapist or clinic that registers the patient in Symma is the controller of their personal data.",
+    "controller": "The specialist or clinic that registers the patient in Symma is the controller of their personal data.",
     "dataTitle": "Data collected",
     "data": "Identification and contact data (name, email, phone, date of birth, gender and emergency contact) and sensitive health data (diagnosis, paralysis grade, clinical notes and exercise session results).",
     "purposeTitle": "Purpose",
@@ -341,7 +341,7 @@
     "transfersTitle": "Transfers",
     "transfers": "The data is not transferred to third parties without the data subject's consent, except in the cases provided for by the LFPDPPP.",
     "rightsTitle": "ARCO rights",
-    "rights": "The data subject may request access, rectification, cancellation or opposition to the processing of their data, and may revoke their consent, by contacting the responsible therapist or clinic.",
+    "rights": "The data subject may request access, rectification, cancellation or opposition to the processing of their data, and may revoke their consent, by contacting the responsible specialist or clinic.",
     "changesTitle": "Changes to this notice",
     "changes": "Any change to this notice will be published on this page.",
     "link": "Privacy notice",

@@ -26,15 +26,15 @@
 | ID | Título | Actor | Sprint | Prioridad | RFC |
 |:---|:-------|:------|:-------|:----------|:----|
 | US-001 | Configuración del Monorepo e Infraestructura Base | Sistema | Sprint 0 | Alta | RFC-001 |
-| US-002 | Autenticación de Terapeuta en el Portal Web | Terapeuta | Sprint 0 | Alta | RFC-002 |
-| US-003 | Gestión de Pacientes | Terapeuta | Sprint 0 | Alta | RFC-003 |
-| US-004 | Creación de Rutinas Clínicas | Terapeuta | Sprint 0 | Alta | RFC-004 |
-| US-005 | Vista de Perfil de Paciente con Tabs | Terapeuta | Sprint 1 | Alta | RFC-005 |
-| US-006 | Analítica de Rutinas con Gráficas | Terapeuta | Sprint 1 | Alta | RFC-006 |
-| US-007 | Catálogo y Gestión de Ejercicios | Terapeuta | Sprint 1 | Media | RFC-007 |
-| US-008 | Ciclo de Vida de Rutinas | Terapeuta | Sprint 1 | Alta | RFC-008 |
-| US-009 | Generación de PIN de Acceso para Paciente | Terapeuta | Sprint 1 | Alta | RFC-009 |
-| US-010 | Dashboard Principal del Portal Web | Terapeuta | Sprint 1 | Alta | RFC-010 |
+| US-002 | Autenticación de Especialista en el Portal Web | Especialista | Sprint 0 | Alta | RFC-002 |
+| US-003 | Gestión de Pacientes | Especialista | Sprint 0 | Alta | RFC-003 |
+| US-004 | Creación de Rutinas Clínicas | Especialista | Sprint 0 | Alta | RFC-004 |
+| US-005 | Vista de Perfil de Paciente con Tabs | Especialista | Sprint 1 | Alta | RFC-005 |
+| US-006 | Analítica de Rutinas con Gráficas | Especialista | Sprint 1 | Alta | RFC-006 |
+| US-007 | Catálogo y Gestión de Ejercicios | Especialista | Sprint 1 | Media | RFC-007 |
+| US-008 | Ciclo de Vida de Rutinas | Especialista | Sprint 1 | Alta | RFC-008 |
+| US-009 | Generación de PIN de Acceso para Paciente | Especialista | Sprint 1 | Alta | RFC-009 |
+| US-010 | Dashboard Principal del Portal Web | Especialista | Sprint 1 | Alta | RFC-010 |
 | US-011 | Gateway de Autenticación Móvil | Sistema | Sprint 1 | Alta | RFC-011 |
 | US-012 | Configuración del Proyecto Android | Sistema | Sprint 2 | Alta | RFC-012 |
 | US-013 | Cliente de Red Android con Retrofit | Sistema | Sprint 2 | Alta | RFC-013 |
@@ -54,12 +54,12 @@
 | US-027 | Asistente de Calibración de Baseline | Paciente | Sprint 4 | Alta | RFC-027 |
 | US-028 | Motor de Ejercicios con Patron Strategy | Sistema | Sprint 4 | Alta | RFC-028 |
 | US-029 | Datos de Prueba (Seed) para Validación | Sistema | Sprint 4 | Media | RFC-029 |
-| US-030 | Esquema Backend con Módulos Clínicos | Terapeuta | Sprint 4 | Alta | RFC-030 |
+| US-030 | Esquema Backend con Módulos Clínicos | Especialista | Sprint 4 | Alta | RFC-030 |
 | US-031 | Motor Clínico Avanzado en la App Móvil | Paciente | Sprint 4 | Alta | RFC-031 |
 | US-032 | Calibración Clínica Avanzada | Paciente | Sprint 4 | Alta | RFC-032 |
 | US-033 | Contratos OpenAPI Centralizados | Sistema | Sprint 5 | Media | Spec-001 |
 | US-034 | Sincronización Offline de Sesiones | Paciente | Sprint 5 | Alta | Spec-002 |
-| US-035 | Vista de Analítica de Sesiones en Portal | Terapeuta | Sprint 5 | Alta | Spec-003 |
+| US-035 | Vista de Analítica de Sesiones en Portal | Especialista | Sprint 5 | Alta | Spec-003 |
 | US-036 | Internacionalización Español / Inglés | Sistema | Sprint 5 | Media | Spec-004 |
 
 ---
@@ -86,16 +86,16 @@
 
 ---
 
-### US-002: Autenticación de Terapeuta en el Portal Web
+### US-002: Autenticación de Especialista en el Portal Web
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero iniciar sesión en el portal web con mi email y contraseña, para acceder de forma segura a mis pacientes y rutinas clínicas.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero iniciar sesión en el portal web con mi email y contraseña, para acceder de forma segura a mis pacientes y rutinas clínicas.  
 **Sprint:** Sprint 0  
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
-- CA-1: Al ingresar las credenciales válidas (`admin@symma.com` / `admin123`) en el formulario de login y hacer clic en "Iniciar sesión", el backend retorna un JWT válido con los datos del terapeuta en el payload.
-- CA-2: Tras una autenticación exitosa, el portal web redirige automáticamente al terapeuta a la ruta `/dashboard` y el JWT se almacena de forma segura mediante NextAuth.js (cookie HttpOnly).
+- CA-1: Al ingresar las credenciales válidas (`admin@symma.com` / `admin123`) en el formulario de login y hacer clic en "Iniciar sesión", el backend retorna un JWT válido con los datos del especialista en el payload.
+- CA-2: Tras una autenticación exitosa, el portal web redirige automáticamente al especialista a la ruta `/dashboard` y el JWT se almacena de forma segura mediante NextAuth.js (cookie HttpOnly).
 - CA-3: Al ingresar credenciales incorrectas, el sistema muestra un mensaje de error descriptivo en la interfaz sin revelar si el email o la contraseña son los incorrectos.
 - CA-4: El diseño visual del formulario de login (campos, botones, logotipo) corresponde al mockup aprobado, utilizando la paleta de color Teal 700 (`#0F766E`, contraste 5.47:1 sobre blanco) como color primario.
 - CA-5: Al acceder a cualquier ruta protegida sin un JWT válido, el sistema redirige automáticamente a la página de login.
@@ -104,14 +104,14 @@
 
 ### US-003: Gestión de Pacientes
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero crear, consultar, ver el detalle y archivar pacientes, para mantener un registro organizado de las personas bajo mi atención sin que otros terapeutas puedan acceder a mi información.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero crear, consultar, ver el detalle y archivar pacientes, para mantener un registro organizado de las personas bajo mi atención sin que otros especialistas puedan acceder a mi información.  
 **Sprint:** Sprint 0  
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
 - CA-1: Al crear un nuevo paciente, el formulario valida que los campos obligatorios estén presentes (nombre, apellido y email); si falta alguno, se muestra un mensaje de validación sin enviar la solicitud al backend.
-- CA-2: Un terapeuta autenticado únicamente puede ver, editar y archivar los pacientes que él mismo creó; los pacientes de otros terapeutas no aparecen en ningún listado ni son accesibles por ID en la API.
+- CA-2: Un especialista autenticado únicamente puede ver, editar y archivar los pacientes que él mismo creó; los pacientes de otros especialistas no aparecen en ningún listado ni son accesibles por ID en la API.
 - CA-3: El formulario acepta y persiste en base de datos los siguientes campos del paciente: nombre, apellido, email, diagnóstico, fecha de nacimiento, género, teléfono, grado de parálisis (escala House-Brackmann del 1 al 6), notas clínicas y datos de contacto de emergencia.
 - CA-4: La acción de archivar un paciente realiza un soft delete, cambiando su estado a `ARCHIVED` en la base de datos sin eliminar el registro; el paciente archivado deja de aparecer en el listado activo pero su historial se conserva.
 - CA-5: En la lista y perfil de cada paciente se muestra un avatar generado automáticamente con las iniciales del nombre y apellido del paciente cuando no existe una foto de perfil.
@@ -120,30 +120,30 @@
 
 ### US-004: Creación de Rutinas Clínicas
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero crear rutinas de rehabilitación configurando ejercicios del catálogo con sus parámetros específicos, para prescribir un plan terapéutico personalizado a cada paciente.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero crear rutinas de rehabilitación configurando ejercicios del catálogo con sus parámetros específicos, para prescribir un plan terapéutico personalizado a cada paciente.  
 **Sprint:** Sprint 0  
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
 - CA-1: Al guardar una rutina, el backend crea de forma transaccional exactamente un registro en la tabla `Routine` y N registros en la tabla `RoutineItem` (uno por cada ejercicio añadido), o ninguno si ocurre un error en cualquier parte de la operación.
-- CA-2: Para cada ejercicio en la rutina, el terapeuta puede configurar individualmente: número de repeticiones (`reps`), número de series (`sets`), tiempo de retención en segundos (`hold_time`) y tiempo de descanso entre series en segundos (`rest_time`); todos estos valores se persisten correctamente en la columna correspondiente de `RoutineItem`.
-- CA-3: El terapeuta puede reordenar los ejercicios dentro de la rutina mediante una interfaz de arrastrar y soltar (drag and drop), y el orden visual se refleja en el campo `order_index` de cada `RoutineItem` en la base de datos.
+- CA-2: Para cada ejercicio en la rutina, el especialista puede configurar individualmente: número de repeticiones (`reps`), número de series (`sets`), tiempo de retención en segundos (`hold_time`) y tiempo de descanso entre series en segundos (`rest_time`); todos estos valores se persisten correctamente en la columna correspondiente de `RoutineItem`.
+- CA-3: El especialista puede reordenar los ejercicios dentro de la rutina mediante una interfaz de arrastrar y soltar (drag and drop), y el orden visual se refleja en el campo `order_index` de cada `RoutineItem` en la base de datos.
 - CA-4: La interfaz de creación de rutinas es responsive y se visualiza correctamente en resoluciones de escritorio (1280px o más) y tableta (768px).
-- CA-5: Tras crear la rutina exitosamente, el sistema muestra una confirmación y redirige al terapeuta a la vista de detalle de la rutina recién creada.
+- CA-5: Tras crear la rutina exitosamente, el sistema muestra una confirmación y redirige al especialista a la vista de detalle de la rutina recién creada.
 
 ---
 
 ## Sprint 1 — Portal Web Completo y Gateway Móvil
 
-**Objetivo del Sprint:** Completar el portal web del terapeuta con analítica, gestión avanzada de rutinas y acceso del paciente; implementar el gateway de autenticación para la app móvil.
+**Objetivo del Sprint:** Completar el portal web del especialista con analítica, gestión avanzada de rutinas y acceso del paciente; implementar el gateway de autenticación para la app móvil.
 
 ---
 
 ### US-005: Vista de Perfil de Paciente con Tabs
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero acceder a una vista de perfil de cada paciente organizada en tabs de navegación, para consultar de forma separada y clara la información general del paciente y sus rutinas asignadas.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero acceder a una vista de perfil de cada paciente organizada en tabs de navegación, para consultar de forma separada y clara la información general del paciente y sus rutinas asignadas.  
 **Sprint:** Sprint 1  
 **Prioridad:** Alta  
 
@@ -157,8 +157,8 @@
 
 ### US-006: Analítica de Rutinas con Gráficas
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero ver el detalle analítico de una rutina con indicadores clave de rendimiento y una gráfica de evolución, para monitorear el progreso real de mi paciente a lo largo del tiempo.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero ver el detalle analítico de una rutina con indicadores clave de rendimiento y una gráfica de evolución, para monitorear el progreso real de mi paciente a lo largo del tiempo.  
 **Sprint:** Sprint 1  
 **Prioridad:** Alta  
 
@@ -173,8 +173,8 @@
 
 ### US-007: Catálogo y Gestión de Ejercicios
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero gestionar el catálogo de ejercicios de rehabilitación (crear, ver, editar), para contar con una biblioteca actualizada de ejercicios que pueda asignar a mis pacientes.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero gestionar el catálogo de ejercicios de rehabilitación (crear, ver, editar), para contar con una biblioteca actualizada de ejercicios que pueda asignar a mis pacientes.  
 **Sprint:** Sprint 1  
 **Prioridad:** Media  
 
@@ -188,14 +188,14 @@
 
 ### US-008: Ciclo de Vida de Rutinas
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero poder editar, archivar y clonar rutinas clínicas, para adaptar el tratamiento al progreso del paciente de forma segura sin perder el historial de sesiones previas.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero poder editar, archivar y clonar rutinas clínicas, para adaptar el tratamiento al progreso del paciente de forma segura sin perder el historial de sesiones previas.  
 **Sprint:** Sprint 1  
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
-- CA-1: Si una rutina tiene sesiones registradas, el sistema impide modificar los ejercicios, el número de repeticiones y el número de series; solo permite editar el nombre y las fechas de vigencia. Al intentar modificar campos bloqueados, se muestra un mensaje explicativo al terapeuta.
-- CA-2: Al clonar una rutina, el sistema crea una nueva rutina independiente en estado `DRAFT` con todos sus RoutineItems copiados (mismo orden, mismos parámetros), manteniendo la rutina original intacta y sin sesiones heredadas en la copia. El paciente sigue recibiendo la rutina original hasta que el terapeuta activa la copia; al activarla, la rutina activa anterior se archiva.
+- CA-1: Si una rutina tiene sesiones registradas, el sistema impide modificar los ejercicios, el número de repeticiones y el número de series; solo permite editar el nombre y las fechas de vigencia. Al intentar modificar campos bloqueados, se muestra un mensaje explicativo al especialista.
+- CA-2: Al clonar una rutina, el sistema crea una nueva rutina independiente en estado `DRAFT` con todos sus RoutineItems copiados (mismo orden, mismos parámetros), manteniendo la rutina original intacta y sin sesiones heredadas en la copia. El paciente sigue recibiendo la rutina original hasta que el especialista activa la copia; al activarla, la rutina activa anterior se archiva.
 - CA-3: Si una rutina no tiene sesiones registradas, la acción de eliminar realiza un hard delete (borrado físico del registro); si tiene al menos una sesión, la acción cambia el estado a `ARCHIVED` (soft delete) y conserva todos los datos.
 - CA-4: Los cinco escenarios del ciclo de vida están cubiertos y verificados: (1) edición de rutina sin sesiones, (2) edición de rutina con sesiones (bloqueado), (3) clonación, (4) archivado de rutina con sesiones, (5) eliminación de rutina sin sesiones.
 - CA-5: El portal muestra claramente el estado de cada rutina (activa, archivada) y las acciones disponibles cambian de acuerdo al estado y al historial de sesiones.
@@ -204,8 +204,8 @@
 
 ### US-009: Generación de PIN de Acceso para Paciente
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero generar un PIN de 6 dígitos para que mi paciente pueda acceder a la aplicación móvil, para que el proceso de incorporación del paciente sea sencillo y sin necesidad de que el paciente recuerde una contraseña compleja.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero generar un PIN de 6 dígitos para que mi paciente pueda acceder a la aplicación móvil, para que el proceso de incorporación del paciente sea sencillo y sin necesidad de que el paciente recuerde una contraseña compleja.  
 **Sprint:** Sprint 1  
 **Prioridad:** Alta  
 
@@ -213,15 +213,15 @@
 - CA-1: Al generar el PIN, el portal web muestra el código de 6 dígitos en texto plano dentro de un modal por única vez; al cerrar el modal o refrescar la página, el PIN ya no se vuelve a mostrar en ninguna parte de la interfaz.
 - CA-2: El PIN generado se almacena en la base de datos únicamente como HMAC-SHA256 calculado con el secreto `PIN_HMAC_SECRET`; en ningún campo de la base de datos existe el PIN en texto plano y el hash no aparece en ninguna respuesta de la API.
 - CA-3: La acción de revocar el acceso de un paciente establece el campo `access_code_hash` en `null` en la base de datos, impidiendo que el paciente pueda autenticarse en la app móvil hasta que se genere un nuevo PIN; los tokens ya emitidos dejan de ser válidos.
-- CA-4: El endpoint de revocación de PIN responde correctamente y el terapeuta recibe una confirmación visual en el portal de que el acceso del paciente ha sido revocado.
-- CA-5: El PIN solo puede ser generado o revocado por el terapeuta que tiene asignado al paciente; un terapeuta diferente no puede gestionar el PIN de un paciente ajeno.
+- CA-4: El endpoint de revocación de PIN responde correctamente y el especialista recibe una confirmación visual en el portal de que el acceso del paciente ha sido revocado.
+- CA-5: El PIN solo puede ser generado o revocado por el especialista que tiene asignado al paciente; un especialista diferente no puede gestionar el PIN de un paciente ajeno.
 
 ---
 
 ### US-010: Dashboard Principal del Portal Web
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero ver un dashboard de resumen al ingresar al portal, para tener una visión inmediata del estado de mis pacientes y acceder rápidamente a las funciones más frecuentes.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero ver un dashboard de resumen al ingresar al portal, para tener una visión inmediata del estado de mis pacientes y acceder rápidamente a las funciones más frecuentes.  
 **Sprint:** Sprint 1  
 **Prioridad:** Alta  
 
@@ -229,7 +229,7 @@
 - CA-1: El dashboard muestra tres tarjetas KPI con datos reales de la base de datos: "Pacientes Activos" (total de pacientes con estado ACTIVE), "Alertas de Cumplimiento" (pacientes sin sesión en las últimas 72 horas que tienen una rutina activa) y "Eficacia Promedio" (promedio de `avg_symmetry_score` de todas las sesiones recientes).
 - CA-2: El dashboard incluye un panel de acciones rápidas con cuatro botones funcionales y navegables: "Agregar Paciente", "Catálogo de Ejercicios", "Rutinas Activas" y "Generar PIN".
 - CA-3: El listado de "Pacientes en Riesgo" muestra únicamente a los pacientes que no han registrado ninguna sesión en las últimas 72 horas y tienen al menos una rutina activa asignada; al hacer clic en un paciente de esta lista, se navega a su perfil.
-- CA-4: Todos los datos del dashboard corresponden únicamente al terapeuta autenticado; no se muestran datos de pacientes de otros terapeutas.
+- CA-4: Todos los datos del dashboard corresponden únicamente al especialista autenticado; no se muestran datos de pacientes de otros especialistas.
 - CA-5: Los KPIs y la lista de pacientes en riesgo se calculan y renderizan desde el servidor (Server Component de Next.js) para garantizar que los datos sean frescos en cada carga del dashboard.
 
 ---
@@ -290,7 +290,7 @@
 ### US-014: Pantalla de Login con PIN en la App Móvil
 
 **Actor:** Paciente  
-**Historia:** Como paciente, quiero ingresar el PIN de 6 dígitos que me dio mi terapeuta en una pantalla intuitiva con un teclado numérico grande, para acceder a la app móvil de forma sencilla sin necesidad de escribir texto.  
+**Historia:** Como paciente, quiero ingresar el PIN de 6 dígitos que me dio mi especialista en una pantalla intuitiva con un teclado numérico grande, para acceder a la app móvil de forma sencilla sin necesidad de escribir texto.  
 **Sprint:** Sprint 2  
 **Prioridad:** Alta  
 
@@ -368,7 +368,7 @@
 ### US-019: Subida de Sesión Completada
 
 **Actor:** Paciente  
-**Historia:** Como paciente, quiero que al terminar mi sesión de ejercicios se muestre un resumen de lo que realicé y los datos se envíen automáticamente a la nube, para que mi terapeuta pueda ver mi progreso y yo tenga un registro de mi trabajo.  
+**Historia:** Como paciente, quiero que al terminar mi sesión de ejercicios se muestre un resumen de lo que realicé y los datos se envíen automáticamente a la nube, para que mi especialista pueda ver mi progreso y yo tenga un registro de mi trabajo.  
 **Sprint:** Sprint 2  
 **Prioridad:** Alta  
 
@@ -481,7 +481,7 @@
 ### US-026: Recolección y Envío de Métricas de IA
 
 **Actor:** Sistema  
-**Historia:** Como sistema, quiero recolectar y promediar la precisión del gesto y el índice de simetría facial durante cada repetición de ejercicio y enviar estos datos al backend al finalizar la sesión, para que el terapeuta pueda ver métricas objetivas de la ejecución del paciente.  
+**Historia:** Como sistema, quiero recolectar y promediar la precisión del gesto y el índice de simetría facial durante cada repetición de ejercicio y enviar estos datos al backend al finalizar la sesión, para que el especialista pueda ver métricas objetivas de la ejecución del paciente.  
 **Sprint:** Sprint 3  
 **Prioridad:** Alta  
 
@@ -489,7 +489,7 @@
 - CA-1: Durante la fase activa de cada ejercicio (estado `Exercise` en el PlayerViewModel), el sistema muestrea la precisión del gesto y el índice de simetría cada 500ms y acumula los valores para calcular el promedio por repetición y el promedio total por ejercicio.
 - CA-2: Los frames en los que MediaPipe no detecta ningún rostro son excluidos del cálculo del promedio; únicamente se promedian los frames con detección exitosa.
 - CA-3: Los valores de `averageAccuracy` (precisión del gesto) y `symmetryScore` (simetría izquierda/derecha) enviados en el POST `/sessions` son números entre 0 y 100 que reflejan de forma realista el desempeño del paciente durante el ejercicio (no son siempre 0, 50 o 100 exactos).
-- CA-4: Los valores se persisten correctamente en los campos `average_accuracy` y `symmetry_score` de la tabla `session_items` en la base de datos del backend, verificable mediante consulta directa a la DB o a través del portal web del terapeuta.
+- CA-4: Los valores se persisten correctamente en los campos `average_accuracy` y `symmetry_score` de la tabla `session_items` en la base de datos del backend, verificable mediante consulta directa a la DB o a través del portal web del especialista.
 - CA-5: Si el paciente completa un ejercicio sin que se detecte ningún rostro en ningún frame, el sistema envía el valor `null` para `averageAccuracy` y `symmetryScore` en ese ejercicio, sin lanzar excepciones de división entre cero.
 
 ---
@@ -526,7 +526,7 @@
 **Criterios de Aceptación:**
 - CA-1: Existe una interfaz `ExerciseStrategy` con el método `calculateScore(blendshapes, baseline, difficulty)` que todas las estrategias de ejercicio implementan de forma polimórfica; el `PlayerViewModel` usa esta interfaz sin conocer la implementación concreta.
 - CA-2: Están implementadas al menos cuatro estrategias concretas: `SmileStrategy`, `BrowsStrategy`, `JawStrategy` y `KissStrategy`; cada una utiliza los blendshapes de MediaPipe más relevantes para ese tipo de movimiento.
-- CA-3: El `difficultyFactor` configurado por el terapeuta en el portal web (via el campo `difficulty_level` del `RoutineItem`) ajusta dinámicamente el umbral de éxito del ejercicio según la fórmula: `Umbral = Baseline × difficultyFactor`; a mayor dificultad, se requiere mayor amplitud de movimiento para alcanzar el score objetivo.
+- CA-3: El `difficultyFactor` configurado por el especialista en el portal web (via el campo `difficulty_level` del `RoutineItem`) ajusta dinámicamente el umbral de éxito del ejercicio según la fórmula: `Umbral = Baseline × difficultyFactor`; a mayor dificultad, se requiere mayor amplitud de movimiento para alcanzar el score objetivo.
 - CA-4: La normalización del score es correcta: el score retornado por cada strategy está entre 0.0 y 1.0, donde 1.0 significa que el paciente alcanzó o superó el objetivo calculado con su baseline.
 - CA-5: Las estrategias de ejercicio tienen cobertura de prueba unitaria que verifica el comportamiento de la normalización y el impacto del `difficultyFactor` en los umbrales de evaluación.
 
@@ -549,8 +549,8 @@
 
 ### US-030: Esquema Backend con Módulos Clínicos
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero configurar cada ejercicio de una rutina con parámetros clínicos detallados (tipo de ejercicio, módulo visual, modo estricto), para tener un control preciso sobre cómo la app guía al paciente durante cada ejercicio.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero configurar cada ejercicio de una rutina con parámetros clínicos detallados (tipo de ejercicio, módulo visual, modo estricto), para tener un control preciso sobre cómo la app guía al paciente durante cada ejercicio.  
 **Sprint:** Sprint 4  
 **Prioridad:** Alta  
 
@@ -621,7 +621,7 @@
 ### US-034: Sincronización Offline de Sesiones
 
 **Actor:** Paciente  
-**Historia:** Como paciente, quiero que las sesiones que realizo sin conexión a internet se suban automáticamente al servidor cuando recupero la conectividad, para que mi terapeuta pueda ver mi progreso aunque yo haga ejercicios en lugares sin internet.  
+**Historia:** Como paciente, quiero que las sesiones que realizo sin conexión a internet se suban automáticamente al servidor cuando recupero la conectividad, para que mi especialista pueda ver mi progreso aunque yo haga ejercicios en lugares sin internet.  
 **Sprint:** Sprint 5  
 **Prioridad:** Alta  
 
@@ -629,23 +629,23 @@
 - CA-1: Cuando el paciente completa una sesión de ejercicios sin conexión a internet, la sesión se guarda localmente en Room con el campo `syncStatus` en `PENDING`; la app muestra al paciente una confirmación de que los datos fueron guardados localmente.
 - CA-2: WorkManager registra una tarea de sincronización con constraint de red disponible; cuando la conectividad se restaura, WorkManager ejecuta automáticamente la tarea de subida de sesiones pendientes sin intervención del usuario.
 - CA-3: El backend implementa idempotencia en el endpoint `POST /sessions`: cada sesión lleva un `id` UUID obligatorio generado en el dispositivo; si se envía la misma sesión dos veces (mismo `id`), la primera petición retorna HTTP 201 y la segunda HTTP 200 con la sesión existente, sin crear un registro duplicado.
-- CA-4: Tras una sincronización exitosa, el campo `syncStatus` del registro local en Room cambia a `SYNCED` y el campo `syncedAt` registra el timestamp de sincronización; la sesión ahora es visible en el portal del terapeuta.
+- CA-4: Tras una sincronización exitosa, el campo `syncStatus` del registro local en Room cambia a `SYNCED` y el campo `syncedAt` registra el timestamp de sincronización; la sesión ahora es visible en el portal del especialista.
 - CA-5: Si el intento de sincronización falla (error 5xx del servidor), WorkManager reintenta la tarea con backoff exponencial hasta un máximo de 3 intentos en total; si se agotan, la sesión queda en `ERROR` y se conserva en Room para reenviarse en una ejecución posterior, sin perder datos.
 
 ---
 
 ### US-035: Vista de Analítica de Sesiones en Portal
 
-**Actor:** Terapeuta  
-**Historia:** Como terapeuta, quiero ver el historial detallado de sesiones de cada rutina con el detalle por ejercicio, para analizar el progreso de mis pacientes a lo largo del tiempo y ajustar el plan terapéutico según los datos objetivos.  
+**Actor:** Especialista  
+**Historia:** Como especialista, quiero ver el historial detallado de sesiones de cada rutina con el detalle por ejercicio, para analizar el progreso de mis pacientes a lo largo del tiempo y ajustar el plan terapéutico según los datos objetivos.  
 **Sprint:** Sprint 5  
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
-- CA-1: Existe un endpoint en el backend que retorna el historial de sesiones de una rutina con el detalle por ejercicio (incluyendo `repsCompleted`, `averageAccuracy` y `holdTimeAvg` por ejercicio); el endpoint está documentado en Swagger y requiere autenticación de terapeuta.
+- CA-1: Existe un endpoint en el backend que retorna el historial de sesiones de una rutina con el detalle por ejercicio (incluyendo `repsCompleted`, `averageAccuracy` y `holdTimeAvg` por ejercicio); el endpoint está documentado en Swagger y requiere autenticación de especialista.
 - CA-2: El portal web muestra una vista de historial de sesiones accesible desde el perfil del paciente o el detalle de rutina, que lista todas las sesiones con su fecha, duración y métricas principales.
 - CA-3: Al expandir o acceder al detalle de una sesión, el portal muestra el desglose por ejercicio con: nombre del ejercicio, repeticiones completadas, precisión promedio (expresada en porcentaje) y tiempo de retención promedio.
-- CA-4: Los datos mostrados en la vista de analítica corresponden únicamente al terapeuta autenticado; los datos de pacientes de otros terapeutas no son accesibles desde ningún endpoint ni vista del portal.
+- CA-4: Los datos mostrados en la vista de analítica corresponden únicamente al especialista autenticado; los datos de pacientes de otros especialistas no son accesibles desde ningún endpoint ni vista del portal.
 - CA-5: La vista de analítica incluye al menos una visualización gráfica (gráfica de línea o área de Recharts) que muestra la tendencia de la precisión promedio a lo largo de las sesiones de la rutina seleccionada.
 
 ---
@@ -672,7 +672,7 @@ El sistema Symma Platform define tres actores principales que interactúan con l
 
 ---
 
-### Terapeuta
+### Especialista
 
 **Descripción:** Profesional de la salud (licenciado en fisioterapia, fonoaudiología o neurología) especializado en el tratamiento de la parálisis facial. Es el administrador clínico del sistema y el principal usuario del portal web de Symma.
 
@@ -687,24 +687,24 @@ El sistema Symma Platform define tres actores principales que interactúan con l
 
 **Autenticación:** Email y contraseña, con JWT gestionado por NextAuth.js.
 
-**Alcance de datos:** Acceso exclusivo a los pacientes y rutinas que él mismo ha creado; el sistema garantiza el aislamiento de datos entre terapeutas.
+**Alcance de datos:** Acceso exclusivo a los pacientes y rutinas que él mismo ha creado; el sistema garantiza el aislamiento de datos entre especialistas.
 
 ---
 
 ### Paciente
 
-**Descripción:** Persona que ha sido diagnosticada con parálisis facial (de origen periférico o central, como parálisis de Bell, paresia post-quirúrgica u otras etiologías) y se encuentra en proceso de rehabilitación bajo la supervisión de un terapeuta registrado en Symma.
+**Descripción:** Persona que ha sido diagnosticada con parálisis facial (de origen periférico o central, como parálisis de Bell, paresia post-quirúrgica u otras etiologías) y se encuentra en proceso de rehabilitación bajo la supervisión de un especialista registrado en Symma.
 
 **Responsabilidades:**
-- Autenticarse en la app móvil usando el PIN de 6 dígitos proporcionado por su terapeuta.
-- Realizar las sesiones de ejercicios de rehabilitación guiadas por la app en el horario indicado por su terapeuta.
+- Autenticarse en la app móvil usando el PIN de 6 dígitos proporcionado por su especialista.
+- Realizar las sesiones de ejercicios de rehabilitación guiadas por la app en el horario indicado por su especialista.
 - Ejecutar el proceso de calibración facial antes de comenzar las sesiones, para personalizar las métricas a sus capacidades físicas.
 - Interactuar con la interfaz de cámara durante los ejercicios, siguiendo las instrucciones visuales y la retroalimentación de la barra de calidad.
-- Completar las sesiones para que los datos se sincronicen automáticamente con el backend y sean visibles para su terapeuta.
+- Completar las sesiones para que los datos se sincronicen automáticamente con el backend y sean visibles para su especialista.
 
 **Plataforma de acceso:** Aplicación Android (Kotlin + Jetpack Compose), instalada en un dispositivo móvil con Android.
 
-**Autenticación:** PIN de 6 dígitos provisto por el terapeuta, con JWT de larga duración almacenado en `EncryptedSharedPreferences`.
+**Autenticación:** PIN de 6 dígitos provisto por el especialista, con JWT de larga duración almacenado en `EncryptedSharedPreferences`.
 
 **Consideraciones especiales:** El paciente puede tener movilidad facial reducida o limitaciones motoras finas, por lo que la interfaz prioriza elementos de gran tamaño, mínima escritura y retroalimentación visual clara. La app opera en modo offline-first para no depender de la conectividad durante la sesión de ejercicios.
 
@@ -715,12 +715,12 @@ El sistema Symma Platform define tres actores principales que interactúan con l
 **Descripción:** Actor abstracto que representa los comportamientos internos automatizados de la plataforma Symma, incluyendo el backend NestJS, la base de datos PostgreSQL, el motor de visión computacional MediaPipe en el dispositivo Android, WorkManager para sincronización en segundo plano, y todos los procesos de infraestructura del monorepo.
 
 **Responsabilidades:**
-- Ejecutar la autenticación y autorización de terapeutas y pacientes mediante JWT.
+- Ejecutar la autenticación y autorización de especialistas y pacientes mediante JWT.
 - Persistir y sincronizar los datos clínicos entre la app móvil (Room DB) y el backend (PostgreSQL via Prisma).
 - Procesar los frames de cámara en tiempo real mediante MediaPipe FaceLandmarker para extraer los 478 landmarks faciales y los blendshapes de expresión.
 - Calcular el índice de simetría facial y los scores de ejercicio usando los algoritmos implementados (`FacialSymmetry`, patrón ExerciseStrategy).
 - Gestionar la sincronización offline de sesiones mediante WorkManager, garantizando que los datos se suban al backend cuando la conectividad esté disponible.
-- Mantener el aislamiento de datos entre terapeutas y proteger la información sensible de los pacientes conforme a los principios de la LFPDPPP.
+- Mantener el aislamiento de datos entre especialistas y proteger la información sensible de los pacientes conforme a los principios de la LFPDPPP.
 
 **Plataforma:** NestJS (API REST, puerto 4001), PostgreSQL 15 (puerto 5440, Docker), Next.js (Server Components), Android WorkManager y MediaPipe (on-device).
 

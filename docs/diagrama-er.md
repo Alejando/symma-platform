@@ -146,7 +146,7 @@ erDiagram
 
 **Tabla:** `clinics`
 
-Representa la unidad institucional a la que pertenecen los terapeutas. Es la raíz jerárquica del sistema multitenancy de la plataforma.
+Representa la unidad institucional a la que pertenecen los especialistas. Es la raíz jerárquica del sistema multitenancy de la plataforma.
 
 | Atributo | Tipo | Restricciones | Descripción |
 |---|---|---|---|
@@ -159,7 +159,7 @@ Representa la unidad institucional a la que pertenecen los terapeutas. Es la ra�
 
 ---
 
-### 2.2. Therapist (Terapeuta)
+### 2.2. Therapist (Especialista)
 
 **Tabla:** `therapists`
 
@@ -167,12 +167,12 @@ Representa al profesional de salud que utiliza el portal web (Symma Web) para ge
 
 | Atributo | Tipo | Restricciones | Descripción |
 |---|---|---|---|
-| `id` | `String` (UUID) | PK | Identificador único del terapeuta |
+| `id` | `String` (UUID) | PK | Identificador único del especialista |
 | `clinic_id` | `String` (UUID) | FK → `clinics.id`, NOT NULL | Clínica a la que pertenece |
 | `email` | `String` | UNIQUE, NOT NULL | Correo electrónico para autenticación |
 | `password_hash` | `String` | NOT NULL | Hash de la contraseña (bcrypt o similar) |
-| `first_name` | `String` | NOT NULL | Nombre(s) del terapeuta |
-| `last_name` | `String` | NOT NULL | Apellido(s) del terapeuta |
+| `first_name` | `String` | NOT NULL | Nombre(s) del especialista |
+| `last_name` | `String` | NOT NULL | Apellido(s) del especialista |
 | `role` | `Role` | NOT NULL, default `THERAPIST` | Nivel de acceso en el sistema |
 | `is_active` | `Boolean` | NOT NULL, default `true` | Permite deshabilitar cuentas sin eliminarlas |
 | `created_at` | `DateTime` | NOT NULL, default now() | Fecha de alta en el sistema |
@@ -192,7 +192,7 @@ Entidad central del dominio clínico. Almacena los datos personales, clínicos y
 | Atributo | Tipo | Restricciones | Descripción |
 |---|---|---|---|
 | `id` | `String` (UUID) | PK | Identificador único del paciente |
-| `therapist_id` | `String` (UUID) | FK → `therapists.id`, NOT NULL | Terapeuta responsable |
+| `therapist_id` | `String` (UUID) | FK → `therapists.id`, NOT NULL | Especialista responsable |
 | `first_name` | `String` | NOT NULL | Nombre(s) del paciente |
 | `last_name` | `String` | NOT NULL | Apellido(s) del paciente |
 | `date_of_birth` | `DateTime` | nullable | Fecha de nacimiento |
@@ -202,7 +202,7 @@ Entidad central del dominio clínico. Almacena los datos personales, clínicos y
 | `status` | `PatientStatus` | NOT NULL, default `ACTIVE` | Estado clínico actual del paciente |
 | `diagnosis` | `String` | nullable | Descripción textual del diagnóstico |
 | `initial_paralysis_degree` | `Int` | nullable | Grado inicial según Escala House-Brackmann (1–6) |
-| `clinical_notes` | `String` | nullable | Notas clínicas adicionales del terapeuta |
+| `clinical_notes` | `String` | nullable | Notas clínicas adicionales del especialista |
 | `emergency_contact_name` | `String` | nullable | Nombre del contacto de emergencia |
 | `emergency_contact_phone` | `String` | nullable | Teléfono del contacto de emergencia |
 | `access_code_hash` | `String` | UNIQUE, nullable | HMAC-SHA256 del PIN de acceso, calculado con el secreto `PIN_HMAC_SECRET`; `null` = acceso revocado |
@@ -246,7 +246,7 @@ Catálogo maestro de ejercicios de rehabilitación facial. Cada entrada define u
 
 **Tabla:** `routines`
 
-Representa la prescripción terapéutica formal que el terapeuta diseña para un paciente. Una rutina agrupa un conjunto ordenado de ejercicios con parámetros personalizados y tiene una vigencia temporal definida por `start_date` y `end_date`.
+Representa la prescripción terapéutica formal que el especialista diseña para un paciente. Una rutina agrupa un conjunto ordenado de ejercicios con parámetros personalizados y tiene una vigencia temporal definida por `start_date` y `end_date`.
 
 | Atributo | Tipo | Restricciones | Descripción |
 |---|---|---|---|
@@ -256,7 +256,7 @@ Representa la prescripción terapéutica formal que el terapeuta diseña para un
 | `start_date` | `DateTime` | NOT NULL | Fecha de inicio de la prescripción |
 | `end_date` | `DateTime` | nullable | Fecha de fin (null = sin fecha de caducidad) |
 | `status` | `RoutineStatus` | NOT NULL, default `ACTIVE` | Estado de la rutina; un índice único parcial garantiza como máximo una rutina `ACTIVE` por paciente |
-| `therapist_notes` | `String` | nullable | Instrucciones o anotaciones del terapeuta |
+| `therapist_notes` | `String` | nullable | Instrucciones o anotaciones del especialista |
 | `created_at` | `DateTime` | NOT NULL, default now() | Fecha de creación |
 | `updated_at` | `DateTime` | NOT NULL, auto-update | Última modificación |
 
@@ -342,13 +342,13 @@ Registro granular de la ejecución de **un ejercicio específico** dentro de una
 
 ## 3. Enums del Sistema
 
-### 3.1. `Role` — Rol del Terapeuta
+### 3.1. `Role` — Rol del Especialista
 
-Define el nivel de acceso del terapeuta dentro del portal web Symma.
+Define el nivel de acceso del especialista dentro del portal web Symma.
 
 | Valor | Descripción |
 |---|---|
-| `THERAPIST` | Terapeuta regular. Puede gestionar sus propios pacientes y rutinas. |
+| `THERAPIST` | Especialista regular. Puede gestionar sus propios pacientes y rutinas. |
 | `ADMIN` | Administrador. Además de las capacidades de `THERAPIST`, es el único rol que puede crear, modificar y eliminar ejercicios del catálogo global. |
 
 ---
@@ -385,7 +385,7 @@ Clasificación biomecánica del ejercicio, con relevancia clínica directa para 
 |---|---|
 | `ISOTONIC` | Ejercicio con contracción muscular dinámica y movimiento facial visible. Mejora el rango de movilidad. |
 | `ISOMETRIC` | Ejercicio con contracción estática (gesto sostenido sin movimiento). Trabaja la resistencia muscular. |
-| `MANUAL` | Ejercicio asistido o guiado manualmente por el terapeuta. No requiere detección por visión computacional. |
+| `MANUAL` | Ejercicio asistido o guiado manualmente por el especialista. No requiere detección por visión computacional. |
 | `RELAXATION` | Ejercicio de relajación o masaje facial. Reduce la sincinesia y la tensión muscular residual. |
 
 ---
@@ -423,7 +423,7 @@ Controla el ciclo de vida de una rutina prescrita.
 
 | Valor | Descripción |
 |---|---|
-| `DRAFT` | Borrador (p. ej., una rutina clonada). No se entrega a la app móvil hasta que el terapeuta la activa. |
+| `DRAFT` | Borrador (p. ej., una rutina clonada). No se entrega a la app móvil hasta que el especialista la activa. |
 | `ACTIVE` | La rutina está vigente. El paciente puede ejecutarla en la app móvil. Como máximo una por paciente: activar una rutina archiva la anterior. |
 | `ARCHIVED` | La rutina fue archivada (venció o fue reemplazada). Se conserva para historial clínico. |
 

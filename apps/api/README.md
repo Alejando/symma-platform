@@ -1,6 +1,6 @@
 # Symma API
 
-API NestJS del portal del terapeuta y de la app móvil. Prefijo global: `/api/v1`; Swagger en `/api/docs`.
+API NestJS del portal del especialista y de la app móvil. Prefijo global: `/api/v1`; Swagger en `/api/docs`.
 Los contratos viven en `specs/001-api-contracts/contracts` y los tipos compartidos en `packages/shared-types`.
 
 ## Configuración
@@ -10,7 +10,7 @@ Copia `.env.example` a `.env`. La API **no arranca** si falta `DATABASE_URL`, `J
 | Variable | Obligatoria | Uso |
 |---|---|---|
 | `DATABASE_URL` | sí | PostgreSQL |
-| `JWT_SECRET` | sí | Firma de los JWT de terapeuta y paciente |
+| `JWT_SECRET` | sí | Firma de los JWT de especialista y paciente |
 | `PIN_HMAC_SECRET` | sí | HMAC-SHA256 de los PIN de paciente. Cambiarlo invalida todos los PIN |
 | `JWT_THERAPIST_EXPIRES_IN` / `JWT_PATIENT_EXPIRES_IN` | no | Caducidad por tipo de usuario (por defecto `8h` / `7d`) |
 | `ANALYTICS_TIME_ZONE` | no | Zona IANA para agrupar sesiones por día calendario (por defecto `UTC`) |

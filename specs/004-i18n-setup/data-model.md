@@ -81,7 +81,7 @@ This feature does **not** introduce new database entities. Translations are stor
 {
   "Role": {
     "ADMIN": "Administrador",
-    "THERAPIST": "Terapeuta"
+    "THERAPIST": "Especialista"
   },
   "Gender": {
     "MALE": "Masculino",
@@ -260,7 +260,7 @@ import com.symma.app.domain.model.*
 
 fun Role.toDisplayName(): String = when (this) {
     Role.ADMIN -> "Administrador"
-    Role.THERAPIST -> "Terapeuta"
+    Role.THERAPIST -> "Especialista"
 }
 
 fun Gender.toDisplayName(): String = when (this) {

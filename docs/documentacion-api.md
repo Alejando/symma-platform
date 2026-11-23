@@ -23,14 +23,14 @@ Existen **dos tipos de tokens**, emitidos por flujos de autenticación distintos
 
 | Tipo de token | Emisor | Alcance |
 |---------------|--------|---------|
-| **JWT Terapeuta** | `POST /auth/login` | Acceso a todos los módulos de gestión (pacientes, rutinas, ejercicios, dashboard) |
+| **JWT Especialista** | `POST /auth/login` | Acceso a todos los módulos de gestión (pacientes, rutinas, ejercicios, dashboard) |
 | **JWT Paciente** | `POST /auth/patient/login` | Acceso exclusivo a endpoints móviles (`/mobile/*`, `POST /sessions`) |
 
 Los endpoints de tipo `POST /auth/login` y `POST /auth/patient/login` son públicos (no requieren token).
 
-Ambos tipos de token se firman con el secreto `JWT_SECRET`, pero tienen caducidad independiente: 8 horas para el terapeuta y 7 días para el paciente por defecto (configurables con `JWT_THERAPIST_EXPIRES_IN` y `JWT_PATIENT_EXPIRES_IN`). La validación del token se repite en cada petición y responde 401 si el terapeuta fue desactivado, si el paciente fue archivado, o si su PIN fue revocado o regenerado después de emitir el token.
+Ambos tipos de token se firman con el secreto `JWT_SECRET`, pero tienen caducidad independiente: 8 horas para el especialista y 7 días para el paciente por defecto (configurables con `JWT_THERAPIST_EXPIRES_IN` y `JWT_PATIENT_EXPIRES_IN`). La validación del token se repite en cada petición y responde 401 si el especialista fue desactivado, si el paciente fue archivado, o si su PIN fue revocado o regenerado después de emitir el token.
 
-Las operaciones de escritura sobre el catálogo global de ejercicios requieren además que el terapeuta tenga rol `ADMIN`.
+Las operaciones de escritura sobre el catálogo global de ejercicios requieren además que el especialista tenga rol `ADMIN`.
 
 ---
 
@@ -38,57 +38,57 @@ Las operaciones de escritura sobre el catálogo global de ejercicios requieren a
 
 | Método | Ruta | Descripción | Autenticación |
 |--------|------|-------------|---------------|
-| POST | `/auth/login` | Login del terapeuta con email y contraseña | Pública |
-| GET | `/auth/profile` | Perfil del terapeuta autenticado | JWT Terapeuta |
+| POST | `/auth/login` | Login del especialista con email y contraseña | Pública |
+| GET | `/auth/profile` | Perfil del especialista autenticado | JWT Especialista |
 | POST | `/auth/patient/login` | Login del paciente con PIN de 6 dígitos | Pública |
-| POST | `/patients` | Crear nuevo paciente | JWT Terapeuta |
-| GET | `/patients` | Listar pacientes (paginado, con búsqueda) | JWT Terapeuta |
-| GET | `/patients/:id` | Obtener paciente por ID | JWT Terapeuta |
-| PATCH | `/patients/:id` | Actualizar datos del paciente | JWT Terapeuta |
-| DELETE | `/patients/:id` | Archivar paciente (soft delete) | JWT Terapeuta |
-| GET | `/patients/:id/routines` | Listar rutinas de un paciente | JWT Terapeuta |
-| GET | `/patients/:id/stats` | Adherencia y actividad del paciente | JWT Terapeuta |
-| POST | `/patients/:id/access-code` | Generar PIN de acceso móvil | JWT Terapeuta |
-| DELETE | `/patients/:id/access-code` | Revocar PIN de acceso móvil | JWT Terapeuta |
-| GET | `/patients/:id/access-code/status` | Verificar si el paciente tiene PIN activo | JWT Terapeuta |
-| POST | `/routines` | Crear rutina con ejercicios | JWT Terapeuta |
-| GET | `/routines` | Listar rutinas (paginado) | JWT Terapeuta |
-| GET | `/routines/:id` | Obtener rutina por ID | JWT Terapeuta |
-| PUT | `/routines/:id` | Actualizar rutina (reemplaza items) | JWT Terapeuta |
-| DELETE | `/routines/:id` | Eliminar o archivar rutina | JWT Terapeuta |
-| POST | `/routines/:id/clone` | Clonar una rutina existente (queda en `DRAFT`) | JWT Terapeuta |
-| POST | `/routines/:id/activate` | Activar una rutina y archivar la activa anterior | JWT Terapeuta |
-| GET | `/exercises` | Listar ejercicios del catálogo | JWT Terapeuta |
-| POST | `/exercises` | Crear ejercicio en el catálogo | JWT Terapeuta (`ADMIN`) |
-| GET | `/exercises/:id` | Obtener ejercicio por ID | JWT Terapeuta |
-| PATCH | `/exercises/:id` | Actualizar ejercicio | JWT Terapeuta (`ADMIN`) |
-| DELETE | `/exercises/:id` | Eliminar ejercicio | JWT Terapeuta (`ADMIN`) |
-| GET | `/routines/:id/stats` | KPIs y datos de gráfica de una rutina | JWT Terapeuta |
-| GET | `/routines/:id/history` | Historial paginado de sesiones de una rutina | JWT Terapeuta |
-| GET | `/dashboard/stats` | KPIs del dashboard del terapeuta | JWT Terapeuta |
+| POST | `/patients` | Crear nuevo paciente | JWT Especialista |
+| GET | `/patients` | Listar pacientes (paginado, con búsqueda) | JWT Especialista |
+| GET | `/patients/:id` | Obtener paciente por ID | JWT Especialista |
+| PATCH | `/patients/:id` | Actualizar datos del paciente | JWT Especialista |
+| DELETE | `/patients/:id` | Archivar paciente (soft delete) | JWT Especialista |
+| GET | `/patients/:id/routines` | Listar rutinas de un paciente | JWT Especialista |
+| GET | `/patients/:id/stats` | Adherencia y actividad del paciente | JWT Especialista |
+| POST | `/patients/:id/access-code` | Generar PIN de acceso móvil | JWT Especialista |
+| DELETE | `/patients/:id/access-code` | Revocar PIN de acceso móvil | JWT Especialista |
+| GET | `/patients/:id/access-code/status` | Verificar si el paciente tiene PIN activo | JWT Especialista |
+| POST | `/routines` | Crear rutina con ejercicios | JWT Especialista |
+| GET | `/routines` | Listar rutinas (paginado) | JWT Especialista |
+| GET | `/routines/:id` | Obtener rutina por ID | JWT Especialista |
+| PUT | `/routines/:id` | Actualizar rutina (reemplaza items) | JWT Especialista |
+| DELETE | `/routines/:id` | Eliminar o archivar rutina | JWT Especialista |
+| POST | `/routines/:id/clone` | Clonar una rutina existente (queda en `DRAFT`) | JWT Especialista |
+| POST | `/routines/:id/activate` | Activar una rutina y archivar la activa anterior | JWT Especialista |
+| GET | `/exercises` | Listar ejercicios del catálogo | JWT Especialista |
+| POST | `/exercises` | Crear ejercicio en el catálogo | JWT Especialista (`ADMIN`) |
+| GET | `/exercises/:id` | Obtener ejercicio por ID | JWT Especialista |
+| PATCH | `/exercises/:id` | Actualizar ejercicio | JWT Especialista (`ADMIN`) |
+| DELETE | `/exercises/:id` | Eliminar ejercicio | JWT Especialista (`ADMIN`) |
+| GET | `/routines/:id/stats` | KPIs y datos de gráfica de una rutina | JWT Especialista |
+| GET | `/routines/:id/history` | Historial paginado de sesiones de una rutina | JWT Especialista |
+| GET | `/dashboard/stats` | KPIs del dashboard del especialista | JWT Especialista |
 | GET | `/mobile/routine/active` | Rutina activa del paciente (payload completo) | JWT Paciente |
 | POST | `/mobile/snapshots/upload-url` | URL firmada para subir el snapshot del mejor intento | JWT Paciente |
 | POST | `/sessions` | Registrar sesión completada (sincronización móvil, idempotente) | JWT Paciente |
-| GET | `/sessions/:id` | Detalle de una sesión por ejercicio | JWT Terapeuta |
+| GET | `/sessions/:id` | Detalle de una sesión por ejercicio | JWT Especialista |
 
 ---
 
 ## 3. Módulos de la API
 
-### 3.1 Autenticación — Terapeuta
+### 3.1 Autenticación — Especialista
 
-Gestiona el acceso de terapeutas a la plataforma web. Los tokens emitidos tienen acceso completo al panel de administración.
+Gestiona el acceso de especialistas a la plataforma web. Los tokens emitidos tienen acceso completo al panel de administración.
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
 | POST | `/auth/login` | Login con email y contraseña |
-| GET | `/auth/profile` | Perfil del terapeuta autenticado |
+| GET | `/auth/profile` | Perfil del especialista autenticado |
 
 ---
 
 #### POST /auth/login
 
-**Descripción:** Autentica a un terapeuta con su correo electrónico y contraseña. Retorna un token JWT que debe incluirse en las solicitudes subsiguientes.  
+**Descripción:** Autentica a un especialista con su correo electrónico y contraseña. Retorna un token JWT que debe incluirse en las solicitudes subsiguientes.  
 **Autenticación:** Pública  
 **Etiqueta:** Auth
 
@@ -96,7 +96,7 @@ Gestiona el acceso de terapeutas a la plataforma web. Los tokens emitidos tienen
 
 | Campo | Tipo | Requerido | Descripción |
 |-------|------|-----------|-------------|
-| `email` | string (email) | Sí | Correo electrónico del terapeuta |
+| `email` | string (email) | Sí | Correo electrónico del especialista |
 | `password` | string | Sí | Contraseña de la cuenta |
 
 **Respuestas:**
@@ -125,8 +125,8 @@ Gestiona el acceso de terapeutas a la plataforma web. Los tokens emitidos tienen
 
 #### GET /auth/profile
 
-**Descripción:** Retorna la información del perfil del terapeuta autenticado, incluyendo su rol y clínica asignada.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Descripción:** Retorna la información del perfil del especialista autenticado, incluyendo su rol y clínica asignada.  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Auth
 
 **Parámetros:** Ninguno (el usuario se determina a partir del token JWT).
@@ -135,7 +135,7 @@ Gestiona el acceso de terapeutas a la plataforma web. Los tokens emitidos tienen
 
 | Código | Descripción |
 |--------|-------------|
-| 200 | Éxito — retorna el objeto del perfil del terapeuta |
+| 200 | Éxito — retorna el objeto del perfil del especialista |
 | 401 | Token inválido o ausente |
 | 404 | Usuario no encontrado |
 
@@ -155,7 +155,7 @@ Gestiona el acceso de terapeutas a la plataforma web. Los tokens emitidos tienen
 
 ### 3.2 Autenticación — Paciente (Móvil)
 
-Gestiona el acceso de pacientes a la aplicación móvil. El flujo no utiliza contraseñas: el terapeuta genera un PIN de 6 dígitos que el paciente ingresa en la app.
+Gestiona el acceso de pacientes a la aplicación móvil. El flujo no utiliza contraseñas: el especialista genera un PIN de 6 dígitos que el paciente ingresa en la app.
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
@@ -165,7 +165,7 @@ Gestiona el acceso de pacientes a la aplicación móvil. El flujo no utiliza con
 
 #### POST /auth/patient/login
 
-**Descripción:** Autentica a un paciente usando únicamente un código de acceso (PIN) de 6 dígitos generado previamente por su terapeuta; no se envía identificador de paciente. El servidor calcula el HMAC-SHA256 del PIN con el secreto `PIN_HMAC_SECRET` y lo busca entre los pacientes con acceso activo. Retorna un JWT de larga duración específico para el acceso móvil, junto con los datos básicos del paciente. Tras 5 intentos fallidos en 15 minutos desde el mismo cliente, el endpoint responde 429 hasta que expira la ventana.  
+**Descripción:** Autentica a un paciente usando únicamente un código de acceso (PIN) de 6 dígitos generado previamente por su especialista; no se envía identificador de paciente. El servidor calcula el HMAC-SHA256 del PIN con el secreto `PIN_HMAC_SECRET` y lo busca entre los pacientes con acceso activo. Retorna un JWT de larga duración específico para el acceso móvil, junto con los datos básicos del paciente. Tras 5 intentos fallidos en 15 minutos desde el mismo cliente, el endpoint responde 429 hasta que expira la ventana.  
 **Autenticación:** Pública  
 **Etiqueta:** Mobile Auth
 
@@ -173,7 +173,7 @@ Gestiona el acceso de pacientes a la aplicación móvil. El flujo no utiliza con
 
 | Campo | Tipo | Requerido | Descripción |
 |-------|------|-----------|-------------|
-| `accessCode` | string | Sí | PIN de exactamente 6 dígitos numéricos generado por el terapeuta |
+| `accessCode` | string | Sí | PIN de exactamente 6 dígitos numéricos generado por el especialista |
 
 **Respuestas:**
 
@@ -207,7 +207,7 @@ Gestiona el acceso de pacientes a la aplicación móvil. El flujo no utiliza con
 
 ### 3.3 Pacientes
 
-Gestión completa del catálogo de pacientes de un terapeuta, incluyendo el ciclo de vida del PIN de acceso móvil. Todos los endpoints de este módulo requieren JWT de Terapeuta y operan en el contexto del usuario autenticado (un terapeuta solo accede a sus propios pacientes).
+Gestión completa del catálogo de pacientes de un especialista, incluyendo el ciclo de vida del PIN de acceso móvil. Todos los endpoints de este módulo requieren JWT de Especialista y operan en el contexto del usuario autenticado (un especialista solo accede a sus propios pacientes).
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
@@ -226,8 +226,8 @@ Gestión completa del catálogo de pacientes de un terapeuta, incluyendo el cicl
 
 #### POST /patients
 
-**Descripción:** Registra un nuevo paciente vinculado al terapeuta autenticado. Los campos `firstName`, `lastName`, `email` y `dateOfBirth` son obligatorios; el resto son opcionales.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Descripción:** Registra un nuevo paciente vinculado al especialista autenticado. Los campos `firstName`, `lastName`, `email` y `dateOfBirth` son obligatorios; el resto son opcionales.  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Request Body:**
@@ -242,7 +242,7 @@ Gestión completa del catálogo de pacientes de un terapeuta, incluyendo el cicl
 | `phoneNumber` | string | No | Número de teléfono |
 | `diagnosis` | string | No | Diagnóstico clínico (ej. "Parálisis de Bell grado IV") |
 | `initialParalysisDegree` | integer (1–6) | No | Grado de parálisis según escala House-Brackmann |
-| `clinicalNotes` | string | No | Notas clínicas adicionales del terapeuta |
+| `clinicalNotes` | string | No | Notas clínicas adicionales del especialista |
 | `emergencyContactName` | string | No | Nombre del contacto de emergencia |
 | `emergencyContactPhone` | string | No | Teléfono del contacto de emergencia |
 
@@ -297,8 +297,8 @@ Gestión completa del catálogo de pacientes de un terapeuta, incluyendo el cicl
 
 #### GET /patients
 
-**Descripción:** Retorna la lista paginada de pacientes del terapeuta autenticado. Soporta búsqueda por nombre o correo. El máximo de resultados por página es 100.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Descripción:** Retorna la lista paginada de pacientes del especialista autenticado. Soporta búsqueda por nombre o correo. El máximo de resultados por página es 100.  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Query:**
@@ -351,8 +351,8 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 
 #### GET /patients/:id
 
-**Descripción:** Retorna los datos completos de un paciente específico. Solo accesible si el paciente pertenece al terapeuta autenticado.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Descripción:** Retorna los datos completos de un paciente específico. Solo accesible si el paciente pertenece al especialista autenticado.  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Ruta:**
@@ -396,7 +396,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 #### PATCH /patients/:id
 
 **Descripción:** Actualiza parcialmente los datos de un paciente. Todos los campos son opcionales. Adicionalmente permite cambiar el estado del paciente mediante el campo `status`.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Ruta:**
@@ -457,7 +457,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 #### DELETE /patients/:id
 
 **Descripción:** Realiza un borrado lógico (soft delete) del paciente, cambiando su estado a `ARCHIVED`. Los datos del paciente se conservan en la base de datos.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Ruta:**
@@ -479,7 +479,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 #### GET /patients/:id/routines
 
 **Descripción:** Retorna todas las rutinas asignadas a un paciente específico, incluyendo sus ítems de ejercicios.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients / Routines
 
 **Parámetros de Ruta:**
@@ -520,7 +520,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 #### GET /patients/:id/stats
 
 **Descripción:** Retorna los indicadores de seguimiento del paciente: porcentaje de adherencia a su rutina activa, número total de sesiones completadas (en todas sus rutinas) y fecha de la última sesión. `adherencePercent` es `null` cuando el paciente no tiene rutina `ACTIVE`.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Ruta:**
@@ -535,7 +535,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 |--------|-------------|
 | 200 | Éxito — retorna `{ adherencePercent, sessionsCompleted, lastSessionAt }` |
 | 401 | Token inválido o ausente |
-| 404 | Paciente no encontrado o de otro terapeuta |
+| 404 | Paciente no encontrado o de otro especialista |
 
 **Ejemplo de Response:**
 ```json
@@ -551,7 +551,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 #### POST /patients/:id/access-code
 
 **Descripción:** Genera un nuevo código de acceso (PIN) de 6 dígitos con un generador criptográficamente seguro para que el paciente pueda iniciar sesión en la aplicación móvil. Si ya existía un PIN previo, este es reemplazado y los tokens emitidos con el PIN anterior dejan de ser válidos. El código solo se muestra una vez en esta respuesta; la base de datos guarda únicamente su HMAC-SHA256, que nunca aparece en ninguna respuesta de la API.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Ruta:**
@@ -581,7 +581,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 #### DELETE /patients/:id/access-code
 
 **Descripción:** Revoca el código de acceso móvil del paciente. Después de esta operación, el paciente no podrá iniciar sesión en la aplicación móvil hasta que se genere un nuevo PIN, y los tokens que ya tenía emitidos responden 401.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Ruta:**
@@ -603,7 +603,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 #### GET /patients/:id/access-code/status
 
 **Descripción:** Consulta si el paciente tiene actualmente un PIN de acceso móvil activo, sin revelar el valor del PIN.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
 **Parámetros de Ruta:**
@@ -648,7 +648,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 #### POST /routines
 
 **Descripción:** Crea una nueva rutina de rehabilitación con sus ejercicios configurados. Los ítems de la rutina se crean junto con la rutina en una sola transacción. El campo `patientId` vincula la rutina al paciente destinatario.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
 **Request Body:**
@@ -659,7 +659,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 | `name` | string | Sí | Nombre descriptivo de la rutina |
 | `startDate` | string (ISO 8601) | Sí | Fecha de inicio de la rutina |
 | `endDate` | string (ISO 8601) | No | Fecha de fin de la rutina (opcional) |
-| `therapistNotes` | string | No | Notas del terapeuta sobre la rutina |
+| `therapistNotes` | string | No | Notas del especialista sobre la rutina |
 | `items` | array | Sí | Lista de ejercicios configurados (mínimo 1) |
 | `items[].exerciseId` | string (UUID) | Sí | ID del ejercicio del catálogo |
 | `items[].sets` | integer (≥1) | Sí | Número de series |
@@ -755,8 +755,8 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 
 #### GET /routines
 
-**Descripción:** Retorna la lista paginada de todas las rutinas creadas por el terapeuta autenticado.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Descripción:** Retorna la lista paginada de todas las rutinas creadas por el especialista autenticado.  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
 **Parámetros de Query:**
@@ -801,7 +801,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 #### GET /routines/:id
 
 **Descripción:** Retorna los datos completos de una rutina por su ID, incluyendo todos los ítems con la información del ejercicio asociado a cada uno.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
 **Parámetros de Ruta:**
@@ -823,7 +823,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 #### PUT /routines/:id
 
 **Descripción:** Actualiza una rutina de forma completa. Si se proporciona el array `items`, los ítems existentes son reemplazados en su totalidad. El servicio aplica un guard de ciclo de vida: si la rutina ya tiene sesiones registradas, sus ítems no pueden reemplazarse y solo pueden cambiarse el nombre, las fechas y las notas (RF-022).  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
 **Parámetros de Ruta:**
@@ -839,7 +839,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 | `name` | string | Nuevo nombre de la rutina |
 | `startDate` | string (ISO 8601) | Nueva fecha de inicio |
 | `endDate` | string (ISO 8601) | Nueva fecha de fin |
-| `therapistNotes` | string | Notas actualizadas del terapeuta |
+| `therapistNotes` | string | Notas actualizadas del especialista |
 | `items` | array | Lista completa de ítems (reemplaza los existentes) |
 
 **Respuestas:**
@@ -865,7 +865,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 #### DELETE /routines/:id
 
 **Descripción:** Elimina o archiva una rutina. Si la rutina tiene sesiones registradas se realiza un borrado lógico (archivado); de lo contrario se elimina de forma permanente.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
 **Parámetros de Ruta:**
@@ -886,8 +886,8 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 
 #### POST /routines/:id/clone
 
-**Descripción:** Crea una copia exacta de una rutina existente (incluyendo todos sus ítems de ejercicios), con estado `DRAFT` y sin sesiones asociadas. La rutina original no cambia y el paciente sigue recibiendo su rutina `ACTIVE` hasta que el terapeuta active la copia con `POST /routines/:id/activate`. Útil para crear variantes de rutinas que han funcionado bien.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Descripción:** Crea una copia exacta de una rutina existente (incluyendo todos sus ítems de ejercicios), con estado `DRAFT` y sin sesiones asociadas. La rutina original no cambia y el paciente sigue recibiendo su rutina `ACTIVE` hasta que el especialista active la copia con `POST /routines/:id/activate`. Útil para crear variantes de rutinas que han funcionado bien.  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
 **Parámetros de Ruta:**
@@ -926,7 +926,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 #### POST /routines/:id/activate
 
 **Descripción:** Pasa la rutina (en estado `DRAFT` o `ARCHIVED`) a estado `ACTIVE` y, en la misma transacción, archiva la otra rutina `ACTIVE` del paciente, si existe. Garantiza que cada paciente tenga como máximo una rutina activa. Si la rutina ya estaba activa, la retorna sin cambios. Retorna la rutina activada.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
 **Parámetros de Ruta:**
@@ -941,13 +941,13 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 |--------|-------------|
 | 200 | Éxito — retorna el objeto `RoutineResponse` con `status: "ACTIVE"` |
 | 401 | Token inválido o ausente |
-| 404 | Rutina no encontrada o de un paciente de otro terapeuta |
+| 404 | Rutina no encontrada o de un paciente de otro especialista |
 
 ---
 
 ### 3.5 Ejercicios
 
-Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios son recursos compartidos (no vinculados a un terapeuta específico) y sirven como plantillas para armar ítems dentro de las rutinas. Cualquier terapeuta puede consultar el catálogo; solo los usuarios con rol `ADMIN` pueden crearlo, modificarlo o eliminarlo (los demás reciben 403).
+Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios son recursos compartidos (no vinculados a un especialista específico) y sirven como plantillas para armar ítems dentro de las rutinas. Cualquier especialista puede consultar el catálogo; solo los usuarios con rol `ADMIN` pueden crearlo, modificarlo o eliminarlo (los demás reciben 403).
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
@@ -962,7 +962,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 #### GET /exercises
 
 **Descripción:** Retorna la lista paginada del catálogo de ejercicios disponibles. Soporta búsqueda por nombre o clave.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Exercises
 
 **Parámetros de Query:**
@@ -1008,7 +1008,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 #### POST /exercises
 
 **Descripción:** Agrega un nuevo ejercicio al catálogo del sistema. El campo `keyName` debe ser único. Si el tipo de ejercicio es `ISOTONIC` o `ISOMETRIC`, se puede asociar un módulo móvil (`mobileModule`) para determinar la estrategia de detección de movimiento en la app.  
-**Autenticación:** Bearer JWT (Terapeuta con rol `ADMIN`)  
+**Autenticación:** Bearer JWT (Especialista con rol `ADMIN`)  
 **Etiqueta:** Exercises
 
 **Request Body:**
@@ -1031,7 +1031,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 | 201 | Éxito — retorna el objeto `ExerciseResponse` creado |
 | 400 | Datos inválidos |
 | 401 | Token inválido o ausente |
-| 403 | El terapeuta no tiene rol `ADMIN` |
+| 403 | El especialista no tiene rol `ADMIN` |
 | 409 | `keyName` duplicado |
 
 **Ejemplo de Request:**
@@ -1069,7 +1069,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 #### GET /exercises/:id
 
 **Descripción:** Retorna los datos completos de un ejercicio del catálogo por su ID.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Exercises
 
 **Parámetros de Ruta:**
@@ -1091,7 +1091,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 #### PATCH /exercises/:id
 
 **Descripción:** Actualiza parcialmente los datos de un ejercicio del catálogo. Todos los campos son opcionales. No se permite modificar un ejercicio usado por una rutina `ACTIVE`.  
-**Autenticación:** Bearer JWT (Terapeuta con rol `ADMIN`)  
+**Autenticación:** Bearer JWT (Especialista con rol `ADMIN`)  
 **Etiqueta:** Exercises
 
 **Parámetros de Ruta:**
@@ -1120,7 +1120,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 | 200 | Éxito — retorna el objeto `ExerciseResponse` actualizado |
 | 400 | Datos inválidos |
 | 401 | Token inválido o ausente |
-| 403 | El terapeuta no tiene rol `ADMIN` |
+| 403 | El especialista no tiene rol `ADMIN` |
 | 404 | Ejercicio no encontrado |
 | 409 | El ejercicio está en uso en una rutina activa, o `keyName` duplicado |
 
@@ -1129,7 +1129,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 #### DELETE /exercises/:id
 
 **Descripción:** Elimina un ejercicio del catálogo. La operación se rechaza si el ejercicio está referenciado por una rutina `ACTIVE`, o si otras rutinas o sesiones históricas lo referencian.  
-**Autenticación:** Bearer JWT (Terapeuta con rol `ADMIN`)  
+**Autenticación:** Bearer JWT (Especialista con rol `ADMIN`)  
 **Etiqueta:** Exercises
 
 **Parámetros de Ruta:**
@@ -1144,7 +1144,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 |--------|-------------|
 | 204 | Éxito — sin contenido en la respuesta |
 | 401 | Token inválido o ausente |
-| 403 | El terapeuta no tiene rol `ADMIN` |
+| 403 | El especialista no tiene rol `ADMIN` |
 | 404 | Ejercicio no encontrado |
 | 409 | El ejercicio está en uso y no puede eliminarse |
 
@@ -1152,7 +1152,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 
 ### 3.6 Analíticas
 
-Endpoints para consultar estadísticas de progreso y el historial de sesiones de una rutina. Los datos son calculados en tiempo real a partir de las sesiones registradas. Solo el terapeuta del paciente dueño de la rutina puede consultarlos: sin token responden 401 y con el token de otro terapeuta responden 404.
+Endpoints para consultar estadísticas de progreso y el historial de sesiones de una rutina. Los datos son calculados en tiempo real a partir de las sesiones registradas. Solo el especialista del paciente dueño de la rutina puede consultarlos: sin token responden 401 y con el token de otro especialista responden 404.
 
 Se reportan dos métricas clínicas distintas, ambas en escala 0–100: la **precisión del gesto** (`score` / `averageAccuracy`), que mide qué tan cerca estuvo el paciente del umbral calibrado, y la **simetría facial** (`symmetry` / `symmetryScore`), que compara el lado izquierdo con el derecho (100 = perfectamente simétrico).
 
@@ -1166,7 +1166,7 @@ Se reportan dos métricas clínicas distintas, ambas en escala 0–100: la **pre
 #### GET /routines/:id/stats
 
 **Descripción:** Retorna los KPIs agregados de una rutina: total de sesiones completadas, racha actual de días calendario consecutivos (en la zona horaria `ANALYTICS_TIME_ZONE` del servidor, UTC por defecto), precisión promedio y simetría promedio. Incluye el arreglo `chartData`, ordenado de la sesión más antigua a la más reciente, con la evolución de la precisión y de la simetría por fecha, listo para renderizar en una gráfica.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Analytics
 
 **Parámetros de Ruta:**
@@ -1181,7 +1181,7 @@ Se reportan dos métricas clínicas distintas, ambas en escala 0–100: la **pre
 |--------|-------------|
 | 200 | Éxito — retorna `{ summary, averageSymmetry, chartData }` |
 | 401 | Token inválido o ausente |
-| 404 | Rutina no encontrada o de un paciente de otro terapeuta |
+| 404 | Rutina no encontrada o de un paciente de otro especialista |
 
 **Ejemplo de Response:**
 ```json
@@ -1210,7 +1210,7 @@ Se reportan dos métricas clínicas distintas, ambas en escala 0–100: la **pre
 #### GET /routines/:id/history
 
 **Descripción:** Retorna el historial paginado de las sesiones de una rutina, ordenadas de más reciente a más antigua. Cada sesión incluye el detalle de los ejercicios ejecutados con sus métricas individuales.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Analytics
 
 **Parámetros de Ruta:**
@@ -1233,7 +1233,7 @@ Se reportan dos métricas clínicas distintas, ambas en escala 0–100: la **pre
 | 200 | Éxito — retorna objeto paginado con las sesiones y sus ítems |
 | 400 | `page` o `limit` fuera de rango o no numéricos |
 | 401 | Token inválido o ausente |
-| 404 | Rutina no encontrada o de un paciente de otro terapeuta |
+| 404 | Rutina no encontrada o de un paciente de otro especialista |
 
 **Ejemplo de Response:**
 ```json
@@ -1275,18 +1275,18 @@ Se reportan dos métricas clínicas distintas, ambas en escala 0–100: la **pre
 
 ### 3.7 Dashboard
 
-Proporciona los indicadores de rendimiento clave (KPIs) consolidados del terapeuta para visualización en el panel principal de la aplicación web.
+Proporciona los indicadores de rendimiento clave (KPIs) consolidados del especialista para visualización en el panel principal de la aplicación web.
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| GET | `/dashboard/stats` | KPIs del dashboard del terapeuta |
+| GET | `/dashboard/stats` | KPIs del dashboard del especialista |
 
 ---
 
 #### GET /dashboard/stats
 
 **Descripción:** Retorna los KPIs principales del dashboard: número de pacientes activos, alertas de cumplimiento y eficacia promedio (precisión del gesto `averageAccuracy` de los últimos 7 días, en porcentaje 0–100). Cada métrica incluye su valor actual y la tendencia respecto al período anterior (variación porcentual). También retorna la lista de pacientes en riesgo por inactividad.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Dashboard
 
 **Respuestas:**
@@ -1463,7 +1463,7 @@ Registro de sesiones de ejercicio completadas por el paciente. Este endpoint es 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
 | POST | `/sessions` | Registrar sesión completada |
-| GET | `/sessions/:id` | Detalle de una sesión (portal del terapeuta) |
+| GET | `/sessions/:id` | Detalle de una sesión (portal del especialista) |
 
 ---
 
@@ -1588,7 +1588,7 @@ El endpoint es idempotente: `id` es un UUID obligatorio generado por la app. Una
 #### GET /sessions/:id
 
 **Descripción:** Retorna el detalle de una sesión con el rendimiento por ejercicio: repeticiones, precisión del gesto, simetría facial, tiempo de hold promedio y, si existe, el snapshot del mejor intento como URL firmada de lectura de corta duración (`snapshotUrl`; nunca se expone la clave interna). Incluye los identificadores de la sesión anterior y siguiente de la misma rutina para navegar entre sesiones.  
-**Autenticación:** Bearer JWT (Terapeuta)  
+**Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Sessions
 
 **Parámetros de Ruta:**
@@ -1603,7 +1603,7 @@ El endpoint es idempotente: `id` es un UUID obligatorio generado por la app. Una
 |--------|-------------|
 | 200 | Éxito — retorna el objeto `SessionDetailResponse` |
 | 401 | Token inválido o ausente |
-| 403 | La sesión pertenece a un paciente de otro terapeuta |
+| 403 | La sesión pertenece a un paciente de otro especialista |
 | 404 | Sesión no encontrada |
 
 **Ejemplo de Response:**
@@ -1646,7 +1646,7 @@ El endpoint es idempotente: `id` es un UUID obligatorio generado por la app. Una
 
 | Valor | Descripción |
 |-------|-------------|
-| `DRAFT` | Rutina en borrador (p. ej., un clon); no se entrega a la app móvil hasta que el terapeuta la activa |
+| `DRAFT` | Rutina en borrador (p. ej., un clon); no se entrega a la app móvil hasta que el especialista la activa |
 | `ACTIVE` | Rutina en curso, accesible desde la app móvil; como máximo una por paciente |
 | `ARCHIVED` | Rutina archivada (borrado lógico o reemplazada al activar otra) |
 
@@ -1664,7 +1664,7 @@ El endpoint es idempotente: `id` es un UUID obligatorio generado por la app. Una
 |-------|-------------|
 | `ISOTONIC` | Movimiento dinámico (contracción con desplazamiento) |
 | `ISOMETRIC` | Contracción estática sostenida sin desplazamiento |
-| `MANUAL` | Ejercicio guiado manualmente por el terapeuta |
+| `MANUAL` | Ejercicio guiado manualmente por el especialista |
 | `RELAXATION` | Ejercicio de relajación muscular |
 
 ### ExerciseCategory
@@ -1703,8 +1703,8 @@ Define el módulo de visión por computadora que se activa en la app móvil para
 | Código HTTP | Nombre | Cuándo ocurre |
 |-------------|--------|----------------|
 | 400 | Bad Request | El cuerpo o los parámetros de la solicitud contienen datos inválidos, faltantes o con formato incorrecto (incluidos `page` y `limit` fuera de rango). Los errores de validación retornan un array con los campos afectados. |
-| 401 | Unauthorized | No se proporcionó el token JWT, el token es inválido, ha expirado, o se usó un token de Paciente en un endpoint de Terapeuta (o viceversa). |
-| 403 | Forbidden | El usuario autenticado no tiene permisos para la operación (p. ej., un terapeuta sin rol `ADMIN` modificando el catálogo, o un paciente registrando una sesión en una rutina ajena). |
+| 401 | Unauthorized | No se proporcionó el token JWT, el token es inválido, ha expirado, o se usó un token de Paciente en un endpoint de Especialista (o viceversa). |
+| 403 | Forbidden | El usuario autenticado no tiene permisos para la operación (p. ej., un especialista sin rol `ADMIN` modificando el catálogo, o un paciente registrando una sesión en una rutina ajena). |
 | 404 | Not Found | El recurso solicitado no existe en la base de datos (paciente, rutina, ejercicio, etc.). |
 | 409 | Conflict | La operación entra en conflicto con el estado actual: campo único duplicado (p. ej., `keyName`), referencia a un registro inexistente o en uso (p. ej., ejercicio usado en una rutina activa), o rutina en un estado que no admite la operación. |
 | 429 | Too Many Requests | Se superó el límite de intentos fallidos de `POST /auth/patient/login`. |
@@ -1757,7 +1757,7 @@ Los endpoints que retornan listas paginadas (`GET /patients`, `GET /routines`, `
 
 ### Seguridad Multi-Tenant
 
-La API implementa aislamiento por terapeuta: cada recurso (paciente, rutina, ejercicio de rutina) está vinculado al `therapistId` del JWT. Las consultas filtran automáticamente por el usuario autenticado, por lo que un terapeuta nunca puede acceder a datos de otro terapeuta, aunque conozca el ID del recurso.
+La API implementa aislamiento por especialista: cada recurso (paciente, rutina, ejercicio de rutina) está vinculado al `therapistId` del JWT. Las consultas filtran automáticamente por el usuario autenticado, por lo que un especialista nunca puede acceder a datos de otro especialista, aunque conozca el ID del recurso.
 
 ### Sincronización Offline (App Móvil)
 

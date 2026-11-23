@@ -6,7 +6,7 @@
     "routines": "Rutinas",
     "settings": "Configuración",
     "logout": "Cerrar sesión",
-    "therapistPortal": "Portal del Terapeuta"
+    "therapistPortal": "Portal del Especialista"
   },
   "buttons": {
     "save": "Guardar",
@@ -326,14 +326,14 @@
     "en": "English"
   },
   "meta": {
-    "title": "Symma - Portal del Terapeuta",
+    "title": "Symma - Portal del Especialista",
     "description": "Plataforma de rehabilitación de parálisis facial"
   },
   "privacy": {
     "title": "Aviso de privacidad",
-    "intro": "Symma es una plataforma de rehabilitación de parálisis facial. Este aviso describe cómo se tratan los datos personales de los pacientes y terapeutas que la utilizan, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).",
+    "intro": "Symma es una plataforma de rehabilitación de parálisis facial. Este aviso describe cómo se tratan los datos personales de los pacientes y especialistas que la utilizan, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).",
     "controllerTitle": "Responsable del tratamiento",
-    "controller": "El terapeuta o la clínica que registra al paciente en Symma es el responsable del tratamiento de sus datos personales.",
+    "controller": "El especialista o la clínica que registra al paciente en Symma es el responsable del tratamiento de sus datos personales.",
     "dataTitle": "Datos que se recaban",
     "data": "Datos de identificación y contacto (nombre, correo electrónico, teléfono, fecha de nacimiento, género y contacto de emergencia) y datos personales sensibles de salud (diagnóstico, grado de parálisis, notas clínicas y resultados de las sesiones de ejercicio).",
     "purposeTitle": "Finalidad",
@@ -341,7 +341,7 @@
     "transfersTitle": "Transferencias",
     "transfers": "Los datos no se transfieren a terceros sin el consentimiento del titular, salvo en los casos previstos por la LFPDPPP.",
     "rightsTitle": "Derechos ARCO",
-    "rights": "El titular puede solicitar el acceso, rectificación, cancelación u oposición al tratamiento de sus datos, así como revocar su consentimiento, dirigiéndose al terapeuta o a la clínica responsable.",
+    "rights": "El titular puede solicitar el acceso, rectificación, cancelación u oposición al tratamiento de sus datos, así como revocar su consentimiento, dirigiéndose al especialista o a la clínica responsable.",
     "changesTitle": "Cambios a este aviso",
     "changes": "Cualquier modificación a este aviso se publicará en esta misma página.",
     "link": "Aviso de privacidad",

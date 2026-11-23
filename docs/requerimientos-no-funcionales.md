@@ -24,7 +24,7 @@
 | RNF-011 | Cifrado de transmisiones con TLS 1.2 o superior | Seguridad |
 | RNF-012 | Almacenamiento seguro de contraseñas (bcrypt) y PIN (HMAC-SHA256) | Seguridad |
 | RNF-013 | Almacenamiento del JWT en EncryptedSharedPreferences | Seguridad |
-| RNF-014 | Aislamiento de datos por terapeuta | Seguridad |
+| RNF-014 | Aislamiento de datos por especialista | Seguridad |
 | RNF-015 | PIN de acceso mostrado una sola vez | Seguridad |
 | RNF-016 | Cumplimiento LFPDPPP | Seguridad |
 | RNF-017 | Almacenamiento externo de imágenes médicas | Seguridad |
@@ -50,7 +50,7 @@
 | RNF-037 | Localización de mensajes de error del backend | Internacionalización |
 | RNF-038 | Procesamiento on-device sin envío de video a la nube | Privacidad |
 | RNF-039 | Protección de datos clínicos sensibles | Privacidad |
-| RNF-040 | Acceso controlado de pacientes por terapeuta | Privacidad |
+| RNF-040 | Acceso controlado de pacientes por especialista | Privacidad |
 | RNF-041 | PostgreSQL con healthcheck en Docker | Infraestructura y Despliegue |
 | RNF-042 | Variables de entorno sin credenciales en código fuente | Infraestructura y Despliegue |
 
@@ -86,7 +86,7 @@
 **Categoría:** Rendimiento  
 **Descripción:** Las consultas de analítica de sesiones —incluyendo `GET /api/v1/routines/:id/stats` y `GET /api/v1/routines/:id/history`— deben resolver sus cálculos (promedio de puntajes, conteo de sesiones, datos de gráfica) mediante operaciones de agregación ejecutadas en PostgreSQL 15, no mediante procesamiento en memoria de JavaScript en el servidor.  
 **Criterio de medición:** Revisión de código en `apps/api/src/analytics/analytics.controller.ts`: las consultas a Prisma deben utilizar `findMany` con `orderBy` y campos de agregación nativos. El tiempo de respuesta de `GET /routines/:id/stats` no debe superar 500 ms con un historial de hasta 100 sesiones, verificado mediante pruebas de carga con k6.  
-**Justificación:** El portal web del terapeuta presenta gráficas de progreso del paciente a lo largo de semanas o meses. Descargar todos los registros en memoria JavaScript y calcular promedios ahí escala linealmente con el número de sesiones, haciendo el sistema inusable a medida que los pacientes acumulan historial clínico.
+**Justificación:** El portal web del especialista presenta gráficas de progreso del paciente a lo largo de semanas o meses. Descargar todos los registros en memoria JavaScript y calcular promedios ahí escala linealmente con el número de sesiones, haciendo el sistema inusable a medida que los pacientes acumulan historial clínico.
 
 ---
 
@@ -94,7 +94,7 @@
 **Categoría:** Rendimiento  
 **Descripción:** Al presionar el botón de sincronización manual en la pantalla `HomeScreen`, la aplicación debe obtener la rutina activa actualizada desde el servidor y reflejarla en pantalla en menos de 5 segundos, asumiendo una conexión 4G con latencia inferior a 100 ms.  
 **Criterio de medición:** En un entorno de red con ancho de banda mínimo de 1 Mbps y latencia de 100 ms (simulado con Android Emulator Network Throttle), la función `syncRoutine()` del `HomeViewModel` debe completar el ciclo completo —petición HTTP + escritura en Room + actualización de `StateFlow`— en menos de 5 000 ms, verificado con `HomeViewModelTest`.  
-**Justificación:** La rutina puede ser actualizada por el terapeuta entre sesiones. El paciente necesita recibir los ejercicios más recientes antes de comenzar, especialmente en casos donde el terapeuta ha ajustado la dificultad o reemplazado ejercicios basándose en el progreso clínico previo.
+**Justificación:** La rutina puede ser actualizada por el especialista entre sesiones. El paciente necesita recibir los ejercicios más recientes antes de comenzar, especialmente en casos donde el especialista ha ajustado la dificultad o reemplazado ejercicios basándose en el progreso clínico previo.
 
 ---
 
@@ -112,7 +112,7 @@
 **Categoría:** Disponibilidad y Confiabilidad  
 **Descripción:** Si la sincronización de una sesión completada falla por error de red, los datos de la sesión —incluyendo métricas por ejercicio, puntajes y duración— deben conservarse íntegramente en la base de datos local Room, sin pérdida de información, hasta que la sincronización se complete exitosamente.  
 **Criterio de medición:** En `SessionRepositoryImpl.syncSession()`, un error de red (`IOException`) no debe eliminar ni modificar el registro local. El campo `syncStatus` debe permanecer en `PENDING`. Al restaurarse la conectividad, `SyncSessionsWorker` debe detectar la sesión pendiente y sincronizarla. Verificado con `SyncSessionsWorkerTest` y `SessionRepositoryImplTest` usando mocks de error de red.  
-**Justificación:** Los datos de sesión son registros clínicos. Su pérdida priva al terapeuta de información vital para evaluar el progreso del paciente y ajustar el plan terapéutico. En el contexto de la rehabilitación de parálisis facial, cada sesión registrada representa esfuerzo del paciente y evidencia médica.
+**Justificación:** Los datos de sesión son registros clínicos. Su pérdida priva al especialista de información vital para evaluar el progreso del paciente y ajustar el plan terapéutico. En el contexto de la rehabilitación de parálisis facial, cada sesión registrada representa esfuerzo del paciente y evidencia médica.
 
 ---
 
@@ -152,9 +152,9 @@
 
 ### RNF-012: Almacenamiento seguro de contraseñas (bcrypt) y PIN (HMAC-SHA256)
 **Categoría:** Seguridad  
-**Descripción:** Las contraseñas de los terapeutas deben almacenarse únicamente como hash bcrypt (campo `passwordHash` en la entidad `Therapist`). Ningún componente del sistema debe almacenar, registrar en logs ni transmitir contraseñas en texto plano. El PIN de acceso del paciente debe almacenarse como HMAC-SHA256 calculado con el secreto `PIN_HMAC_SECRET` (campo `accessCodeHash` en la entidad `Patient`), y el hash no debe aparecer en ninguna respuesta de la API.  
+**Descripción:** Las contraseñas de los especialistas deben almacenarse únicamente como hash bcrypt (campo `passwordHash` en la entidad `Therapist`). Ningún componente del sistema debe almacenar, registrar en logs ni transmitir contraseñas en texto plano. El PIN de acceso del paciente debe almacenarse como HMAC-SHA256 calculado con el secreto `PIN_HMAC_SECRET` (campo `accessCodeHash` en la entidad `Patient`), y el hash no debe aparecer en ninguna respuesta de la API.  
 **Criterio de medición:** En `AuthService.validateUser()`, la verificación de contraseña utiliza `bcrypt.compare()`. En `PatientsService.generateAccessCode()`, el PIN se genera con `crypto.randomInt` y se hashea con `AccessCodeHasher` (`crypto.createHmac('sha256', PIN_HMAC_SECRET)`) antes de persistirse; la API se niega a arrancar si falta `PIN_HMAC_SECRET`. Una búsqueda de texto en el repositorio con `grep -r "password"` no debe revelar valores en claro en logs ni en código fuente. Verificado con inspección de código y pruebas unitarias de `AuthService`.  
-**Justificación:** En el contexto de salud, una brecha de credenciales comprometería no solo la cuenta del terapeuta sino el acceso a los registros médicos de todos sus pacientes. BCrypt está diseñado específicamente para ser resistente a ataques de fuerza bruta mediante su función de trabajo configurable. El PIN, en cambio, tiene solo un millón de combinaciones y el login del paciente no incluye identificador, por lo que se necesita un hash determinista; el secreto del HMAC impide recuperar los PIN a partir de una copia de la base de datos, y el límite de intentos del login (RF-035) impide adivinarlos en línea.
+**Justificación:** En el contexto de salud, una brecha de credenciales comprometería no solo la cuenta del especialista sino el acceso a los registros médicos de todos sus pacientes. BCrypt está diseñado específicamente para ser resistente a ataques de fuerza bruta mediante su función de trabajo configurable. El PIN, en cambio, tiene solo un millón de combinaciones y el login del paciente no incluye identificador, por lo que se necesita un hash determinista; el secreto del HMAC impide recuperar los PIN a partir de una copia de la base de datos, y el límite de intentos del login (RF-035) impide adivinarlos en línea.
 
 ---
 
@@ -166,27 +166,27 @@
 
 ---
 
-### RNF-014: Aislamiento de datos por terapeuta
+### RNF-014: Aislamiento de datos por especialista
 **Categoría:** Seguridad  
-**Descripción:** Un terapeuta autenticado solo debe poder acceder, crear, modificar o eliminar registros de pacientes, rutinas y sesiones que le pertenezcan. Toda query a la base de datos que involucre entidades de pacientes debe incluir el filtro `therapistId` del usuario autenticado, obtenido del JWT.  
-**Criterio de medición:** En `PatientsService.findAll()` y `findOne()`, la condición `where: { therapistId }` es obligatoria. En `SessionsService.findOne()`, se verifica `session.routine.patient.therapistId !== therapistId` y se lanza `ForbiddenException` ante una discrepancia. Verificado con pruebas de integración que intentan acceder a recursos de otro terapeuta usando un JWT válido pero de un terapeuta diferente, esperando respuesta HTTP 403.  
-**Justificación:** En una clínica con múltiples terapeutas, la confidencialidad del expediente clínico es un requisito ético y legal. Un terapeuta no debe poder ver los pacientes de un colega, protegiendo tanto la privacidad del paciente como la integridad del diagnóstico clínico de cada profesional.
+**Descripción:** Un especialista autenticado solo debe poder acceder, crear, modificar o eliminar registros de pacientes, rutinas y sesiones que le pertenezcan. Toda query a la base de datos que involucre entidades de pacientes debe incluir el filtro `therapistId` del usuario autenticado, obtenido del JWT.  
+**Criterio de medición:** En `PatientsService.findAll()` y `findOne()`, la condición `where: { therapistId }` es obligatoria. En `SessionsService.findOne()`, se verifica `session.routine.patient.therapistId !== therapistId` y se lanza `ForbiddenException` ante una discrepancia. Verificado con pruebas de integración que intentan acceder a recursos de otro especialista usando un JWT válido pero de un especialista diferente, esperando respuesta HTTP 403.  
+**Justificación:** En una clínica con múltiples especialistas, la confidencialidad del expediente clínico es un requisito ético y legal. Un especialista no debe poder ver los pacientes de un colega, protegiendo tanto la privacidad del paciente como la integridad del diagnóstico clínico de cada profesional.
 
 ---
 
 ### RNF-015: PIN de acceso mostrado una sola vez
 **Categoría:** Seguridad  
-**Descripción:** El PIN de acceso generado por `PatientsService.generateAccessCode()` debe ser retornado al terapeuta únicamente en la respuesta de creación y nunca más recuperado ni mostrado por ningún endpoint o interfaz del sistema. El backend almacena exclusivamente el hash y no tiene mecanismo para reconstruir el PIN original.  
+**Descripción:** El PIN de acceso generado por `PatientsService.generateAccessCode()` debe ser retornado al especialista únicamente en la respuesta de creación y nunca más recuperado ni mostrado por ningún endpoint o interfaz del sistema. El backend almacena exclusivamente el hash y no tiene mecanismo para reconstruir el PIN original.  
 **Criterio de medición:** El campo `accessCode` en texto plano aparece únicamente en el objeto de respuesta del endpoint `POST /patients/:id/access-code`. El campo `accessCodeHash` en la base de datos no puede revertirse a texto plano. No existe ningún endpoint `GET` que retorne el PIN. Verificado con inspección de código de `PatientsService` y del esquema de `PatientResponse` en `shared-types`.  
-**Justificación:** Un PIN de acceso visible indefinidamente en la interfaz del terapeuta representa una superficie de ataque innecesaria. Si la pantalla del terapeuta es observada por terceros o si hay una brecha en la sesión web, el acceso móvil del paciente podría ser comprometido. La política de "mostrar una sola vez" obliga a generar un nuevo PIN si el original se pierde.
+**Justificación:** Un PIN de acceso visible indefinidamente en la interfaz del especialista representa una superficie de ataque innecesaria. Si la pantalla del especialista es observada por terceros o si hay una brecha en la sesión web, el acceso móvil del paciente podría ser comprometido. La política de "mostrar una sola vez" obliga a generar un nuevo PIN si el original se pierde.
 
 ---
 
 ### RNF-016: Cumplimiento LFPDPPP
 **Categoría:** Seguridad  
 **Descripción:** El sistema debe cumplir con los principios de la Ley Federal de Protección de Datos Personales en Posesión de Particulares (LFPDPPP) aplicables a datos de salud: finalidad (datos recopilados solo para rehabilitación), proporcionalidad (no se recopilan más datos de los necesarios), responsabilidad (acceso controlado por roles) y seguridad (medidas técnicas y organizativas proporcionales a la sensibilidad de los datos).  
-**Criterio de medición:** Los campos `diagnosis`, `clinicalNotes`, `initialParalysisDegree` y `dateOfBirth` deben estar presentes únicamente en modelos de dominio con acceso restringido por JWT. El aviso de privacidad debe estar accesible desde la interfaz del terapeuta. No se deben transferir datos de pacientes a terceros sin autorización. Verificado mediante revisión de arquitectura y lista de verificación de cumplimiento legal.  
-**Justificación:** Los datos procesados por Symma Platform —diagnóstico de parálisis facial, grado de afectación, notas clínicas y video en tiempo real del rostro del paciente— constituyen datos sensibles de salud bajo la LFPDPPP. Su mal manejo puede derivar en sanciones del INAI y en daño a la reputación clínica de los terapeutas usuarios de la plataforma.
+**Criterio de medición:** Los campos `diagnosis`, `clinicalNotes`, `initialParalysisDegree` y `dateOfBirth` deben estar presentes únicamente en modelos de dominio con acceso restringido por JWT. El aviso de privacidad debe estar accesible desde la interfaz del especialista. No se deben transferir datos de pacientes a terceros sin autorización. Verificado mediante revisión de arquitectura y lista de verificación de cumplimiento legal.  
+**Justificación:** Los datos procesados por Symma Platform —diagnóstico de parálisis facial, grado de afectación, notas clínicas y video en tiempo real del rostro del paciente— constituyen datos sensibles de salud bajo la LFPDPPP. Su mal manejo puede derivar en sanciones del INAI y en daño a la reputación clínica de los especialistas usuarios de la plataforma.
 
 ---
 
@@ -320,7 +320,7 @@
 **Categoría:** Portabilidad y Compatibilidad  
 **Descripción:** El portal web debe funcionar correctamente en las dos versiones más recientes de Chrome, Firefox, Safari y Edge, tanto en escritorio como en tablets. No se soportan Internet Explorer ni versiones de Chrome anteriores a la versión N-2.  
 **Criterio de medición:** La configuración de `browserslist` en el proyecto Next.js debe especificar las últimas 2 versiones de los navegadores objetivo. La suite de pruebas con Vitest/Testing Library (`apps/web/vitest.config.ts`) debe ejecutarse sin errores. Una prueba manual del flujo de login, gestión de pacientes y visualización de analíticas debe completarse en Chrome, Firefox y Safari sin errores de consola.  
-**Justificación:** Los terapeutas acceden al portal desde equipos clínicos que pueden tener políticas de actualización de software distintas. La compatibilidad con las dos versiones más recientes garantiza que usuarios en clínicas con ciclos de actualización de 6 meses puedan usar la plataforma sin fricciones, sin requerir soporte para navegadores obsoletos con vulnerabilidades de seguridad conocidas.
+**Justificación:** Los especialistas acceden al portal desde equipos clínicos que pueden tener políticas de actualización de software distintas. La compatibilidad con las dos versiones más recientes garantiza que usuarios en clínicas con ciclos de actualización de 6 meses puedan usar la plataforma sin fricciones, sin requerir soporte para navegadores obsoletos con vulnerabilidades de seguridad conocidas.
 
 ---
 
@@ -346,7 +346,7 @@
 **Categoría:** Internacionalización  
 **Descripción:** Los tres componentes del sistema —portal web, backend API y aplicación móvil Android— deben soportar los idiomas español (es) e inglés (en) para todos los textos visibles al usuario: etiquetas de interfaz, mensajes de error, instrucciones de ejercicio y notificaciones. El idioma predeterminado debe ser español.  
 **Criterio de medición:** El paquete `@symma/i18n` debe exportar los namespaces de traducción para ambos idiomas. En el portal web, `next-intl` debe cargar las traducciones según el locale activo. En Android, las cadenas de `res/values/strings.xml` deben tener su equivalente en `res/values-en/strings.xml`. Verificado con `EnumTranslationsTest` en Android y los tests del paquete i18n en `packages/`.  
-**Justificación:** Symma Platform es desarrollada en México para un mercado hispanohablante, pero la plataforma busca ser adoptable en mercados de habla inglesa. La internacionalización desde el inicio del proyecto evita la costosa tarea de retrofitting de cadenas de texto codificadas directamente en el código fuente, y permite a clínicas bilingües ofrecer la interfaz en el idioma del terapeuta.
+**Justificación:** Symma Platform es desarrollada en México para un mercado hispanohablante, pero la plataforma busca ser adoptable en mercados de habla inglesa. La internacionalización desde el inicio del proyecto evita la costosa tarea de retrofitting de cadenas de texto codificadas directamente en el código fuente, y permite a clínicas bilingües ofrecer la interfaz en el idioma del especialista.
 
 ---
 
@@ -354,7 +354,7 @@
 **Categoría:** Internacionalización  
 **Descripción:** El cambio de idioma del sistema debe aplicarse en tiempo de ejecución sin requerir reiniciar la aplicación ni recargar la página completa. El portal web debe actualizar todos los textos visibles al cambiar el locale activo; la aplicación Android debe aplicar el nuevo idioma en la siguiente composición de las pantallas.  
 **Criterio de medición:** En el portal web con `next-intl`, cambiar el locale mediante el componente de selección de idioma debe actualizar los textos visibles sin navegación de página completa (`window.location.reload`). En Android, el cambio de idioma en las preferencias del sistema debe reflejarse al volver a la aplicación sin requerer `Activity.recreate()` explícito, aprovechando la integración nativa de `StringResource` con Compose.  
-**Justificación:** En un entorno clínico, un terapeuta puede necesitar cambiar el idioma de la interfaz entre consultas con pacientes de distintos idiomas. Requerir un reinicio de la aplicación interrumpe el flujo de trabajo y puede percibirse como un defecto de calidad en una plataforma de salud profesional.
+**Justificación:** En un entorno clínico, un especialista puede necesitar cambiar el idioma de la interfaz entre consultas con pacientes de distintos idiomas. Requerir un reinicio de la aplicación interrumpe el flujo de trabajo y puede percibirse como un defecto de calidad en una plataforma de salud profesional.
 
 ---
 
@@ -362,7 +362,7 @@
 **Categoría:** Internacionalización  
 **Descripción:** Los mensajes de error del backend NestJS que llegan al usuario final —errores de validación, acceso denegado, recurso no encontrado— deben estar disponibles en español e inglés, seleccionados según el header `Accept-Language` de la petición HTTP entrante.  
 **Criterio de medición:** El módulo `I18nModule` en `apps/api/src/i18n/i18n.module.ts` debe proveer el servicio `I18nService` que retorna mensajes según el idioma de la petición. Los tests en `apps/api/src/i18n/i18n.service.spec.ts` deben verificar que `i18nService.translate('key', 'es')` retorna el texto en español y `i18nService.translate('key', 'en')` en inglés. Una petición con `Accept-Language: en` debe recibir mensajes en inglés.  
-**Justificación:** La aplicación móvil del paciente y el portal web del terapeuta pueden estar configurados en idiomas distintos. Si los mensajes de error del servidor llegan en un idioma diferente al esperado por el cliente, el paciente o terapeuta puede no comprender qué ocurrió ni cómo resolverlo, afectando la continuidad del proceso terapéutico.
+**Justificación:** La aplicación móvil del paciente y el portal web del especialista pueden estar configurados en idiomas distintos. Si los mensajes de error del servidor llegan en un idioma diferente al esperado por el cliente, el paciente o especialista puede no comprender qué ocurrió ni cómo resolverlo, afectando la continuidad del proceso terapéutico.
 
 ---
 
@@ -378,16 +378,16 @@
 
 ### RNF-039: Protección de datos clínicos sensibles
 **Categoría:** Privacidad  
-**Descripción:** Los campos de datos sensibles de salud —`diagnosis`, `clinicalNotes`, `initialParalysisDegree` y `dateOfBirth` de la entidad `Patient`— deben estar protegidos mediante control de acceso basado en JWT. No deben exponerse en respuestas de APIs públicas ni en logs del sistema. Su acceso debe estar restringido exclusivamente al terapeuta propietario del registro.  
-**Criterio de medición:** El modelo `PatientResponse` en `shared-types` incluye los campos sensibles, pero el endpoint de listado `GET /patients` solo retorna estos campos al terapeuta autenticado propietario (`therapistId` verificado). Los logs de NestJS configurados con el `ValidationPipe` global no deben registrar el contenido de `clinicalNotes` o `diagnosis`. Verificado con una auditoría de los endpoints de pacientes y revisión de configuración de logging.  
+**Descripción:** Los campos de datos sensibles de salud —`diagnosis`, `clinicalNotes`, `initialParalysisDegree` y `dateOfBirth` de la entidad `Patient`— deben estar protegidos mediante control de acceso basado en JWT. No deben exponerse en respuestas de APIs públicas ni en logs del sistema. Su acceso debe estar restringido exclusivamente al especialista propietario del registro.  
+**Criterio de medición:** El modelo `PatientResponse` en `shared-types` incluye los campos sensibles, pero el endpoint de listado `GET /patients` solo retorna estos campos al especialista autenticado propietario (`therapistId` verificado). Los logs de NestJS configurados con el `ValidationPipe` global no deben registrar el contenido de `clinicalNotes` o `diagnosis`. Verificado con una auditoría de los endpoints de pacientes y revisión de configuración de logging.  
 **Justificación:** El diagnóstico de parálisis facial, el grado House-Brackmann y las notas clínicas son datos de salud que revelan condiciones médicas del paciente. Su exposición indebida viola el derecho a la privacidad del paciente y puede tener consecuencias legales bajo la LFPDPPP, que clasifica los datos de salud como datos sensibles con régimen de protección reforzado.
 
 ---
 
-### RNF-040: Acceso controlado de pacientes por terapeuta
+### RNF-040: Acceso controlado de pacientes por especialista
 **Categoría:** Privacidad  
-**Descripción:** Un paciente no debe poder crear su propia cuenta en la plataforma. El acceso del paciente a la aplicación móvil debe estar condicionado a que su terapeuta le genere un PIN de acceso de 6 dígitos. El terapeuta puede revocar el acceso en cualquier momento eliminando el hash del PIN, sin afectar el historial clínico del paciente.  
-**Criterio de medición:** No existe un endpoint `POST /patients/register` de auto-registro. El endpoint de creación de paciente `POST /patients` requiere autenticación de terapeuta. `PatientsService.generateAccessCode()` genera el PIN solo cuando el terapeuta lo solicita. `PatientsService.revokeAccessCode()` establece `accessCodeHash = null`, impidiendo el acceso sin eliminar los datos. Verificado con pruebas de integración intentando crear un paciente sin JWT de terapeuta (esperando HTTP 401).  
+**Descripción:** Un paciente no debe poder crear su propia cuenta en la plataforma. El acceso del paciente a la aplicación móvil debe estar condicionado a que su especialista le genere un PIN de acceso de 6 dígitos. El especialista puede revocar el acceso en cualquier momento eliminando el hash del PIN, sin afectar el historial clínico del paciente.  
+**Criterio de medición:** No existe un endpoint `POST /patients/register` de auto-registro. El endpoint de creación de paciente `POST /patients` requiere autenticación de especialista. `PatientsService.generateAccessCode()` genera el PIN solo cuando el especialista lo solicita. `PatientsService.revokeAccessCode()` establece `accessCodeHash = null`, impidiendo el acceso sin eliminar los datos. Verificado con pruebas de integración intentando crear un paciente sin JWT de especialista (esperando HTTP 401).  
 **Justificación:** En rehabilitación de parálisis facial, el programa de ejercicios es prescrito y supervisado por un profesional de la salud. Permitir auto-registro implicaría que pacientes pudieran ejecutar ejercicios sin supervisión clínica, lo que en algunos estadios de la parálisis puede ser contraproducente o incluso perjudicial para la recuperación neuromotora.
 
 ---

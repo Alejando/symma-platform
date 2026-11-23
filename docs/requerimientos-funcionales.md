@@ -7,15 +7,15 @@
 
 | ID      | Nombre                                                        | Módulo                               | US Relacionada(s)         |
 |---------|---------------------------------------------------------------|--------------------------------------|---------------------------|
-| RF-001  | Autenticación de terapeuta con email y contraseña             | Autenticación y Control de Acceso    | US-002                    |
-| RF-002  | Generación de sesión JWT para terapeuta                       | Autenticación y Control de Acceso    | US-002                    |
+| RF-001  | Autenticación de especialista con email y contraseña             | Autenticación y Control de Acceso    | US-002                    |
+| RF-002  | Generación de sesión JWT para especialista                       | Autenticación y Control de Acceso    | US-002                    |
 | RF-003  | Generación de PIN de acceso para paciente                     | Autenticación y Control de Acceso    | US-009                    |
 | RF-004  | Visualización única del PIN generado                          | Autenticación y Control de Acceso    | US-009                    |
 | RF-005  | Revocación del PIN de un paciente                             | Autenticación y Control de Acceso    | US-009                    |
 | RF-006  | Autenticación de paciente con PIN de 6 dígitos                | Autenticación y Control de Acceso    | US-014                    |
 | RF-007  | Emisión de JWT de larga duración para paciente                | Autenticación y Control de Acceso    | US-011, US-014             |
 | RF-008  | Protección de rutas y redirección a login                     | Autenticación y Control de Acceso    | US-002, US-011             |
-| RF-009  | Aislamiento de datos por terapeuta                            | Autenticación y Control de Acceso    | US-002                    |
+| RF-009  | Aislamiento de datos por especialista                            | Autenticación y Control de Acceso    | US-002                    |
 | RF-010  | Creación de perfil de paciente                                | Gestión de Pacientes                 | US-003                    |
 | RF-011  | Consulta y búsqueda de pacientes                              | Gestión de Pacientes                 | US-003, US-005             |
 | RF-012  | Edición de perfil de paciente                                 | Gestión de Pacientes                 | US-003                    |
@@ -33,10 +33,10 @@
 | RF-024  | Clonación de rutina                                           | Gestión de Rutinas                   | US-004, US-008             |
 | RF-025  | Eliminación de rutina según ciclo de vida                     | Gestión de Rutinas                   | US-004                    |
 | RF-026  | Vista de rutinas activas e historial del paciente             | Gestión de Rutinas                   | US-005, US-006             |
-| RF-027  | KPI de pacientes activos en dashboard                         | Dashboard del Terapeuta              | US-010                    |
-| RF-028  | KPI de alertas de cumplimiento en dashboard                   | Dashboard del Terapeuta              | US-010                    |
-| RF-029  | KPI de eficacia promedio en dashboard                         | Dashboard del Terapeuta              | US-010                    |
-| RF-030  | Lista de pacientes en riesgo en dashboard                     | Dashboard del Terapeuta              | US-010                    |
+| RF-027  | KPI de pacientes activos en dashboard                         | Dashboard del Especialista              | US-010                    |
+| RF-028  | KPI de alertas de cumplimiento en dashboard                   | Dashboard del Especialista              | US-010                    |
+| RF-029  | KPI de eficacia promedio en dashboard                         | Dashboard del Especialista              | US-010                    |
+| RF-030  | Lista de pacientes en riesgo en dashboard                     | Dashboard del Especialista              | US-010                    |
 | RF-031  | Consulta de estadísticas agregadas de rutina                  | Analítica de Sesiones                | US-006, US-035             |
 | RF-032  | Consulta paginada del historial de sesiones                   | Analítica de Sesiones                | US-006, US-035             |
 | RF-033  | Consulta de detalle de sesión por ejercicio                   | Analítica de Sesiones                | US-006, US-035             |
@@ -73,17 +73,17 @@
 
 ## 1. Módulo de Autenticación y Control de Acceso
 
-### RF-001 — Autenticación de terapeuta con email y contraseña
+### RF-001 — Autenticación de especialista con email y contraseña
 
-**Descripción:** El sistema debe permitir al terapeuta iniciar sesión en el portal web mediante la introducción de su dirección de correo electrónico y contraseña. El backend NestJS validará las credenciales contra la base de datos y, mediante NextAuth en el frontend, establecerá una sesión autenticada.
+**Descripción:** El sistema debe permitir al especialista iniciar sesión en el portal web mediante la introducción de su dirección de correo electrónico y contraseña. El backend NestJS validará las credenciales contra la base de datos y, mediante NextAuth en el frontend, establecerá una sesión autenticada.
 
 **US relacionada(s):** US-002
 
 ---
 
-### RF-002 — Generación de sesión JWT para terapeuta
+### RF-002 — Generación de sesión JWT para especialista
 
-**Descripción:** El sistema debe emitir un token JWT firmado al terapeuta tras una autenticación exitosa. Dicho token contendrá el identificador del terapeuta y los roles asociados, y será utilizado para autorizar todas las peticiones subsiguientes al backend.
+**Descripción:** El sistema debe emitir un token JWT firmado al especialista tras una autenticación exitosa. Dicho token contendrá el identificador del especialista y los roles asociados, y será utilizado para autorizar todas las peticiones subsiguientes al backend.
 
 **US relacionada(s):** US-002
 
@@ -91,7 +91,7 @@
 
 ### RF-003 — Generación de PIN de acceso para paciente
 
-**Descripción:** El sistema debe permitir al terapeuta generar un código PIN de 6 dígitos para un paciente específico, obtenido con un generador de números aleatorios criptográficamente seguro. El PIN se almacenará en la base de datos únicamente como HMAC-SHA256 calculado con un secreto del servidor (variable de entorno `PIN_HMAC_SECRET`), de modo que nunca se persista en texto plano ni pueda revertirse sin conocer el secreto. Se emplea un hash determinista con secreto, y no bcrypt, porque el paciente inicia sesión solo con el PIN (RF-035): el servidor debe localizar al paciente a partir del propio código.
+**Descripción:** El sistema debe permitir al especialista generar un código PIN de 6 dígitos para un paciente específico, obtenido con un generador de números aleatorios criptográficamente seguro. El PIN se almacenará en la base de datos únicamente como HMAC-SHA256 calculado con un secreto del servidor (variable de entorno `PIN_HMAC_SECRET`), de modo que nunca se persista en texto plano ni pueda revertirse sin conocer el secreto. Se emplea un hash determinista con secreto, y no bcrypt, porque el paciente inicia sesión solo con el PIN (RF-035): el servidor debe localizar al paciente a partir del propio código.
 
 **US relacionada(s):** US-009
 
@@ -99,7 +99,7 @@
 
 ### RF-004 — Visualización única del PIN generado
 
-**Descripción:** El sistema debe mostrar el PIN generado al terapeuta una única vez, en un modal de confirmación inmediatamente después de su creación. Una vez cerrado el modal, el sistema no volverá a exponer el valor en texto plano; cualquier intento de consulta posterior únicamente confirmará la existencia de un PIN activo.
+**Descripción:** El sistema debe mostrar el PIN generado al especialista una única vez, en un modal de confirmación inmediatamente después de su creación. Una vez cerrado el modal, el sistema no volverá a exponer el valor en texto plano; cualquier intento de consulta posterior únicamente confirmará la existencia de un PIN activo.
 
 **US relacionada(s):** US-009
 
@@ -107,7 +107,7 @@
 
 ### RF-005 — Revocación del PIN de un paciente
 
-**Descripción:** El sistema debe permitir al terapeuta revocar el PIN de acceso de un paciente. La revocación establecerá el campo correspondiente en la base de datos como nulo, invalidando cualquier sesión futura que intente autenticarse con ese código.
+**Descripción:** El sistema debe permitir al especialista revocar el PIN de acceso de un paciente. La revocación establecerá el campo correspondiente en la base de datos como nulo, invalidando cualquier sesión futura que intente autenticarse con ese código.
 
 **US relacionada(s):** US-009
 
@@ -137,9 +137,9 @@
 
 ---
 
-### RF-009 — Aislamiento de datos por terapeuta
+### RF-009 — Aislamiento de datos por especialista
 
-**Descripción:** El sistema debe garantizar que un terapeuta autenticado solo pueda acceder a los registros de sus propios pacientes, rutinas y sesiones. Toda consulta a la base de datos debe filtrar por el identificador del terapeuta extraído del JWT, impidiendo el acceso cruzado entre cuentas.
+**Descripción:** El sistema debe garantizar que un especialista autenticado solo pueda acceder a los registros de sus propios pacientes, rutinas y sesiones. Toda consulta a la base de datos debe filtrar por el identificador del especialista extraído del JWT, impidiendo el acceso cruzado entre cuentas.
 
 **US relacionada(s):** US-002
 
@@ -149,7 +149,7 @@
 
 ### RF-010 — Creación de perfil de paciente
 
-**Descripción:** El sistema debe permitir al terapeuta crear un nuevo perfil de paciente con los siguientes campos: nombre, apellido, correo electrónico (obligatorio), diagnóstico, fecha de nacimiento, género, teléfono, grado de parálisis según la escala House-Brackmann, notas clínicas y datos de contacto de emergencia. El registro quedará asociado al terapeuta autenticado.
+**Descripción:** El sistema debe permitir al especialista crear un nuevo perfil de paciente con los siguientes campos: nombre, apellido, correo electrónico (obligatorio), diagnóstico, fecha de nacimiento, género, teléfono, grado de parálisis según la escala House-Brackmann, notas clínicas y datos de contacto de emergencia. El registro quedará asociado al especialista autenticado.
 
 **US relacionada(s):** US-003
 
@@ -157,7 +157,7 @@
 
 ### RF-011 — Consulta y búsqueda de pacientes
 
-**Descripción:** El sistema debe presentar al terapeuta una lista paginada de sus pacientes activos, con capacidad de búsqueda por nombre o apellido. Los resultados mostrarán el estado del paciente, la foto de perfil o un avatar con sus iniciales en su ausencia.
+**Descripción:** El sistema debe presentar al especialista una lista paginada de sus pacientes activos, con capacidad de búsqueda por nombre o apellido. Los resultados mostrarán el estado del paciente, la foto de perfil o un avatar con sus iniciales en su ausencia.
 
 **US relacionada(s):** US-003, US-005
 
@@ -165,7 +165,7 @@
 
 ### RF-012 — Edición de perfil de paciente
 
-**Descripción:** El sistema debe permitir al terapeuta actualizar cualquier campo del perfil de un paciente. Los cambios se persistirán de forma inmediata y se reflejarán en todas las vistas que muestren información del paciente.
+**Descripción:** El sistema debe permitir al especialista actualizar cualquier campo del perfil de un paciente. Los cambios se persistirán de forma inmediata y se reflejarán en todas las vistas que muestren información del paciente.
 
 **US relacionada(s):** US-003
 
@@ -173,7 +173,7 @@
 
 ### RF-013 — Archivado lógico de paciente
 
-**Descripción:** El sistema debe permitir al terapeuta archivar un paciente. La operación cambiará el campo de estado del registro a ARCHIVED sin eliminar la fila de la base de datos, preservando así el historial clínico completo.
+**Descripción:** El sistema debe permitir al especialista archivar un paciente. La operación cambiará el campo de estado del registro a ARCHIVED sin eliminar la fila de la base de datos, preservando así el historial clínico completo.
 
 **US relacionada(s):** US-003
 
@@ -207,7 +207,7 @@
 
 ### RF-017 — Edición y consulta de ejercicios
 
-**Descripción:** El sistema debe permitir a cualquier terapeuta consultar el catálogo completo de ejercicios. Solo los usuarios con rol ADMIN podrán editar los atributos de un ejercicio existente; a cualquier otro terapeuta se le responderá HTTP 403. La edición de ejercicios utilizados en rutinas activas estará restringida y retornará HTTP 409 con un mensaje descriptivo.
+**Descripción:** El sistema debe permitir a cualquier especialista consultar el catálogo completo de ejercicios. Solo los usuarios con rol ADMIN podrán editar los atributos de un ejercicio existente; a cualquier otro especialista se le responderá HTTP 403. La edición de ejercicios utilizados en rutinas activas estará restringida y retornará HTTP 409 con un mensaje descriptivo.
 
 **US relacionada(s):** US-007
 
@@ -233,7 +233,7 @@
 
 ### RF-020 — Creación de rutina con ejercicios anidados
 
-**Descripción:** El sistema debe permitir al terapeuta crear una rutina asignada a un paciente específico, incluyendo en la misma operación transaccional todos los ítems de ejercicio (RoutineItems) con sus parámetros: conjuntos, repeticiones por conjunto, segundos de hold objetivo, nivel de dificultad (float), descanso entre conjuntos, modo estricto, permiso de salto, módulo móvil y tipo de ejercicio.
+**Descripción:** El sistema debe permitir al especialista crear una rutina asignada a un paciente específico, incluyendo en la misma operación transaccional todos los ítems de ejercicio (RoutineItems) con sus parámetros: conjuntos, repeticiones por conjunto, segundos de hold objetivo, nivel de dificultad (float), descanso entre conjuntos, modo estricto, permiso de salto, módulo móvil y tipo de ejercicio.
 
 **US relacionada(s):** US-004, US-007
 
@@ -257,7 +257,7 @@
 
 ### RF-023 — Reordenamiento de ejercicios en rutina
 
-**Descripción:** El sistema debe permitir al terapeuta modificar el orden de los ejercicios dentro de una rutina mediante la actualización del campo order_index de cada RoutineItem. El orden resultante será el que la aplicación móvil presente al paciente durante la sesión.
+**Descripción:** El sistema debe permitir al especialista modificar el orden de los ejercicios dentro de una rutina mediante la actualización del campo order_index de cada RoutineItem. El orden resultante será el que la aplicación móvil presente al paciente durante la sesión.
 
 **US relacionada(s):** US-004
 
@@ -265,7 +265,7 @@
 
 ### RF-024 — Clonación de rutina
 
-**Descripción:** El sistema debe permitir al terapeuta clonar una rutina existente, generando una nueva rutina con todos sus RoutineItems copiados y con el contador de sesiones en cero. La rutina clonada se crea en estado DRAFT (borrador): es independiente de la original, puede editarse libremente y no se entrega al paciente, por lo que la rutina original no cambia. Cuando el terapeuta la activa (`POST /routines/:id/activate`), el sistema la pasa a ACTIVE y archiva, en la misma transacción, la rutina ACTIVE anterior del paciente, garantizando como máximo una rutina activa por paciente.
+**Descripción:** El sistema debe permitir al especialista clonar una rutina existente, generando una nueva rutina con todos sus RoutineItems copiados y con el contador de sesiones en cero. La rutina clonada se crea en estado DRAFT (borrador): es independiente de la original, puede editarse libremente y no se entrega al paciente, por lo que la rutina original no cambia. Cuando el especialista la activa (`POST /routines/:id/activate`), el sistema la pasa a ACTIVE y archiva, en la misma transacción, la rutina ACTIVE anterior del paciente, garantizando como máximo una rutina activa por paciente.
 
 **US relacionada(s):** US-004, US-008
 
@@ -281,17 +281,17 @@
 
 ### RF-026 — Vista de rutinas activas e historial del paciente
 
-**Descripción:** El sistema debe mostrar, dentro del perfil del paciente, una distinción clara entre la rutina actualmente activa y las rutinas archivadas o anteriores. El terapeuta podrá acceder al historial de sesiones de cada rutina desde esta vista.
+**Descripción:** El sistema debe mostrar, dentro del perfil del paciente, una distinción clara entre la rutina actualmente activa y las rutinas archivadas o anteriores. El especialista podrá acceder al historial de sesiones de cada rutina desde esta vista.
 
 **US relacionada(s):** US-005, US-006
 
 ---
 
-## 5. Módulo de Dashboard del Terapeuta
+## 5. Módulo de Dashboard del Especialista
 
 ### RF-027 — KPI de pacientes activos en dashboard
 
-**Descripción:** El sistema debe mostrar en el dashboard del terapeuta el número total de pacientes con estado ACTIVE asignados a su cuenta. El valor se actualizará en cada carga de la página.
+**Descripción:** El sistema debe mostrar en el dashboard del especialista el número total de pacientes con estado ACTIVE asignados a su cuenta. El valor se actualizará en cada carga de la página.
 
 **US relacionada(s):** US-010
 
@@ -307,7 +307,7 @@
 
 ### RF-029 — KPI de eficacia promedio en dashboard
 
-**Descripción:** El sistema debe calcular y mostrar el promedio de la precisión del gesto (`averageAccuracy`, escala 0–100, ver RF-052) de todas las sesiones completadas en los últimos 7 días por los pacientes del terapeuta, expresado como porcentaje. La simetría facial (RF-051) es una métrica distinta y no forma parte de este KPI.
+**Descripción:** El sistema debe calcular y mostrar el promedio de la precisión del gesto (`averageAccuracy`, escala 0–100, ver RF-052) de todas las sesiones completadas en los últimos 7 días por los pacientes del especialista, expresado como porcentaje. La simetría facial (RF-051) es una métrica distinta y no forma parte de este KPI.
 
 **US relacionada(s):** US-010
 
@@ -315,7 +315,7 @@
 
 ### RF-030 — Lista de pacientes en riesgo en dashboard
 
-**Descripción:** El sistema debe presentar en el dashboard una lista de los pacientes identificados con alerta de cumplimiento, incluyendo un enlace directo al perfil de cada uno para facilitar el seguimiento del terapeuta.
+**Descripción:** El sistema debe presentar en el dashboard una lista de los pacientes identificados con alerta de cumplimiento, incluyendo un enlace directo al perfil de cada uno para facilitar el seguimiento del especialista.
 
 **US relacionada(s):** US-010
 
@@ -349,7 +349,7 @@
 
 ### RF-034 — Gráfica de evolución de precisión en portal web
 
-**Descripción:** El sistema debe presentar en el portal web una gráfica de área que muestre, en orden cronológico ascendente, la evolución temporal de la precisión del gesto del paciente a lo largo de sus sesiones, permitiendo al terapeuta evaluar la progresión clínica de forma visual. La gráfica permitirá también consultar la evolución del índice de simetría facial (RF-051) como serie independiente.
+**Descripción:** El sistema debe presentar en el portal web una gráfica de área que muestre, en orden cronológico ascendente, la evolución temporal de la precisión del gesto del paciente a lo largo de sus sesiones, permitiendo al especialista evaluar la progresión clínica de forma visual. La gráfica permitirá también consultar la evolución del índice de simetría facial (RF-051) como serie independiente.
 
 **US relacionada(s):** US-006, US-035
 

@@ -8,11 +8,11 @@
 
 ## 1. Arquitectura General del Sistema
 
-El siguiente diagrama de nivel de contexto (C4 Model — Context Level) muestra los actores externos del sistema y las interacciones de alto nivel entre los tres subsistemas principales de Symma Platform: el Portal Web para terapeutas, la API REST central y la Aplicación Móvil para pacientes. El almacenamiento de datos se divide entre PostgreSQL (datos clínicos estructurados) y un servicio S3-compatible (evidencia fotográfica de las sesiones).
+El siguiente diagrama de nivel de contexto (C4 Model — Context Level) muestra los actores externos del sistema y las interacciones de alto nivel entre los tres subsistemas principales de Symma Platform: el Portal Web para especialistas, la API REST central y la Aplicación Móvil para pacientes. El almacenamiento de datos se divide entre PostgreSQL (datos clínicos estructurados) y un servicio S3-compatible (evidencia fotográfica de las sesiones).
 
 ```mermaid
 graph TD
-    THERAPIST(["Terapeuta\n(Clínico)"])
+    THERAPIST(["Especialista\n(Clínico)"])
     PATIENT(["Paciente\n(Usuario Móvil)"])
 
     subgraph SYMMA["Symma Platform"]
@@ -35,7 +35,7 @@ graph TD
     MOBILE -->|"Cámara frontal\n(procesamiento local)"| MOBILE
 
     WEB -.->|"Visualiza datos clínicos\ndel paciente"| THERAPIST
-    MOBILE -.->|"Descarga rutina asignada\npor el terapeuta"| PATIENT
+    MOBILE -.->|"Descarga rutina asignada\npor el especialista"| PATIENT
 ```
 
 ---
@@ -172,7 +172,7 @@ graph TD
 
 ## 4. Flujo de una Sesión de Terapia
 
-El diagrama de secuencia describe el ciclo de vida completo de una sesión de terapia, desde que el paciente abre la aplicación hasta que el terapeuta puede visualizar los resultados en el Portal Web. Se destacan los dos caminos posibles al terminar: sincronización exitosa inmediata y el mecanismo de reintento offline a través de WorkManager.
+El diagrama de secuencia describe el ciclo de vida completo de una sesión de terapia, desde que el paciente abre la aplicación hasta que el especialista puede visualizar los resultados en el Portal Web. Se destacan los dos caminos posibles al terminar: sincronización exitosa inmediata y el mecanismo de reintento offline a través de WorkManager.
 
 ```mermaid
 sequenceDiagram
@@ -186,7 +186,7 @@ sequenceDiagram
     participant PlayerVM as PlayerViewModel
     participant SummaryVM as SummaryViewModel
     participant PostgreSQL
-    actor Terapeuta
+    actor Especialista
 
     Paciente->>HomeScreen: Abre la aplicación
     HomeScreen->>RoomDB: Consulta rutina activa (RoutineDao)
@@ -232,10 +232,10 @@ sequenceDiagram
         Note over WorkManager,RoomDB: WorkManager detecta red disponible<br/>→ lee sesiones pendientes<br/>→ POST /sessions a la API (máx. 3 intentos con backoff)<br/>→ actualiza syncStatus = SYNCED
     end
 
-    Terapeuta->>API: GET /routines/:id/stats y /routines/:id/history (Portal Web)
+    Especialista->>API: GET /routines/:id/stats y /routines/:id/history (Portal Web)
     API->>PostgreSQL: SELECT sessions WHERE routine_id = :id
     PostgreSQL-->>API: Historial de sesiones
-    API-->>Terapeuta: Dashboard con progreso clínico (analytics)
+    API-->>Especialista: Dashboard con progreso clínico (analytics)
 ```
 
 ---

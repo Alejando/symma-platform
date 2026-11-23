@@ -1,6 +1,6 @@
 # Symma Platform
 
-Ecosistema digital para la rehabilitación de la parálisis facial. El terapeuta prescribe y supervisa rutinas de ejercicios faciales desde un portal web; el paciente las ejecuta en una app Android que, con MediaPipe, mide en el propio dispositivo la precisión de cada gesto y la simetría facial izquierda/derecha, y sincroniza los resultados con el backend aunque haya trabajado sin conexión.
+Ecosistema digital para la rehabilitación de la parálisis facial. El especialista prescribe y supervisa rutinas de ejercicios faciales desde un portal web; el paciente las ejecuta en una app Android que, con MediaPipe, mide en el propio dispositivo la precisión de cada gesto y la simetría facial izquierda/derecha, y sincroniza los resultados con el backend aunque haya trabajado sin conexión.
 
 La especificación de la tesis vive en [`docs/`](docs): requerimientos funcionales y no funcionales, historias de usuario, documentación de la API, diagrama entidad-relación y diagramas de arquitectura.
 
@@ -10,7 +10,7 @@ La especificación de la tesis vive en [`docs/`](docs): requerimientos funcional
 symma-platform/
 ├── apps/
 │   ├── api/                 # API REST (NestJS + Prisma), puerto 4001, prefijo /api/v1
-│   ├── web/                 # Portal del terapeuta (Next.js + Auth.js), puerto 4000
+│   ├── web/                 # Portal del especialista (Next.js + Auth.js), puerto 4000
 │   └── mobile/              # App del paciente (Android, Kotlin + Jetpack Compose); Gradle independiente
 ├── packages/
 │   ├── database/            # Esquema, migraciones y seed de Prisma (PostgreSQL 15)
