@@ -2,7 +2,7 @@
 
 Lista de trabajo derivada del análisis "lo que promete la tesis vs. lo que hace el código" (auditoría del 2026-11-18 contra `docs/requerimientos-funcionales.md`, `docs/requerimientos-no-funcionales.md` y `docs/thecnical_brief.md`).
 
-**Última actualización:** 2026-11-19
+**Última actualización:** 2026-11-23
 
 ## Cómo usar este documento
 
@@ -56,6 +56,41 @@ Lo que mantiene tickets en `En progreso`:
 
 Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.env`, correr `prisma migrate deploy` y `pnpm migrate:access-codes` (detalle en `apps/api/README.md`).
 
+## Fase 3 (2026-11-23, sin commitear)
+
+Decisiones del 2026-11-23:
+
+| Ticket | Decisión |
+|---|---|
+| SYM-008 | Se cambia el código: la barra en vivo del reproductor se colorea según la simetría (RF-052). |
+| SYM-020 | Se documenta: 5 pasos base más hasta 2 de ojos según la rutina (RF-053). |
+| SYM-039 | `engageThreshold`/`releaseThreshold` pasan a ser campos por ejercicio de la rutina, editables por el especialista. Rangos 0.5–1.0 y 0.1–0.95, porque el puntaje del móvil tiene tope en 1.0. |
+| SYM-047 | Se implementan en código: limitador de intentos persistente (RNF-033), foto de perfil (RF-011), Server Components por defecto y cuatro módulos Gradle (RF-039/RNF-029). |
+
+Verificado: API 160 unitarias y 142 e2e; web 166 tests; móvil 344 tests y build debug en cuatro módulos; portal probado en navegador contra la API real y MinIO en una base aparte (login, pacientes, foto, umbrales, rutinas, catálogo, idiomas, sesión expirada, hidratación). Las tres migraciones nuevas ya están aplicadas en la base de desarrollo.
+
+Lo que mantiene tickets en `En progreso`:
+
+| Ticket | Qué falta |
+|---|---|
+| SYM-008 | Ver en dispositivo, con rostros reales, la barra coloreada por simetría y su suavizado. |
+| SYM-025, SYM-036, SYM-037 | Comprobación en dispositivo (idiomas, vibración y tonos, medición de fps). |
+| SYM-041 | Probar en dispositivo la migración a SQLCipher y el desbloqueo biométrico; la app no se ha lanzado desde la separación en módulos. |
+| SYM-042 | Probar la subida real del snapshot contra MinIO/S3 desde el dispositivo. |
+| SYM-044 | Revisión legal del aviso de privacidad. |
+| SYM-048 | La causa del fallo (lint de `packages/i18n` sin configuración) está corregida y todos los pasos pasan en local; falta ver el workflow en verde en GitHub tras el push. |
+
+Hallazgos de la prueba en navegador, resueltos el mismo día (API 175 unitarias y 149 e2e; web 187 tests; migraciones aplicadas en la base de desarrollo; sin probar en navegador):
+
+- El correo del paciente es único sin distinguir mayúsculas; un duplicado responde 409 y el portal lo muestra en el campo.
+- El clon de rutina recibe "(Copia)" o "(Copy)" según el idioma de la petición.
+- "Hoy" se calcula en la zona de la aplicación (`APP_TIME_ZONE` en la API, `NEXT_PUBLIC_APP_TIME_ZONE` en la web, `America/Mexico_City` por defecto). `ANALYTICS_TIME_ZONE` deja de existir y las analíticas pasan de UTC a México por defecto.
+- Al archivar una rutina se guarda su fecha de fin; el portal muestra "inicio – fin" para las archivadas, "inicio – Presente" para la activa sin fin y solo el inicio para un borrador.
+
+Sin resolver: una rutina archivada antes de su fecha de inicio queda con fin anterior al inicio; falta probar la hidratación con build de producción y con un segundo especialista real.
+
+Otros pendientes menores: RNF-005 solo está medido en tiempo virtual (falta el emulador con red limitada); los esquemas de cifrado de RNF-013 se verifican por inspección; `apps/web/README.md` sigue siendo la plantilla de create-next-app; `apps/api/README.md` no menciona que la foto también responde 503 sin S3.
+
 ## Índice
 
 | ID | Título | Área | Prioridad | Estado |
@@ -79,7 +114,7 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 | SYM-017 | Idempotencia robusta en `POST /sessions` | API | P1 | Hecho |
 | SYM-018 | Guardia de rotación de cabeza en calibración | Móvil | P1 | Hecho |
 | SYM-019 | La calibración dinámica sobrescribe el baseline con valores por defecto | Móvil | P1 | Hecho |
-| SYM-020 | Ventana de 3 s vs. 90 muestras en calibración (Decisión) | Móvil + Tesis | P1 | En progreso |
+| SYM-020 | Ventana de 3 s vs. 90 muestras en calibración (Decisión) | Móvil + Tesis | P1 | Hecho |
 | SYM-021 | Persistencia de la calibración: cifrar y enviar al backend (Decisión) | Móvil + API | P1 | Hecho |
 | SYM-022 | Reparar `CalibrationViewModelTest` (los tests no compilan) | Móvil | P1 | Hecho |
 | SYM-023 | Web: selector de idioma y catálogo en inglés completo | Web + i18n | P1 | Hecho |
@@ -93,20 +128,20 @@ Pasos manuales en la base de desarrollo: agregar `PIN_HMAC_SECRET` a `apps/api/.
 | SYM-031 | Agregaciones de analítica en la base de datos | API | P1 | Hecho |
 | SYM-032 | El clon de rutina queda ACTIVE | API | P1 | Hecho |
 | SYM-033 | El contenedor de la API no arranca con Docker Compose | Infra | P1 | Hecho |
-| SYM-034 | Escribir los tests que los RNF citan como evidencia | API + Móvil | P1 | En progreso |
+| SYM-034 | Escribir los tests que los RNF citan como evidencia | API + Móvil | P1 | Hecho |
 | SYM-035 | Mapear errores de Prisma a respuestas HTTP correctas | API | P2 | Hecho |
 | SYM-036 | Retroalimentación háptica y sonora que no funciona | Móvil | P2 | En progreso |
 | SYM-037 | Rendimiento del pipeline de visión y medición de fps | Móvil | P2 | En progreso |
 | SYM-038 | Carrera de datos entre el hilo de MediaPipe y el Player | Móvil | P2 | Hecho |
-| SYM-039 | Parámetros de la rutina que se pierden en Room | Móvil | P2 | En progreso |
+| SYM-039 | Parámetros de la rutina que se pierden en Room | Móvil | P2 | Hecho |
 | SYM-040 | Pantalla de resumen sin métricas por ejercicio | Móvil | P2 | Hecho |
 | SYM-041 | SQLCipher y autenticación offline (Decisión) | Móvil + Tesis | P2 | En progreso |
 | SYM-042 | Almacenamiento S3 y snapshot del mejor intento (Decisión) | API + Móvil + Tesis | P2 | En progreso |
-| SYM-043 | Dependencias que rompen Clean Architecture en Android | Móvil | P2 | Pendiente |
+| SYM-043 | Dependencias que rompen Clean Architecture en Android | Móvil | P2 | Hecho |
 | SYM-044 | Web: aviso de privacidad, contraste, `browserslist` y Zod | Web | P2 | En progreso |
 | SYM-045 | Aplicar el rol ADMIN en el catálogo global | API | P2 | Hecho |
 | SYM-046 | Login móvil: distinguir error de red de PIN inválido | Móvil | P2 | Hecho |
-| SYM-047 | Alinear la documentación consigo misma y con el código | Tesis | P2 | En progreso |
+| SYM-047 | Alinear la documentación consigo misma y con el código | Tesis | P2 | Hecho |
 | SYM-048 | Pipeline de CI | Infra | P2 | En progreso |
 | SYM-049 | Panel de depuración visible en calibración | Móvil | P3 | Hecho |
 | SYM-050 | Limpieza de código muerto y controles sin función | Web + Repo | P3 | Hecho |

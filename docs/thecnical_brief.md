@@ -39,7 +39,7 @@ symma-platform/
 ├── apps/
 │   ├── api/            # NestJS (Backend)
 │   ├── web/            # Next.js (Therapist Dashboard)
-│   └── mobile/         # Android Project (Kotlin/Gradle) - Co-located for type generation
+│   └── mobile/         # Android Project (Kotlin/Gradle; modules presentation, domain, data, core) - Co-located for type generation
 ├── packages/
 │   ├── database/       # Prisma Schema & Client
 │   ├── shared-types/   # TypeScript Interfaces (The Contract)
@@ -88,7 +88,7 @@ symma-platform/
 
 *   **React Compiler:** Must be enabled in next.config.ts (`reactCompiler: true`).
     
-*   **Rendering:** Use **Server Components** by default. Use "use client" only for interactive forms and Recharts visualizations.
+*   **Rendering:** **Server Components** by default: pages (`page.tsx`) are Server Components that load their data on the server; the interactive parts they render (forms, dialogs, filters, Recharts visualizations) are client components marked with "use client".
     
 
 ### B. Mobile "Offline-First" Strategy
@@ -165,6 +165,7 @@ erDiagram
         string emergency_contact_phone
         %% Acceso móvil
         string access_code_hash UK "HMAC-SHA256 of the 6-digit PIN (PIN_HMAC_SECRET)"
+        string photo_key "S3 key of the profile photo; never returned, clients get a signed photoUrl"
         timestamp created_at
         timestamp updated_at
     }
@@ -212,6 +213,8 @@ erDiagram
         int rest_between_sets "seconds"
         boolean strict_mode
         boolean allow_skip
+        float engage_threshold "Optional, 0.5-1.0 of the calibrated target; null = app default 1.0"
+        float release_threshold "Optional, 0.1-0.95, below engage_threshold; null = app default 0.75"
     }
 
     %% --- EJECUCIÓN Y RESULTADOS (Sincronización) ---
@@ -264,7 +267,7 @@ erDiagram
     
 *   **\[WEB-02\] Config:** Enable **React Compiler** in next.config.js.
     
-*   **\[WEB-03\] UI Kit:** Initialize **Shadcn/ui** (Slate base). Customize globals.css with Symma Teal (#0D9488).
+*   **\[WEB-03\] UI Kit:** Initialize **Shadcn/ui** (Slate base). Customize globals.css with Symma Teal 700 (#0F766E, RNF-020).
     
 *   **\[WEB-04\] Patient Form:** Create "New Patient" screen with Zod validation.
     
@@ -285,4 +288,6 @@ erDiagram
     
 *   **Permissions:** Mobile app must request Camera permission explaining the therapeutic necessity.
     
-*   **Images:** Stored in S3-compatible storage (MinIO locally), never directly in DB. The database keeps only the object key; clients upload and read through short-lived signed URLs.
+*   **Images:** Patient images (best-attempt session snapshots and patient profile photos) are stored in S3-compatible storage (MinIO locally), never directly in DB (RNF-017). The database keeps only the object key, which no API response exposes. The mobile app uploads snapshots through a short-lived signed upload URL; the specialist uploads profile photos through the API (`PUT /patients/:id/photo`, JPEG/PNG/WebP up to 2 MB). The portal reads both through short-lived signed URLs (`snapshotUrl`, `photoUrl`); without a photo it shows the patient's initials.
+    
+*   **Brute-force protection:** Failed patient PIN logins are tracked in PostgreSQL (not in process memory): after 5 failures in 15 minutes from the same client the API answers 429, across restarts and instances (RF-035, RNF-033).

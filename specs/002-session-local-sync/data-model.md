@@ -146,6 +146,8 @@ New version after this feature: **5**
 
 Migration strategy: `fallbackToDestructiveMigration()` is already configured (development phase). No manual migration needed.
 
+> **Superseded:** the database is now at version **8**. `symmaDatabaseBuilder()` in `apps/mobile/data/src/main/java/com/symma/app/data/di/DatabaseModule.kt` registers the explicit migrations `MIGRATION_5_6`, `MIGRATION_6_7` and `MIGRATION_7_8` (covered by `DatabaseMigrationTest`), and only versions 1–4 fall back to a destructive migration, so pending sessions survive every upgrade from version 5 on. Exported schemas live in `apps/mobile/data/schemas/`.
+
 ---
 
 ## Server-Side Schema (reference, no changes required)

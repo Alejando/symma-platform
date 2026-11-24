@@ -82,7 +82,7 @@ apps/
 │           ├── i18n.module.ts       # NestJS i18n module
 │           └── i18n.service.ts      # Translation service
 └── mobile/
-    └── app/src/main/
+    └── presentation/src/main/
         ├── res/
         │   └── values-es/
         │       └── strings.xml      # Spanish strings

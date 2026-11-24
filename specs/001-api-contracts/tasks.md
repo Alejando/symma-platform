@@ -142,7 +142,7 @@
 
 - [x] T049 [US4] Add comprehensive `@ApiProperty()` Swagger decorators to all session DTOs in `apps/api/src/sessions/dto/create-session.dto.ts` — ensure each field has correct type, description, and required/optional markers for accurate OpenAPI generation
 - [x] T050 [US4] Add comprehensive `@ApiProperty()` Swagger decorators to `apps/api/src/mobile/dto/active-routine-response.dto.ts` — ensure all fields have correct type annotations including enum references
-- [x] T051 [US4] Create `openapitools.json` config file at repository root — configure Kotlin generator with model package `com.symma.app.data.remote.model`, `serializationLibrary=gson`, `dateLibrary=string`, output directory `apps/mobile/app/src/main/java`
+- [x] T051 [US4] Create `openapitools.json` config file at repository root — configure Kotlin generator with model package `com.symma.app.data.remote.model`, `serializationLibrary=gson`, `dateLibrary=string`, output directory `apps/mobile/data/src/main/java`
 - [x] T052 [US4] Add Turborepo pipeline task for `generate:openapi` in `turbo.json` — depends on `api#build`, outputs `apps/api/openapi.json`
 - [x] T053 [US4] Update `Makefile` — add `generate-openapi` and `generate-kotlin` targets
 

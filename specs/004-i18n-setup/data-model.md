@@ -252,7 +252,7 @@ export const translateMobileModule = (value: string) => translateEnum('MobileMod
 ### EnumTranslations.kt
 
 ```kotlin
-// apps/mobile/app/src/main/java/com/symma/app/i18n/EnumTranslations.kt
+// apps/mobile/presentation/src/main/java/com/symma/app/i18n/EnumTranslations.kt
 
 package com.symma.app.i18n
 

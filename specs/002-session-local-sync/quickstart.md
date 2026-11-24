@@ -94,7 +94,7 @@ SyncSessionsWorker (WorkManager, CONNECTED constraint)
 
 ## Testing Strategy
 
-Each new class requires a co-located unit test in `app/src/test/`:
+Each new class requires a co-located unit test in the `src/test/` of the Gradle module that owns the class (`data`, `domain` or `presentation`):
 
 | Test File | What to Test |
 |-----------|-------------|
@@ -109,7 +109,7 @@ Each new class requires a co-located unit test in `app/src/test/`:
 ## Prerequisites
 
 - Android Gradle dependencies already present: `room`, `work-runtime-ktx`, `hilt-work`
-- Verify in `apps/mobile/app/build.gradle.kts` that WorkManager Hilt integration is included:
+- Verify in `apps/mobile/data/build.gradle.kts` and `apps/mobile/presentation/build.gradle.kts` that WorkManager Hilt integration is included:
   ```kotlin
   implementation("androidx.hilt:hilt-work:1.x.x")
   kapt("androidx.hilt:hilt-compiler:1.x.x")

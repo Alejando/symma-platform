@@ -108,11 +108,11 @@ graph LR
 
 ## 3. Diagrama de Componentes — Aplicación Móvil Android
 
-El diagrama ilustra la arquitectura Clean Architecture de la aplicación Android. La regla de dependencia fluye en una sola dirección: la capa de Presentación depende de la capa de Dominio, y la capa de Datos implementa las interfaces definidas en el Dominio. El Core provee la infraestructura de inyección de dependencias (Hilt), la red (Retrofit) y la base de datos local (Room + SQLCipher). MediaPipe procesa los frames de la cámara completamente en el dispositivo, sin enviar video al servidor.
+El diagrama ilustra la arquitectura Clean Architecture de la aplicación Android, dividida en cuatro módulos Gradle (`presentation`, `domain`, `data` y `core`). La regla de dependencia fluye hacia adentro: `presentation` depende de las interfaces de `domain`; `data` implementa esas interfaces; `core` provee la infraestructura transversal (interceptor JWT, almacenamiento seguro del token y del PIN, cifrado de la base de datos con SQLCipher y tema) a `data` y `presentation`, y no depende de ningún otro módulo. `presentation` declara `data` como dependencia solo para que Hilt ensamble el grafo; su código no usa clases de `data`. MediaPipe procesa los frames de la cámara completamente en el dispositivo, sin enviar video al servidor.
 
 ```mermaid
 graph TD
-    subgraph PRESENTATION["Capa de Presentación — Jetpack Compose + ViewModels"]
+    subgraph PRESENTATION["Módulo presentation — Jetpack Compose + ViewModels"]
         direction LR
         MAIN["MainActivity\nNavHost\nHilt Entry Point"]
         SCREENS["Pantallas (Screens)\nLoginScreen\nHomeScreen\nCalibrationScreen\nPlayerScreen\nSummaryScreen"]
@@ -123,7 +123,7 @@ graph TD
         SCREENS --> CAMERA_COMP
     end
 
-    subgraph DOMAIN["Capa de Dominio — Interfaces y Modelos Puros (Kotlin)"]
+    subgraph DOMAIN["Módulo domain — Interfaces y Modelos Puros (Kotlin/JVM)"]
         direction LR
         REPO_INTERFACES["Interfaces de Repository\nAuthRepository\nRoutineRepository\nSessionRepository\nCalibrationRepository"]
         DOMAIN_MODELS["Modelos de Dominio\nRoutine · RoutineItem\nSession · SessionItem\nCalibrationBaseline\nExerciseConfig"]
@@ -134,34 +134,36 @@ graph TD
         STRATEGIES --- USE_CASES
     end
 
-    subgraph DATA["Capa de Datos — Implementaciones y Fuentes"]
+    subgraph DATA["Módulo data — Implementaciones, Fuentes y Módulos Hilt"]
         direction LR
         REPO_IMPL["Implementaciones de Repository\nAuthRepositoryImpl\nRoutineRepositoryImpl\nSessionRepositoryImpl\nCalibrationRepositoryImpl"]
-        REMOTE["Remote Data Source\nSymmaApiService (Retrofit)\nAuthInterceptor (JWT)"]
-        LOCAL["Local Data Source (Room)\nRoutineDao\nSessionDao"]
+        REMOTE["Remote Data Source\nSymmaApiService (Retrofit)\nNetworkModule (Hilt)"]
+        LOCAL["Local Data Source (Room)\nRoutineDao · SessionDao\nDatabaseModule (Hilt)"]
         ENTITIES["Entidades Room\nRoutineEntity\nRoutineItemEntity\nSessionEntity\nSessionItemEntity"]
         MAPPERS["Mappers\nRoutineMapper\nSessionMapper"]
+        WM_MODULE["WorkManagerModule (Hilt)\nSyncSessionsWorker"]
         REPO_IMPL --> REMOTE
         REPO_IMPL --> LOCAL
         LOCAL --> ENTITIES
         REPO_IMPL --> MAPPERS
     end
 
-    subgraph CORE["Core — Infraestructura (Hilt Modules)"]
+    subgraph CORE["Módulo core — Infraestructura transversal"]
         direction LR
-        NET_MODULE["NetworkModule (Hilt)\nRetrofit + OkHttp\nTokenManager"]
-        DB_MODULE["DatabaseModule (Hilt)\nRoom Database\nSQLCipher"]
-        WM_MODULE["WorkManagerModule (Hilt)\nSyncSessionsWorker"]
-        MEDIAPIPE["FaceLandmarkerHelper\nMediaPipe Tasks Vision\n478 puntos faciales\n30 fps — On-Device"]
-        NET_MODULE --- DB_MODULE
-        DB_MODULE --- WM_MODULE
-        WM_MODULE --- MEDIAPIPE
+        NET_CORE["AuthInterceptor (JWT)\nTokenManager\n(EncryptedSharedPreferences)"]
+        SECURITY["AppLock\nOfflinePinVerifier"]
+        DB_CRYPTO["DatabasePassphraseStore\nSQLCipher"]
+        THEME["Tema Material 3"]
+        NET_CORE --- SECURITY
+        SECURITY --- DB_CRYPTO
+        DB_CRYPTO --- THEME
     end
 
     PRESENTATION -->|"depende de interfaces"| DOMAIN
     DATA -->|"implementa interfaces"| DOMAIN
-    CORE -->|"provee infraestructura a"| DATA
-    CORE -->|"provee MediaPipe a"| PRESENTATION
+    DATA -->|"usa infraestructura de"| CORE
+    PRESENTATION -->|"usa infraestructura de"| CORE
+    PRESENTATION -.->|"solo ensamblado Hilt"| DATA
 
     REMOTE -->|"HTTPS REST + JWT"| API_EXT["API NestJS\npuerto 4001"]
     LOCAL -->|"SQLite / Room"| ROOM_DB[("Room DB\n(SQLCipher)")]
@@ -269,15 +271,16 @@ El modelo FaceLandmarker opera con 478 puntos de referencia facial y entrega los
 
 ### 5.4 Clean Architecture en Android
 
-La aplicación móvil implementa Clean Architecture con tres capas y la regla de dependencia estricta (las capas externas dependen de las internas, nunca al revés):
+La aplicación móvil implementa Clean Architecture con cuatro módulos Gradle (`apps/mobile/settings.gradle.kts`) y la regla de dependencia estricta (las capas externas dependen de las internas, nunca al revés):
 
-| Capa | Responsabilidad | Tecnología |
-|---|---|---|
-| **Presentación** | UI reactiva, estado de pantalla | Jetpack Compose, ViewModel, StateFlow |
-| **Dominio** | Reglas de negocio, interfaces de repositorio | Kotlin puro, sin dependencias Android |
-| **Datos** | Acceso a red y base de datos local | Retrofit, Room, DataStore |
+| Módulo | Responsabilidad | Tecnología | Depende de |
+|---|---|---|---|
+| **presentation** | Módulo de aplicación: UI reactiva, estado de pantalla, cámara y MediaPipe | Jetpack Compose, ViewModel, StateFlow, CameraX | `domain`, `core` (y `data` solo para el ensamblado de Hilt) |
+| **domain** | Reglas de negocio, estrategias de ejercicio, interfaces de repositorio, casos de uso | Kotlin/JVM puro, sin dependencias Android | ninguno |
+| **data** | Acceso a red, base de datos local y sincronización | Retrofit, Room, WorkManager | `domain`, `core` |
+| **core** | Interceptor JWT, almacenamiento seguro del token y del PIN, cifrado de la base de datos, tema | OkHttp, EncryptedSharedPreferences, SQLCipher, Material 3 | ninguno |
 
-La inyección de dependencias es gestionada por **Hilt** (Dagger 2) a través de módulos declarativos (`NetworkModule`, `DatabaseModule`, `WorkManagerModule`, `RepositoryModule`).
+La inyección de dependencias es gestionada por **Hilt** (Dagger 2) a través de módulos declarativos: `NetworkModule`, `DatabaseModule`, `WorkManagerModule`, `RepositoryModule` y `LocalStorageModule` en `data`; `SecurityModule` y `DispatchersModule` en `core`; `CameraModule` en `presentation`.
 
 ### 5.5 Patrón Strategy para el Motor de Ejercicios
 

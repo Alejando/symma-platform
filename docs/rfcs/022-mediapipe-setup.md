@@ -39,7 +39,7 @@ We need a helper class that encapsulates the MediaPipe complexity.
 
 1.  **Assets:**
     * Download the `face_landmarker.task` model from Google MediaPipe documentation.
-    * Place it in `apps/mobile/src/main/assets/`.
+    * Place it in `apps/mobile/presentation/src/main/assets/`.
 
 2.  **Helper Class:**
     * Create `core/cv/FaceLandmarkerHelper.kt`.

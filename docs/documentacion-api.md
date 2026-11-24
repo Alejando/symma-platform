@@ -51,6 +51,8 @@ Las operaciones de escritura sobre el catálogo global de ejercicios requieren a
 | POST | `/patients/:id/access-code` | Generar PIN de acceso móvil | JWT Especialista |
 | DELETE | `/patients/:id/access-code` | Revocar PIN de acceso móvil | JWT Especialista |
 | GET | `/patients/:id/access-code/status` | Verificar si el paciente tiene PIN activo | JWT Especialista |
+| PUT | `/patients/:id/photo` | Subir o reemplazar la foto de perfil del paciente | JWT Especialista |
+| DELETE | `/patients/:id/photo` | Eliminar la foto de perfil del paciente | JWT Especialista |
 | POST | `/routines` | Crear rutina con ejercicios | JWT Especialista |
 | GET | `/routines` | Listar rutinas (paginado) | JWT Especialista |
 | GET | `/routines/:id` | Obtener rutina por ID | JWT Especialista |
@@ -165,7 +167,7 @@ Gestiona el acceso de pacientes a la aplicación móvil. El flujo no utiliza con
 
 #### POST /auth/patient/login
 
-**Descripción:** Autentica a un paciente usando únicamente un código de acceso (PIN) de 6 dígitos generado previamente por su especialista; no se envía identificador de paciente. El servidor calcula el HMAC-SHA256 del PIN con el secreto `PIN_HMAC_SECRET` y lo busca entre los pacientes con acceso activo. Retorna un JWT de larga duración específico para el acceso móvil, junto con los datos básicos del paciente. Tras 5 intentos fallidos en 15 minutos desde el mismo cliente, el endpoint responde 429 hasta que expira la ventana.  
+**Descripción:** Autentica a un paciente usando únicamente un código de acceso (PIN) de 6 dígitos generado previamente por su especialista; no se envía identificador de paciente. El servidor calcula el HMAC-SHA256 del PIN con el secreto `PIN_HMAC_SECRET` y lo busca entre los pacientes con acceso activo. Retorna un JWT de larga duración específico para el acceso móvil, junto con los datos básicos del paciente. Tras 5 intentos fallidos en 15 minutos desde el mismo cliente, el endpoint responde 429 hasta que expira la ventana. Los intentos fallidos se registran en PostgreSQL, por lo que el límite se mantiene tras reiniciar la API y entre instancias.  
 **Autenticación:** Pública  
 **Etiqueta:** Mobile Auth
 
@@ -386,10 +388,13 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
   "clinicalNotes": "Paciente refiere inicio súbito hace 2 semanas. Sin antecedentes previos.",
   "emergencyContactName": "María Mendoza",
   "emergencyContactPhone": "+52 55 8765 4321",
+  "photoUrl": null,
   "createdAt": "2026-01-15T10:30:00.000Z",
   "updatedAt": "2026-01-20T14:22:00.000Z"
 }
 ```
+
+`photoUrl` es una URL firmada de lectura de corta duración de la foto de perfil, o `null` si el paciente no tiene foto o el almacenamiento S3 no está configurado. Todos los objetos de paciente devueltos al especialista (listado, detalle, paciente anidado en rutinas y pacientes en riesgo de `GET /dashboard/stats`) incluyen este campo. La URL caduca a los 300 segundos.
 
 ---
 
@@ -629,6 +634,43 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 
 ---
 
+#### PUT /patients/:id/photo
+
+**Descripción:** Sube o reemplaza la foto de perfil del paciente (RF-011). La imagen se guarda en el almacenamiento compatible con S3 configurado para los snapshots, bajo una clave nueva por cada subida (`patient-photos/{patientId}/{uuid}.{jpg|png|webp}`), y la foto anterior se elimina después de actualizar la referencia. El tipo declarado del archivo debe ser JPEG, PNG o WebP y coincidir con la firma de sus primeros bytes, de modo que un archivo renombrado se rechaza. La clave del objeto nunca se devuelve: la respuesta contiene una URL firmada de lectura válida durante 300 segundos. Un paciente de otro especialista se responde igual que uno inexistente (404).  
+**Autenticación:** Bearer JWT (Especialista)  
+**Etiqueta:** Patients
+
+**Request Body:** `multipart/form-data` con un único campo `file` (JPEG, PNG o WebP, máximo 2 MB).
+
+**Respuestas:**
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Éxito — retorna `{ photoUrl: string }` |
+| 400 | Archivo ausente, de un tipo no admitido o cuyo contenido no coincide con el tipo declarado |
+| 401 | Token inválido o ausente |
+| 404 | Paciente no encontrado o perteneciente a otro especialista |
+| 413 | El archivo supera 2 MB |
+| 503 | Almacenamiento S3 no configurado |
+
+---
+
+#### DELETE /patients/:id/photo
+
+**Descripción:** Elimina la foto de perfil del paciente; el portal vuelve a mostrar el avatar con sus iniciales.  
+**Autenticación:** Bearer JWT (Especialista)  
+**Etiqueta:** Patients
+
+**Respuestas:**
+
+| Código | Descripción |
+|--------|-------------|
+| 204 | Foto eliminada (también si el paciente no tenía foto) |
+| 401 | Token inválido o ausente |
+| 404 | Paciente no encontrado |
+
+---
+
 ### 3.4 Rutinas
 
 Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o más ítems (ejercicios configurados con parámetros específicos: series, repeticiones, tiempo de sostenimiento, etc.). El servicio aplica un guard de ciclo de vida que puede restringir actualizaciones según el estado de la rutina.
@@ -669,6 +711,8 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 | `items[].difficultyLevel` | number | No | Multiplicador de dificultad (por defecto: 1.0) |
 | `items[].strictMode` | boolean | No | Modo estricto activo (por defecto: false) |
 | `items[].allowSkip` | boolean | No | Permitir saltar el ejercicio (por defecto: true) |
+| `items[].engageThreshold` | number (0.5–1.0) o null | No | Umbral de activación como fracción de la puntuación objetivo calibrada; `null` o ausente = valor por defecto de la app (1.0) |
+| `items[].releaseThreshold` | number (0.1–0.95) o null | No | Umbral de liberación en la misma escala; debe ser menor que `engageThreshold` (si solo se envía uno, se compara con el valor por defecto del otro), si no responde 400; `null` o ausente = valor por defecto de la app (0.75) |
 
 **Respuestas:**
 
@@ -738,6 +782,8 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
       "difficultyLevel": 1.0,
       "strictMode": false,
       "allowSkip": true,
+      "engageThreshold": null,
+      "releaseThreshold": null,
       "exercise": {
         "id": "e1d2c3b4-a5f6-7890-bcde-f01234567890",
         "keyName": "smile_isotonic",
@@ -1165,7 +1211,7 @@ Se reportan dos métricas clínicas distintas, ambas en escala 0–100: la **pre
 
 #### GET /routines/:id/stats
 
-**Descripción:** Retorna los KPIs agregados de una rutina: total de sesiones completadas, racha actual de días calendario consecutivos (en la zona horaria `ANALYTICS_TIME_ZONE` del servidor, UTC por defecto), precisión promedio y simetría promedio. Incluye el arreglo `chartData`, ordenado de la sesión más antigua a la más reciente, con la evolución de la precisión y de la simetría por fecha, listo para renderizar en una gráfica.  
+**Descripción:** Retorna los KPIs agregados de una rutina: total de sesiones completadas, racha actual de días calendario consecutivos (en la zona horaria `APP_TIME_ZONE` del servidor, `America/Mexico_City` por defecto), precisión promedio y simetría promedio. Incluye el arreglo `chartData`, ordenado de la sesión más antigua a la más reciente, con la evolución de la precisión y de la simetría por fecha, listo para renderizar en una gráfica.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Analytics
 
@@ -1315,18 +1361,22 @@ Proporciona los indicadores de rendimiento clave (KPIs) consolidados del especia
   },
   "atRiskPatients": [
     {
-      "id": "f1e2d3c4-b5a6-7890-cdef-012345678901",
-      "name": "Carlos Mendoza",
-      "daysInactive": 8
-    },
-    {
       "id": "a0b1c2d3-e4f5-6789-abcd-ef0123456789",
       "name": "Ana García",
-      "daysInactive": 12
+      "daysInactive": 12,
+      "photoUrl": null
+    },
+    {
+      "id": "f1e2d3c4-b5a6-7890-cdef-012345678901",
+      "name": "Carlos Mendoza",
+      "daysInactive": 8,
+      "photoUrl": "https://storage.example.com/symma-snapshots/patient-photos/...?X-Amz-Signature=..."
     }
   ]
 }
 ```
+
+`atRiskPatients` se ordena de mayor a menor `daysInactive`; cada paciente incluye `photoUrl` con la misma semántica que en los recursos de paciente.
 
 > **Nota:** El campo `trend` representa la variación porcentual respecto al período anterior. Un valor de `0` indica que no hay datos de tendencia disponibles. Valores negativos en `complianceAlerts` indican mejora (menos alertas).
 
@@ -1345,7 +1395,7 @@ Endpoints diseñados exclusivamente para la aplicación móvil del paciente. Req
 
 #### GET /mobile/routine/active
 
-**Descripción:** Retorna la rutina activa asignada al paciente autenticado, con todos los datos necesarios para ejecutar la sesión de ejercicios en modo offline. La respuesta incluye la configuración completa de cada ítem y los metadatos del ejercicio (módulo móvil, URLs de assets). Solo se entregan rutinas en estado `ACTIVE`: las rutinas `DRAFT` y `ARCHIVED` nunca llegan al dispositivo. Retorna `null` si el paciente no tiene ninguna rutina activa.  
+**Descripción:** Retorna la rutina activa asignada al paciente autenticado, con todos los datos necesarios para ejecutar la sesión de ejercicios en modo offline. La respuesta incluye la configuración completa de cada ítem y los metadatos del ejercicio (módulo móvil, URLs de assets). Solo se entregan rutinas en estado `ACTIVE`: las rutinas `DRAFT` y `ARCHIVED` nunca llegan al dispositivo. Retorna `null` si el paciente no tiene ninguna rutina activa. Cada ítem incluye `engageThreshold` y `releaseThreshold` (número o `null`); con `null` la app aplica sus valores por defecto (1.0 y 0.75).  
 **Autenticación:** Bearer JWT (Paciente)  
 **Etiqueta:** Mobile Features
 
@@ -1374,6 +1424,8 @@ Endpoints diseñados exclusivamente para la aplicación móvil del paciente. Req
       "restBetweenSets": 15,
       "difficultyLevel": 1.0,
       "strictMode": false,
+      "engageThreshold": null,
+      "releaseThreshold": null,
       "exercise": {
         "id": "e1d2c3b4-a5f6-7890-bcde-f01234567890",
         "name": "Sonrisa Isotónica",
@@ -1395,6 +1447,8 @@ Endpoints diseñados exclusivamente para la aplicación móvil del paciente. Req
       "restBetweenSets": 20,
       "difficultyLevel": 1.2,
       "strictMode": true,
+      "engageThreshold": 0.9,
+      "releaseThreshold": 0.6,
       "exercise": {
         "id": "b9c8d7e6-f5a4-3210-9876-543210fedcba",
         "name": "Elevación de Cejas Isométrica",

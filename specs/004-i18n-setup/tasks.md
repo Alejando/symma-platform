@@ -18,7 +18,7 @@
 - **Shared package**: `packages/i18n/`
 - **Web app**: `apps/web/src/`
 - **API**: `apps/api/src/`
-- **Mobile**: `apps/mobile/app/src/main/`
+- **Mobile**: `apps/mobile/presentation/src/main/`
 
 ---
 
@@ -46,7 +46,7 @@
 + [x] T009 [P] Create packages/i18n/src/locales/es/validation.json with form validation messages
 + [x] T010 Create packages/i18n/src/types.ts with Locale, TranslationNamespace, and enum types
 + [x] T011 Create packages/i18n/src/index.ts exporting all types and translation files
-+ [x] T012 [P] Create apps/mobile/app/src/main/res/values/strings.xml with Spanish UI strings
++ [x] T012 [P] Create apps/mobile/presentation/src/main/res/values/strings.xml with Spanish UI strings
 
 **Checkpoint**: Foundation ready - translation files exist, package exports configured
 
@@ -98,7 +98,7 @@
 
 + [x] T027 [P] [US2] Create packages/i18n/src/enums.test.ts testing translateEnum functions
 + [x] T028 [P] [US2] Create apps/web/src/components/ui/enum-label.test.tsx testing EnumLabel component
-+ [x] T029 [P] [US2] Create apps/mobile/app/src/test/java/com/symma/app/i18n/EnumTranslationsTest.kt
++ [x] T029 [P] [US2] Create apps/mobile/presentation/src/test/java/com/symma/app/i18n/EnumTranslationsTest.kt
 
 ### Implementation for User Story 2 - Shared Package
 
@@ -118,8 +118,8 @@
 
 ### Implementation for User Story 2 - Mobile
 
-+ [x] T037 [US2] Create apps/mobile/app/src/main/java/com/symma/app/i18n/EnumTranslations.kt with extension functions
-+ [x] T038 [US2] Create apps/mobile/app/src/main/java/com/symma/app/i18n/EnumComposables.kt with Compose helpers
++ [x] T037 [US2] Create apps/mobile/presentation/src/main/java/com/symma/app/i18n/EnumTranslations.kt with extension functions
++ [x] T038 [US2] Create apps/mobile/presentation/src/main/java/com/symma/app/i18n/EnumComposables.kt with Compose helpers
 + [x] T039 [US2] Update existing Compose UI displaying enums to use displayName() extensions
 
 **Checkpoint**: All enum values display in Spanish while database stores original values
@@ -140,8 +140,8 @@
 
 + [x] T041 [US3] Add prebuild script to apps/api/package.json copying locales from @symma/i18n
 + [x] T042 [US3] Verify apps/web imports translations directly from @symma/i18n (no copy needed)
-+ [x] T043 [US3] Document sync process for mobile in packages/i18n/README.md
-+ [x] T044 [US3] Create script packages/i18n/scripts/sync-mobile.ts to generate mobile strings from JSON
++ [x] T043 [US3] Document in packages/i18n/README.md how the mobile app handles its texts
++ [x] T044 [US3] Keep Android texts as native string resources maintained independently of the JSON catalogs (`values/strings.xml` and `values-en/strings.xml`, with parity checked by `StringResourcesParityTest`); no generation script from JSON (see packages/i18n/README.md)
 
 **Checkpoint**: Single source of truth for translations, consumed by web and API
 

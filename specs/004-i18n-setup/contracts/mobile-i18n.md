@@ -9,7 +9,7 @@ Android native internationalization using string resources and Kotlin extension 
 
 ## Resource Files
 
-### apps/mobile/app/src/main/res/values/strings.xml
+### apps/mobile/presentation/src/main/res/values/strings.xml
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -123,7 +123,7 @@ Android native internationalization using string resources and Kotlin extension 
 
 ## Enum Translation Extensions
 
-### apps/mobile/app/src/main/java/com/symma/app/i18n/EnumTranslations.kt
+### apps/mobile/presentation/src/main/java/com/symma/app/i18n/EnumTranslations.kt
 
 ```kotlin
 package com.symma.app.i18n
@@ -196,7 +196,7 @@ fun MobileModule.toDisplayName(context: Context): String = context.getString(
 ### Composable Helper
 
 ```kotlin
-// apps/mobile/app/src/main/java/com/symma/app/i18n/EnumComposables.kt
+// apps/mobile/presentation/src/main/java/com/symma/app/i18n/EnumComposables.kt
 package com.symma.app.i18n
 
 import androidx.compose.runtime.Composable
@@ -265,7 +265,7 @@ fun SessionProgress(current: Int, total: Int) {
 ## Testing Contract
 
 ```kotlin
-// apps/mobile/app/src/test/java/com/symma/app/i18n/EnumTranslationsTest.kt
+// apps/mobile/presentation/src/test/java/com/symma/app/i18n/EnumTranslationsTest.kt
 package com.symma.app.i18n
 
 import android.content.Context
@@ -319,6 +319,6 @@ class EnumTranslationsTest {
 
 To add English support in the future:
 
-1. Create `apps/mobile/app/src/main/res/values-en/strings.xml`
+1. Create `apps/mobile/presentation/src/main/res/values-en/strings.xml`
 2. Copy all strings and translate to English
 3. Android will automatically select based on device locale

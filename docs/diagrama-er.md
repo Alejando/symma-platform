@@ -55,6 +55,7 @@ erDiagram
         String emergency_contact_name "nullable"
         String emergency_contact_phone "nullable"
         String access_code_hash "nullable, UNIQUE — HMAC-SHA256 del PIN"
+        String photo_key "nullable — clave S3 de la foto de perfil"
         DateTime created_at
         DateTime updated_at
     }
@@ -105,6 +106,8 @@ erDiagram
         Int rest_between_sets "segundos, default 10"
         Boolean strict_mode "default false"
         Boolean allow_skip "default true"
+        Float engage_threshold "nullable — null = valor por defecto de la app (1.0)"
+        Float release_threshold "nullable — null = valor por defecto de la app (0.75)"
     }
 
     %% ============================================================
@@ -206,6 +209,7 @@ Entidad central del dominio clínico. Almacena los datos personales, clínicos y
 | `emergency_contact_name` | `String` | nullable | Nombre del contacto de emergencia |
 | `emergency_contact_phone` | `String` | nullable | Teléfono del contacto de emergencia |
 | `access_code_hash` | `String` | UNIQUE, nullable | HMAC-SHA256 del PIN de acceso, calculado con el secreto `PIN_HMAC_SECRET`; `null` = acceso revocado |
+| `photo_key` | `String` | nullable | Clave del objeto S3 con la foto de perfil (RF-011); nunca se devuelve en la API, que expone una URL firmada `photoUrl`; `null` = sin foto |
 | `created_at` | `DateTime` | NOT NULL, default now() | Fecha de alta en el sistema |
 | `updated_at` | `DateTime` | NOT NULL, auto-update | Última modificación del registro |
 
@@ -286,6 +290,8 @@ Representa la instancia de un ejercicio dentro de una rutina específica, con to
 | `rest_between_sets` | `Int` | NOT NULL, default `10` | Tiempo de descanso entre series (en segundos) |
 | `strict_mode` | `Boolean` | NOT NULL, default `false` | Si `true`, exige precisión máxima en el gesto |
 | `allow_skip` | `Boolean` | NOT NULL, default `true` | Permite al paciente omitir el ejercicio |
+| `engage_threshold` | `Float` | nullable, 0.5–1.0 | Umbral de activación como fracción de la puntuación objetivo calibrada: la repetición o el hold se activa con una puntuación igual o superior (RF-057, RF-058); `null` = valor por defecto de la app (1.0) |
+| `release_threshold` | `Float` | nullable, 0.1–0.95, menor que `engage_threshold` | Umbral de liberación en la misma escala: la siguiente repetición se habilita cuando la puntuación cae por debajo; `null` = valor por defecto de la app (0.75) |
 
 **Relaciones:**
 - Un `RoutineItem` pertenece a **una** `Routine` (N : 1).

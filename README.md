@@ -11,7 +11,7 @@ symma-platform/
 ├── apps/
 │   ├── api/                 # API REST (NestJS + Prisma), puerto 4001, prefijo /api/v1
 │   ├── web/                 # Portal del especialista (Next.js + Auth.js), puerto 4000
-│   └── mobile/              # App del paciente (Android, Kotlin + Jetpack Compose); Gradle independiente
+│   └── mobile/              # App del paciente (Android, Kotlin + Jetpack Compose); Gradle independiente con los módulos presentation, domain, data y core
 ├── packages/
 │   ├── database/            # Esquema, migraciones y seed de Prisma (PostgreSQL 15)
 │   ├── shared-types/        # Contratos TypeScript compartidos entre API y web

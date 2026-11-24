@@ -58,8 +58,8 @@
 | RF-049  | Detección de landmarks faciales con MediaPipe                 | Visión Computacional                 | US-022, US-023             |
 | RF-050  | Superposición de malla facial sobre cámara                    | Visión Computacional                 | US-023                    |
 | RF-051  | Cálculo de índice de simetría facial                          | Visión Computacional                 | US-024                    |
-| RF-052  | Indicador visual de precisión del gesto                       | Visión Computacional                 | US-025, US-026             |
-| RF-053  | Wizard de calibración facial en 5 pasos                       | Calibración del Paciente             | US-027, US-032             |
+| RF-052  | Barra de calidad: simetría en vivo y progreso del gesto       | Visión Computacional                 | US-025, US-026             |
+| RF-053  | Wizard de calibración facial: 5 pasos base y pasos de ojos    | Calibración del Paciente             | US-027, US-032             |
 | RF-054  | Captura automática con algoritmo P95 por paso                 | Calibración del Paciente             | US-027                    |
 | RF-055  | Tare neutral y guardia de estabilidad de cabeza               | Calibración del Paciente             | US-027, US-032             |
 | RF-056  | Motor de estrategias de ejercicio por módulo facial           | Motor Clínico de Ejercicios          | US-028, US-030, US-031     |
@@ -157,7 +157,7 @@
 
 ### RF-011 — Consulta y búsqueda de pacientes
 
-**Descripción:** El sistema debe presentar al especialista una lista paginada de sus pacientes activos, con capacidad de búsqueda por nombre o apellido. Los resultados mostrarán el estado del paciente, la foto de perfil o un avatar con sus iniciales en su ausencia.
+**Descripción:** El sistema debe presentar al especialista una lista paginada de sus pacientes activos, con capacidad de búsqueda por nombre o apellido. Los resultados mostrarán el estado del paciente y su foto de perfil o, en su ausencia, un avatar con sus iniciales; el mismo avatar se usa en el encabezado del perfil del paciente. El especialista puede subir, reemplazar o eliminar la foto desde el perfil del paciente (`PUT /patients/:id/photo`, `multipart/form-data` con el campo `file`: JPEG, PNG o WebP de hasta 2 MB cuyo contenido debe coincidir con el tipo declarado; `DELETE /patients/:id/photo`); el paciente de otro especialista se trata como inexistente (404). La foto se guarda en el almacenamiento compatible con S3 de la plataforma (RNF-017), la base de datos conserva solo la clave del objeto y la API nunca la expone: cada paciente devuelto al especialista incluye `photoUrl`, una URL firmada de lectura válida durante 300 segundos, o `null` si no hay foto o el almacenamiento no está configurado.
 
 **US relacionada(s):** US-003, US-005
 
@@ -233,7 +233,7 @@
 
 ### RF-020 — Creación de rutina con ejercicios anidados
 
-**Descripción:** El sistema debe permitir al especialista crear una rutina asignada a un paciente específico, incluyendo en la misma operación transaccional todos los ítems de ejercicio (RoutineItems) con sus parámetros: conjuntos, repeticiones por conjunto, segundos de hold objetivo, nivel de dificultad (float), descanso entre conjuntos, modo estricto, permiso de salto, módulo móvil y tipo de ejercicio.
+**Descripción:** El sistema debe permitir al especialista crear una rutina asignada a un paciente específico, incluyendo en la misma operación transaccional todos los ítems de ejercicio (RoutineItems) con sus parámetros: conjuntos, repeticiones por conjunto, segundos de hold objetivo, nivel de dificultad (float), descanso entre conjuntos, modo estricto, permiso de salto, módulo móvil y tipo de ejercicio. Cada ítem admite además dos parámetros opcionales de ajuste fino, que el constructor de rutinas del portal presenta en un área avanzada como porcentajes (100 % = 1.0): el umbral de activación (`engageThreshold`, de 0.5 a 1.0) y el umbral de liberación (`releaseThreshold`, de 0.1 a 0.95), ambos expresados como fracción de la puntuación objetivo calibrada del paciente (RF-057, RF-058). El umbral de liberación debe ser menor que el de activación; si solo se envía uno, se compara con el valor por defecto del otro, y una combinación inválida se rechaza con HTTP 400 y un mensaje traducido. Dejarlos vacíos (`null`) aplica los valores por defecto de la aplicación móvil (1.0 y 0.75); la API aplica esos mismos valores al validar el orden, es decir, exige `(releaseThreshold ?? 0.75) < (engageThreshold ?? 1.0)`. Como defensa ante datos que no hayan pasado por esta validación, la aplicación móvil descarta un umbral fuera de su rango y usa el valor por defecto, y si el umbral de liberación resultante no queda por debajo del de activación lo ajusta a 0.01 por debajo de este. Ambos parámetros se devuelven en las respuestas de rutina del especialista y en `GET /mobile/routine/active`, y se copian al clonar la rutina (RF-024).
 
 **US relacionada(s):** US-004, US-007
 
@@ -307,7 +307,7 @@
 
 ### RF-029 — KPI de eficacia promedio en dashboard
 
-**Descripción:** El sistema debe calcular y mostrar el promedio de la precisión del gesto (`averageAccuracy`, escala 0–100, ver RF-052) de todas las sesiones completadas en los últimos 7 días por los pacientes del especialista, expresado como porcentaje. La simetría facial (RF-051) es una métrica distinta y no forma parte de este KPI.
+**Descripción:** El sistema debe calcular y mostrar el promedio de la precisión del gesto (`averageAccuracy`, escala 0–100: el progreso del gesto respecto a la puntuación objetivo calibrada, ver RF-052) de todas las sesiones completadas en los últimos 7 días por los pacientes del especialista, expresado como porcentaje. La simetría facial (RF-051) es una métrica distinta y no forma parte de este KPI.
 
 **US relacionada(s):** US-010
 
@@ -359,7 +359,7 @@
 
 ### RF-035 — Endpoint de autenticación móvil del paciente
 
-**Descripción:** El sistema debe exponer el endpoint POST /auth/patient/login que reciba únicamente el código de acceso (PIN de 6 dígitos), lo valide contra el hash almacenado en la base de datos (RF-003) y, en caso de éxito, retorne un JWT para uso exclusivo de la aplicación móvil. Para mitigar ataques de fuerza bruta, tras 5 intentos fallidos en 15 minutos desde un mismo cliente el endpoint responderá HTTP 429 hasta que expire la ventana.
+**Descripción:** El sistema debe exponer el endpoint POST /auth/patient/login que reciba únicamente el código de acceso (PIN de 6 dígitos), lo valide contra el hash almacenado en la base de datos (RF-003) y, en caso de éxito, retorne un JWT para uso exclusivo de la aplicación móvil. Para mitigar ataques de fuerza bruta, tras 5 intentos fallidos en 15 minutos desde una misma dirección IP el endpoint responderá HTTP 429 (incluso con el PIN correcto) hasta que expire la ventana; un login correcto antes de alcanzar el límite borra los fallos de ese cliente. El registro de intentos fallidos se guarda en la tabla `login_attempts` de PostgreSQL, no en la memoria del proceso, por lo que sobrevive a un reinicio de la API y es compartido por todas sus instancias; los registros expirados se eliminan.
 
 **US relacionada(s):** US-011
 
@@ -393,7 +393,7 @@
 
 ### RF-039 — Arquitectura modular Clean Architecture en app Android
 
-**Descripción:** El sistema debe estructurar la aplicación Android siguiendo el patrón Clean Architecture con separación en capas: presentación (MVVM con Jetpack Compose), dominio (modelos y contratos de repositorio) y datos (implementaciones, fuentes y mapeadores). Los módulos Gradle definidos serán: core, domain, data y presentation.
+**Descripción:** El sistema debe estructurar la aplicación Android siguiendo el patrón Clean Architecture con separación en capas: presentación (MVVM con Jetpack Compose), dominio (modelos, contratos de repositorio, lógica de ejercicio y casos de uso) y datos (implementaciones de repositorio, fuentes y mapeadores), más un núcleo de infraestructura transversal. Cada capa es un módulo Gradle independiente declarado en `apps/mobile/settings.gradle.kts`: `presentation` (módulo de aplicación Android que produce el APK), `domain` (Kotlin/JVM puro, sin dependencias de Android), `data` (biblioteca Android) y `core` (biblioteca Android con red, seguridad, cifrado de base de datos y tema). El grafo de dependencias entre módulos es: `presentation` → `domain`, `core` y `data` (este último solo para que Hilt ensamble el grafo de inyección; el código de `presentation` no importa clases de `data`); `data` → `domain`, `core`; `domain` y `core` no dependen de ningún otro módulo del proyecto.
 
 **US relacionada(s):** US-012, US-013
 
@@ -493,15 +493,15 @@
 
 ### RF-051 — Cálculo de índice de simetría facial
 
-**Descripción:** El sistema debe calcular un índice de simetría facial izquierda/derecha expresado en un rango de 0 a 100 % (100 = movimiento perfectamente simétrico) a partir de las distancias de pares de puntos espejo del rostro (incluyendo las comisuras labiales) extraídas de los landmarks de MediaPipe, según la región que entrena cada ejercicio. El cálculo se realizará en cada fotograma procesado durante la fase activa del ejercicio, y su promedio por ejercicio se enviará al backend como `symmetryScore`, una métrica independiente de la precisión del gesto (`averageAccuracy`, RF-052).
+**Descripción:** El sistema debe calcular un índice de simetría facial izquierda/derecha expresado en un rango de 0 a 100 % (100 = movimiento perfectamente simétrico) a partir de las distancias de pares de puntos espejo del rostro (incluyendo las comisuras labiales) extraídas de los landmarks de MediaPipe, según la región que entrena cada ejercicio. El cálculo se realizará en cada fotograma procesado durante la fase activa del ejercicio; la simetría del fotograma actual colorea en vivo la barra de calidad (RF-052), y el promedio por ejercicio, tomado solo de los fotogramas en que el paciente realiza el gesto (puntuación igual o superior al umbral de liberación, RF-058) y no del rostro en reposo, se enviará al backend como `symmetryScore`, una métrica independiente de la precisión del gesto (`averageAccuracy`, RF-052).
 
 **US relacionada(s):** US-024
 
 ---
 
-### RF-052 — Indicador visual de precisión del gesto
+### RF-052 — Barra de calidad: simetría en vivo y progreso del gesto
 
-**Descripción:** El sistema debe mostrar una barra de calidad animada que refleje la precisión del gesto, es decir, qué tan cerca está la puntuación del ejercicio del umbral calibrado del paciente (RF-056, RF-057), y cuyo color cambie según ese valor: verde para valores iguales o superiores al 80 %, amarillo para valores entre el 50 % y el 79 %, y rojo para valores inferiores al 50 %. La barra se acompañará de un texto motivacional dinámico acorde al nivel alcanzado. El promedio de esta precisión por ejercicio se envía al backend como `averageAccuracy` en escala 0–100.
+**Descripción:** El sistema debe mostrar durante el ejercicio una barra de calidad animada que combine las dos métricas del motor clínico. Su longitud refleja el progreso del gesto, es decir, qué tan cerca está la puntuación del ejercicio de la puntuación objetivo calibrada del paciente (RF-056, RF-057). Su color refleja la simetría izquierda/derecha del movimiento (RF-051, escala 0–100), suavizada con una media móvil de los últimos 8 frames: verde para valores iguales o superiores a 80, amarillo para valores entre 50 y 79, y rojo para valores inferiores a 50. La simetría solo se mide y se muestra mientras el paciente realiza el gesto, es decir, con el ejercicio en curso (no en pausa) y la puntuación igual o superior al umbral de liberación del ejercicio (RF-020); por debajo de ese umbral la media se reinicia y la barra se muestra en blanco. Mientras hay simetría, bajo la barra aparece la etiqueta «Simetría alta|media|baja · N %» y la descripción de accesibilidad de la barra anuncia el progreso del gesto junto con el nivel y el porcentaje de simetría; sin simetría, anuncia solo el progreso. La barra se acompaña de un texto motivacional dinámico con esta prioridad: «Relaja y suelta» mientras se espera la liberación entre repeticiones, «¡Mantén!» en ejercicios isométricos con el objetivo alcanzado, y en otro caso un mensaje acorde al nivel de simetría (aliento, ajuste o corrección); si todavía no hay simetría, el mensaje sigue al progreso del gesto. El promedio del progreso del gesto por ejercicio se envía al backend como `averageAccuracy` (precisión del gesto, escala 0–100); la simetría se envía por separado como `symmetryScore` (RF-051).
 
 **US relacionada(s):** US-025, US-026
 
@@ -509,9 +509,9 @@
 
 ## 11. Módulo de Calibración del Paciente
 
-### RF-053 — Wizard de calibración facial en 5 pasos
+### RF-053 — Wizard de calibración facial: 5 pasos base y pasos de ojos según la rutina
 
-**Descripción:** El sistema debe guiar al paciente a través de un asistente de calibración estructurado en cinco pasos secuenciales: posición neutral (tare), sonrisa, sorpresa, beso y apertura de mandíbula. Cada paso mostrará una silueta facial de referencia para orientar el posicionamiento correcto del rostro ante la cámara.
+**Descripción:** El sistema debe guiar al paciente a través de un asistente de calibración estructurado en cinco pasos base secuenciales, que se ejecutan siempre: posición neutral (tare), sonrisa, sorpresa (elevación de cejas), beso y apertura de mandíbula. Cuando la rutina activa incluye ejercicios de ojos, el asistente añade al final hasta dos pasos adicionales, porque las estrategias de ojos puntúan gestos que ningún paso base mide: cerrar los ojos con fuerza, si la rutina contiene algún ejercicio del módulo EYES, y abrir los ojos lo más posible, si contiene alguno del módulo EYES_INVERSE. El asistente tiene, por tanto, entre cinco y siete pasos; si la rutina no puede cargarse, se ejecutan solo los cinco pasos base. Antes de iniciar las capturas, una silueta facial de referencia orienta el posicionamiento y la distancia correctos del rostro ante la cámara, y la captura solo puede iniciarse cuando el rostro se ha mantenido en posición durante un segundo.
 
 **US relacionada(s):** US-027, US-032
 
@@ -537,7 +537,7 @@
 
 ### RF-056 — Motor de estrategias de ejercicio por módulo facial
 
-**Descripción:** El sistema debe implementar el motor clínico de ejercicios mediante el patrón de diseño Strategy, donde cada módulo facial (EYES, EYES_INVERSE, BROWS, JAW, SMILE, KISS) cuenta con su propia implementación de la interfaz ExerciseStrategy. Cada estrategia calculará la puntuación del ejercicio a partir de los blendshapes de MediaPipe, la línea de base de calibración del paciente y el factor de dificultad configurado en la rutina.
+**Descripción:** El sistema debe implementar el motor clínico de ejercicios mediante el patrón de diseño Strategy, donde cada módulo facial (EYES, EYES_INVERSE, BROWS, JAW, SMILE, KISS) cuenta con su propia implementación de la interfaz ExerciseStrategy. Cada estrategia calculará la puntuación del ejercicio a partir de los blendshapes de MediaPipe, la línea de base de calibración del paciente y el factor de dificultad configurado en la rutina: la puntuación es el valor del gesto, corregido con el tare neutral (RF-055), dividido entre la puntuación objetivo calibrada (línea de base × factor de dificultad), de modo que 1.0 equivale a alcanzar el objetivo; la puntuación se limita a un máximo de 1.0, por lo que el umbral de activación nunca supera ese valor. Los umbrales de activación y de liberación de cada ítem de rutina (RF-020) se expresan en esa misma escala; si el especialista no los define, o si llegan fuera de los rangos de RF-020, la aplicación usa 1.0 para la activación y 0.75 para la liberación.
 
 **US relacionada(s):** US-028, US-030, US-031
 
@@ -545,7 +545,7 @@
 
 ### RF-057 — Lógica isométrica con hold timer condicional
 
-**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOMETRIC de forma que el temporizador de hold solo avance mientras la puntuación del paciente sea igual o superior al umbral de activación definido como el producto de la línea de base de calibración y el factor de dificultad. Si el modo estricto está habilitado y la puntuación cae por debajo del umbral durante el hold, el temporizador se reiniciará al cero.
+**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOMETRIC de forma que el temporizador de hold solo avance mientras la puntuación del paciente (RF-056) sea igual o superior al umbral de activación del ítem (`engageThreshold`, por defecto 1.0, es decir, la puntuación objetivo calibrada: línea de base × factor de dificultad). La repetición se completa al acumular los segundos de hold objetivo. Si el modo estricto está habilitado y la puntuación permanece por debajo del umbral de activación durante el hold más de 300 ms, el temporizador se reiniciará a cero; una caída más breve se tolera para no castigar el ruido de un solo fotograma. Tras completar una repetición, la siguiente no comienza hasta que la puntuación cae por debajo del umbral de liberación del ítem (`releaseThreshold`, por defecto 0.75).
 
 **US relacionada(s):** US-028, US-030
 
@@ -553,7 +553,7 @@
 
 ### RF-058 — Lógica isotónica con detección de repetición por borde
 
-**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOTONIC de forma que cada repetición se contabilice al detectar una transición de borde de estado negativo a positivo (False→True) en la activación del umbral. El sistema contará las repeticiones por conjunto según los parámetros definidos en el RoutineItem.
+**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOTONIC de forma que cada repetición se contabilice al detectar una transición de borde de estado negativo a positivo (False→True) en la activación del umbral, es decir, cuando la puntuación (RF-056) pasa a ser igual o superior al umbral de activación del ítem (`engageThreshold`, por defecto 1.0). Para que una misma contracción sostenida no cuente varias repeticiones, tras cada repetición la siguiente solo se habilita cuando la puntuación cae por debajo del umbral de liberación (`releaseThreshold`, por defecto 0.75); la diferencia entre ambos umbrales actúa como histéresis frente al ruido de la detección. El sistema contará las repeticiones por conjunto según los parámetros definidos en el RoutineItem.
 
 **US relacionada(s):** US-028, US-031
 
@@ -581,6 +581,6 @@
 
 ### RF-061 — Soporte multilingüe en portal web, API y app móvil
 
-**Descripción:** El sistema debe soportar múltiples idiomas (español e inglés) en todos sus componentes. El portal web empleará next-intl para cambio de idioma sin recarga de página; la API utilizará nestjs-i18n para seleccionar el idioma según la cabecera Accept-Language de la petición; la aplicación Android gestionará los textos mediante archivos strings.xml por locale. Las cadenas de texto comunes serán centralizadas en el paquete compartido @symma/i18n.
+**Descripción:** El sistema debe soportar múltiples idiomas (español e inglés) en todos sus componentes. El portal web empleará next-intl para cambio de idioma sin recarga de página; la API utilizará nestjs-i18n para seleccionar el idioma según la cabecera Accept-Language de la petición; la aplicación Android gestionará los textos mediante archivos strings.xml por locale. Las cadenas de texto comunes del portal web y la API serán centralizadas en el paquete compartido @symma/i18n; la aplicación Android mantiene sus propios recursos de cadenas, porque casi todos sus textos solo existen en el dispositivo.
 
 **US relacionada(s):** US-033, US-036

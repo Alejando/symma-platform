@@ -264,8 +264,8 @@
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
-- CA-1: El proyecto Android compila exitosamente mediante Gradle (`./gradlew build`) sin errores, generando un APK de debug instalable.
-- CA-2: La estructura de paquetes sigue Clean Architecture con MVVM: los paquetes `core`, `domain`, `data` y `presentation` están presentes y diferenciados en el directorio del código fuente.
+- CA-1: El proyecto Android compila exitosamente mediante Gradle (`./gradlew build`) sin errores, generando un APK de debug instalable (`apps/mobile/presentation/build/outputs/apk/debug/presentation-debug.apk`).
+- CA-2: La estructura sigue Clean Architecture con MVVM: `core`, `domain`, `data` y `presentation` son módulos Gradle independientes declarados en `apps/mobile/settings.gradle.kts` (RF-039), con `presentation` como módulo de aplicación y `domain` como módulo Kotlin/JVM sin dependencias de Android.
 - CA-3: Las siguientes dependencias están correctamente configuradas e integradas: Jetpack Compose (UI), Hilt (inyección de dependencias), Room (base de datos local), Retrofit (cliente HTTP) y CameraX (acceso a cámara).
 - CA-4: La inyección de dependencias con Hilt funciona correctamente: al lanzar la aplicación, el grafo de dependencias se construye sin errores de compilación ni de runtime.
 - CA-5: El proyecto está co-localizado en el directorio `apps/mobile/` del monorepo y puede ser abierto directamente en Android Studio sin necesidad de configuración adicional.
@@ -471,10 +471,10 @@
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
-- CA-1: El componente `QualityBar` se muestra en la pantalla del reproductor de ejercicios y refleja la precisión actual del gesto (qué tan cerca está la puntuación del ejercicio del umbral calibrado del paciente) con tres estados de color: verde cuando el score es igual o superior a 80%, amarillo cuando está entre 50% y 79%, y rojo cuando es inferior a 50%.
-- CA-2: La transición de color y el llenado de la barra se animan de forma suave (con una animación de al menos 200ms de duración) al cambiar el valor de la precisión del gesto, evitando cambios bruscos que distraigan al paciente.
-- CA-3: La barra muestra un texto motivacional dinámico que cambia de acuerdo al estado de calidad: un mensaje de aliento cuando el color es verde, un mensaje de ajuste cuando es amarillo, y un mensaje de corrección cuando es rojo.
-- CA-4: La `QualityBar` responde a los cambios de la precisión del gesto en tiempo real (cada frame), con una latencia visual perceptible menor a 150ms desde que cambia el score hasta que se refleja en la barra.
+- CA-1: La barra de calidad se muestra en la pantalla del reproductor de ejercicios (RF-052). Su longitud refleja el progreso del gesto (qué tan cerca está la puntuación del ejercicio de la puntuación objetivo calibrada del paciente). Su color refleja la simetría izquierda/derecha del movimiento (`symmetryScore`, 0–100, media móvil de los últimos 8 frames) con tres estados: verde cuando es igual o superior a 80, amarillo cuando está entre 50 y 79, y rojo cuando es inferior a 50. La simetría solo se muestra mientras el gesto se realiza con una puntuación igual o superior al umbral de liberación del ejercicio; antes de eso, o con el ejercicio en pausa, la barra se muestra en blanco.
+- CA-2: La transición de color y el llenado de la barra se animan de forma suave (con una animación de al menos 200ms de duración) al cambiar la simetría o el progreso del gesto, evitando cambios bruscos que distraigan al paciente.
+- CA-3: Mientras hay simetría, la barra muestra la etiqueta «Simetría alta|media|baja · N %» y un texto motivacional que la sigue: un mensaje de aliento cuando el color es verde, un mensaje de ajuste cuando es amarillo y un mensaje de corrección cuando es rojo. Las instrucciones «Relaja y suelta» (esperando la liberación entre repeticiones) y «¡Mantén!» (ejercicio isométrico con el objetivo alcanzado) tienen prioridad sobre el mensaje de simetría. La descripción de accesibilidad de la barra anuncia el progreso del gesto y, cuando existe, el nivel y el porcentaje de simetría.
+- CA-4: La barra responde a los cambios de la simetría y del progreso del gesto en tiempo real (cada frame), con una latencia visual perceptible menor a 150ms desde que cambia el valor hasta que se refleja en la barra.
 
 ---
 
@@ -508,7 +508,7 @@
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
-- CA-1: El wizard de calibración guía al paciente por exactamente 5 pasos secuenciales, uno por cada expresión: Neutral (reposo), Smile (sonrisa), Surprise (sorpresa), Kiss (beso) y Jaw (apertura de mandíbula); cada paso muestra instrucciones visuales claras de qué expresión hacer.
+- CA-1: El wizard de calibración guía al paciente por 5 pasos base secuenciales, uno por cada expresión: Neutral (reposo), Smile (sonrisa), Surprise (sorpresa), Kiss (beso) y Jaw (apertura de mandíbula), más hasta 2 pasos de ojos al final cuando la rutina los necesita: ojos cerrados si incluye ejercicios EYES y ojos muy abiertos si incluye ejercicios EYES_INVERSE (RF-053); cada paso muestra instrucciones visuales claras de qué expresión hacer.
 - CA-2: En cada paso del wizard, el sistema captura automáticamente el valor máximo de los blendshapes relevantes de MediaPipe durante una ventana de tiempo de 3 segundos, sin requerir que el paciente presione ningún botón para capturar.
 - CA-3: Los valores de baseline capturados son específicos para el usuario y se persisten localmente; al repetir la calibración, los nuevos valores reemplazan los anteriores y el sistema utiliza el nuevo baseline para normalizar los scores de ejercicios posteriores.
 - CA-4: El baseline capturado es utilizado en los ejercicios subsiguientes para normalizar el índice de simetría: un mismo movimiento facial debe producir un score mayor cuando se normaliza con el baseline del paciente que sin normalización.
