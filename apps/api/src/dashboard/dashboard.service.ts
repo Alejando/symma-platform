@@ -28,6 +28,7 @@ export class DashboardService {
 
   async getStats(therapistId: string): Promise<DashboardStatsResponse> {
     const now = new Date();
+    const today = this.calendar.todayAsStoredDate();
     const inactivityThreshold = daysBefore(now, AT_RISK_INACTIVITY_DAYS);
 
     const [activePatients, atRiskCandidates, efficacy] = await Promise.all([
@@ -39,10 +40,8 @@ export class DashboardService {
           routines: {
             some: {
               status: 'ACTIVE',
-              OR: [
-                { endDate: { gte: this.calendar.todayAsStoredDate() } },
-                { endDate: null },
-              ],
+              startDate: { lte: today },
+              OR: [{ endDate: { gte: today } }, { endDate: null }],
             },
           },
           NOT: {

@@ -27,7 +27,10 @@ import type {
   PatientPhotoResponse,
 } from '@symma/shared-types';
 import { SearchablePaginationQueryDto } from '../common/pagination/pagination-query.dto';
-import { PATIENT_PHOTO_MAX_BYTES, type UploadedPhoto } from './patient-photo';
+import {
+  PATIENT_PHOTO_UPLOAD_LIMIT_BYTES,
+  type UploadedPhoto,
+} from './patient-photo';
 
 @Controller('patients')
 @UseGuards(JwtAuthGuard)
@@ -84,7 +87,7 @@ export class PatientsController {
   @Put(':id/photo')
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: PATIENT_PHOTO_MAX_BYTES, files: 1 },
+      limits: { fileSize: PATIENT_PHOTO_UPLOAD_LIMIT_BYTES, files: 1 },
     }),
   )
   replacePhoto(

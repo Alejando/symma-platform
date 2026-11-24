@@ -53,7 +53,9 @@ components:
         daysInactive:
           type: integer
           minimum: 0
-          description: Number of days since last session
+          description: >
+            Whole days since the patient's last session, or since the start of the ACTIVE routine
+            when there is none; 0 is reported as 3 (the inactivity threshold)
         photoUrl:
           type: string
           format: uri
@@ -71,7 +73,11 @@ components:
             activePatients:
               $ref: '#/components/schemas/DashboardMetric'
             complianceAlerts:
-              $ref: '#/components/schemas/DashboardMetric'
+              allOf:
+                - $ref: '#/components/schemas/DashboardMetric'
+              description: >
+                Number of atRiskPatients: ACTIVE patients with an ACTIVE routine that has started and
+                not ended (in APP_TIME_ZONE) and no session in the last 3 days
             avgEfficacy:
               allOf:
                 - $ref: '#/components/schemas/DashboardMetric'

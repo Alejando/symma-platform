@@ -152,11 +152,13 @@ describe('Sessions (e2e)', () => {
         .expect(404);
     });
 
-    it("answers 403 with another therapist's token", async () => {
-      await fixtures.http
+    it("answers 404 with another therapist's token, as for an unknown session", async () => {
+      const response = await fixtures.http
         .get(`/api/v1/sessions/${sessionId}`)
         .set(...bearer(otherTherapist.token))
-        .expect(403);
+        .expect(404);
+
+      expect(response.body.message).toBe('Sesión no encontrada');
     });
   });
 });

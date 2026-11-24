@@ -5,7 +5,10 @@ info:
   description: >
     Shared enums, pagination, parameters and error responses used across all domains.
     Every error body is an ApiError whose `message` is translated according to the
-    Accept-Language request header (`es` by default, `en` supported).
+    Accept-Language request header (`es` by default, `en` supported; also `?lang=`). JSON bodies
+    above 100 kB answer 413, malformed or too deeply nested JSON answers 400, and text containing a
+    NUL character (which PostgreSQL cannot store) answers 400. Date fields must be real calendar
+    days ("2026-02-31" answers 400).
 paths: {}
 
 components:
@@ -20,6 +23,7 @@ components:
       name: id
       in: path
       required: true
+      description: Ids that are not UUIDs are not validated as such; they simply answer 404.
       schema:
         type: string
         format: uuid
@@ -85,8 +89,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    PayloadTooLarge:
+      description: The request body or uploaded file is too large
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
     TooManyRequests:
-      description: Too many failed attempts from this client
+      description: Too many failed attempts from this client (the body has no `error` field)
       content:
         application/json:
           schema:

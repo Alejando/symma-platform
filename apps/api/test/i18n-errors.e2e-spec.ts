@@ -106,4 +106,46 @@ describe('Translated error messages (e2e)', () => {
 
     expect(response.body.message).toBe('Resource not found');
   });
+
+  describe('hostile input never answers 500', () => {
+    const createPatient = (body: string) =>
+      fixtures.http
+        .post('/api/v1/patients')
+        .set(...bearer(therapist.token))
+        .set('Accept-Language', 'en')
+        .set('Content-Type', 'application/json')
+        .send(body);
+
+    it('answers 413 for a JSON body above the parser limit', async () => {
+      const response = await createPatient(
+        JSON.stringify({ firstName: 'x'.repeat(200 * 1024) }),
+      ).expect(413);
+
+      expect(response.body).toMatchObject({
+        statusCode: 413,
+        error: 'Payload Too Large',
+      });
+    });
+
+    it('answers 400 for a body nested too deeply to validate', async () => {
+      await createPatient(
+        `{"firstName":${'['.repeat(5000)}${']'.repeat(5000)}}`,
+      ).expect(400);
+    });
+
+    it('answers 400 for a NUL character the database cannot store', async () => {
+      await createPatient(
+        JSON.stringify({
+          firstName: 'a\u0000b',
+          lastName: 'Nul',
+          email: `nul.${randomUUID()}@e2e.test`,
+          dateOfBirth: '1990-01-01',
+        }),
+      ).expect(400);
+      await fixtures.http
+        .get('/api/v1/patients/%00')
+        .set(...bearer(therapist.token))
+        .expect(400);
+    });
+  });
 });

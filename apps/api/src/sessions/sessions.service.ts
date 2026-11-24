@@ -40,20 +40,15 @@ export class SessionsService {
     sessionId: string,
     therapistId: string,
   ): Promise<SessionDetailResponse> {
-    const session = await this.prisma.session.findUnique({
-      where: { id: sessionId },
+    const session = await this.prisma.session.findFirst({
+      where: { id: sessionId, routine: { patient: { therapistId } } },
       include: {
         items: { include: { exercise: { select: { name: true } } } },
-        routine: { include: { patient: { select: { therapistId: true } } } },
       },
     });
 
     if (!session) {
       throw new NotFoundException('errors.sessions.notFound');
-    }
-
-    if (session.routine.patient.therapistId !== therapistId) {
-      throw new ForbiddenException('errors.sessions.forbidden');
     }
 
     const [previous, next, items] = await Promise.all([
@@ -183,7 +178,7 @@ function assertSnapshotKeysBelongTo(
 ): void {
   const foreignKey = dto.items.some(
     (item) =>
-      item.snapshotKey !== undefined &&
+      typeof item.snapshotKey === 'string' &&
       item.snapshotKey !== snapshotKeyFor(patientId, dto.id, item.exerciseId),
   );
 
@@ -237,7 +232,7 @@ function toSessionItemCreateInput(
 function averageAccuracyOf(items: SessionItemDto[]): number {
   const accuracies = items
     .map((item) => item.averageAccuracy)
-    .filter((accuracy): accuracy is number => accuracy !== undefined);
+    .filter((accuracy): accuracy is number => typeof accuracy === 'number');
 
   return accuracies.length > 0
     ? accuracies.reduce((sum, accuracy) => sum + accuracy, 0) /

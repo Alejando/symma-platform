@@ -11,6 +11,7 @@ export class UpdateRoutineItemDto extends CreateRoutineItemDto {
 
 export class UpdateRoutineDto extends PartialType(
   OmitType(CreateRoutineDto, ['items', 'patientId'] as const),
+  { skipNullProperties: false },
 ) {
   @IsOptional()
   @IsArray()

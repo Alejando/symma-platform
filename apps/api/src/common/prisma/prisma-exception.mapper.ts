@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  isUnstorableTextError,
   PRISMA_FOREIGN_KEY_VIOLATION,
   PRISMA_RECORD_NOT_FOUND,
   PRISMA_UNIQUE_VIOLATION,
@@ -13,6 +15,10 @@ import {
 export function httpExceptionForPrismaError(
   error: unknown,
 ): HttpException | null {
+  if (isUnstorableTextError(error)) {
+    return new BadRequestException('errors.server.badRequest');
+  }
+
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
     return null;
   }

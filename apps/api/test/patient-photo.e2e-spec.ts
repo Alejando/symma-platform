@@ -255,8 +255,11 @@ describe('Patient profile photo (e2e)', () => {
       );
     });
 
-    it('answers a translated 413 above 2 MB', async () => {
-      const oversized = Buffer.concat([JPEG, Buffer.alloc(PHOTO_MAX_BYTES)]);
+    it('answers a translated 413 one byte above 2 MB', async () => {
+      const oversized = Buffer.concat([
+        JPEG,
+        Buffer.alloc(PHOTO_MAX_BYTES + 1 - JPEG.length),
+      ]);
 
       const response = await upload(owner.token, oversized, 'image/jpeg')
         .set('Accept-Language', 'en')
@@ -267,6 +270,17 @@ describe('Patient profile photo (e2e)', () => {
       );
       expect(storage.objects.size).toBe(0);
       expect(await storedPhotoKey()).toBeNull();
+    });
+
+    it('accepts a photo of exactly 2 MB', async () => {
+      const largest = Buffer.concat([
+        JPEG,
+        Buffer.alloc(PHOTO_MAX_BYTES - JPEG.length),
+      ]);
+
+      await upload(owner.token, largest, 'image/jpeg').expect(200);
+
+      expect(await storedPhotoKey()).not.toBeNull();
     });
   });
 });

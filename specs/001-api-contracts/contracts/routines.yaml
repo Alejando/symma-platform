@@ -38,7 +38,7 @@ paths:
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
         '409':
-          description: An exercise does not exist
+          description: An exercise does not exist (also for exerciseId values that are not UUIDs)
           content:
             application/json:
               schema:
@@ -188,7 +188,9 @@ paths:
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
         '409':
-          description: Concurrent activation for the same patient
+          description: >
+            Concurrent activation for the same patient when it had no ACTIVE routine; with an
+            ACTIVE routine concurrent activations serialize and the last one wins (200)
           content:
             application/json:
               schema:
@@ -295,11 +297,15 @@ components:
           type: string
         items:
           type: array
+          description: May be empty
           items:
             $ref: '#/components/schemas/RoutineItemRequest'
 
     UpdateRoutineRequest:
       type: object
+      description: >
+        Omitted fields are kept. null for name or startDate answers 400; null for endDate is
+        ignored; null for therapistNotes clears them.
       properties:
         name:
           type: string
@@ -378,7 +384,10 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: Always set on ARCHIVED routines; must not be before startDate
+          description: >
+            Always set on ARCHIVED routines. Create and update reject an endDate before startDate,
+            but a routine archived before its startDate (replaced or deleted while still in the
+            future) gets endDate = today, which is then before its startDate.
         status:
           $ref: './common.yaml#/components/schemas/RoutineStatus'
         therapistNotes:
@@ -402,4 +411,6 @@ components:
             GET /routines (list) only firstName, lastName and photoUrl are returned.
         sessionsCount:
           type: integer
-          description: Computed count of sessions (GET /routines/{id} only)
+          description: >
+            Computed count of sessions. Returned by GET /routines/{id}, and by POST
+            /routines/{id}/activate when the routine was already ACTIVE.

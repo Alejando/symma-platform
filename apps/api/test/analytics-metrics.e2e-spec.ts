@@ -93,6 +93,20 @@ describe('Analytics metrics, pagination and dashboard parity (e2e)', () => {
     );
   });
 
+  it('does not flag a patient whose ACTIVE routine has not started yet', async () => {
+    const waitingPatientId = (await fixtures.patient(therapist.therapist.id))
+      .id;
+    await fixtures.routine(waitingPatientId, [exercise.id], {
+      startDate: new Date(Date.now() + 30 * DAY),
+    });
+
+    const dashboard = await get('/dashboard/stats').expect(200);
+
+    expect(
+      (dashboard.body.atRiskPatients as { id: string }[]).map(({ id }) => id),
+    ).not.toContain(waitingPatientId);
+  });
+
   it('pages the history newest first with per-item metrics', async () => {
     const firstPage = await get(
       `/routines/${routine.id}/history?page=1&limit=2`,

@@ -2,6 +2,9 @@ import { randomUUID } from 'crypto';
 
 export const PATIENT_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
+/** Multer rejects a file as soon as it reaches this size, so it sits one byte above the largest photo. */
+export const PATIENT_PHOTO_UPLOAD_LIMIT_BYTES = PATIENT_PHOTO_MAX_BYTES + 1;
+
 export type PatientPhotoContentType = 'image/jpeg' | 'image/png' | 'image/webp';
 
 export interface UploadedPhoto {

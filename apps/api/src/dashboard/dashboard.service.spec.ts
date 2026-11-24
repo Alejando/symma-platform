@@ -118,4 +118,17 @@ describe('DashboardService', () => {
       '{"endDate":{"gte":"2026-11-22T00:00:00.000Z"}}',
     );
   });
+
+  it('does not flag a patient whose ACTIVE routine starts after today in Mexico City', async () => {
+    jest.setSystemTime(new Date('2026-11-23T02:30:00Z'));
+    prisma.patient.count.mockResolvedValue(0);
+    prisma.patient.findMany.mockResolvedValue([]);
+    prisma.session.aggregate.mockResolvedValue({ _avg: { score: null } });
+
+    await service.getStats('therapist-1');
+
+    expect(JSON.stringify(prisma.patient.findMany.mock.calls[0][0])).toContain(
+      '"startDate":{"lte":"2026-11-22T00:00:00.000Z"}',
+    );
+  });
 });

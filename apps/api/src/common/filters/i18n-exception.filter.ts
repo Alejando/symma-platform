@@ -9,6 +9,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { STATUS_CODES } from 'http';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import { httpExceptionForPrismaError } from '../prisma/prisma-exception.mapper';
 import {
@@ -65,7 +66,9 @@ export class I18nExceptionFilter implements ExceptionFilter {
       return exception;
     }
 
-    const mapped = httpExceptionForPrismaError(exception);
+    const mapped =
+      httpExceptionForPrismaError(exception) ??
+      httpExceptionForMiddlewareError(exception);
     if (mapped) {
       return mapped;
     }
@@ -99,6 +102,38 @@ export class I18nExceptionFilter implements ExceptionFilter {
   ): string {
     return this.i18n.translate(key, { lang: language, args });
   }
+}
+
+/** Express middleware such as the body parser throws http-errors objects that expose a 4xx status. */
+function httpExceptionForMiddlewareError(
+  exception: unknown,
+): HttpException | null {
+  if (!isExposedClientError(exception)) {
+    return null;
+  }
+  const { status } = exception;
+  return new HttpException(
+    { message: defaultKeyFor(status), error: STATUS_CODES[status] },
+    status,
+  );
+}
+
+function isExposedClientError(
+  exception: unknown,
+): exception is { status: number } {
+  if (typeof exception !== 'object' || exception === null) {
+    return false;
+  }
+  const { status, expose } = exception as {
+    status?: unknown;
+    expose?: unknown;
+  };
+  return (
+    expose === true &&
+    typeof status === 'number' &&
+    status >= 400 &&
+    status < 500
+  );
 }
 
 function errorBodyOf(exception: HttpException): ErrorBody {

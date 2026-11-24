@@ -67,7 +67,6 @@ export class SessionsController {
     status: 200,
     description: 'Session with items and navigation',
   })
-  @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Not found' })
   findOne(
     @Request() req: AuthenticatedRequest,

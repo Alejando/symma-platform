@@ -125,6 +125,37 @@ describe('I18nExceptionFilter', () => {
     expect(body.message).toBe(`es:${expectedKey}`);
   });
 
+  it('keeps the 4xx status of body parser errors, translated', () => {
+    const tooLarge = Object.assign(new Error('request entity too large'), {
+      status: 413,
+      statusCode: 413,
+      expose: true,
+      type: 'entity.too.large',
+    });
+
+    const { status, body } = respond(tooLarge, 'en');
+
+    expect(status).toBe(413);
+    expect(body).toMatchObject({
+      error: 'Payload Too Large',
+      message: 'en:errors.server.payloadTooLarge',
+    });
+    expect(JSON.stringify(body)).not.toContain('entity');
+  });
+
+  it('answers 400 when PostgreSQL cannot store a NUL character', () => {
+    const { status, body } = respond(
+      new Prisma.PrismaClientUnknownRequestError(
+        'ConnectorError { kind: QueryError(PostgresError { code: "22021", message: "invalid byte sequence for encoding \\"UTF8\\": 0x00" }) }',
+        { clientVersion: 'test' },
+      ),
+      'es',
+    );
+
+    expect(status).toBe(400);
+    expect(body.message).toBe('es:errors.server.badRequest');
+  });
+
   it('hides unexpected errors behind a translated 500', () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const { status, body } = respond(new Error('secret detail'), 'es');

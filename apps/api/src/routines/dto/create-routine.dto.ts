@@ -82,12 +82,12 @@ export class CreateRoutineDto implements CreateRoutineRequest {
   @IsNotEmpty()
   name: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   @IsNotEmpty()
   startDate: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   endDate?: string;
 
   @IsOptional()

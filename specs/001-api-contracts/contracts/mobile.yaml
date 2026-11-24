@@ -15,8 +15,9 @@ paths:
       responses:
         '200':
           description: >
-            The patient's only ACTIVE routine with its exercises. The body is empty when the patient
-            has no ACTIVE routine; DRAFT and ARCHIVED routines are never returned.
+            The patient's only ACTIVE routine with its exercises. The body is empty (no
+            Content-Type) when the patient has no ACTIVE routine; DRAFT and ARCHIVED routines are
+            never returned.
           content:
             application/json:
               schema:

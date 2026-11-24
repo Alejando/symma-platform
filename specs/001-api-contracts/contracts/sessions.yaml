@@ -51,6 +51,7 @@ paths:
       tags: [Sessions]
       operationId: getSessionDetail
       summary: Session detail for therapist review
+      description: Requires a therapist JWT. A session of another therapist's patient answers 404.
       security:
         - bearerAuth: []
       parameters:
@@ -64,8 +65,6 @@ paths:
                 $ref: '#/components/schemas/SessionDetailResponse'
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
-        '403':
-          $ref: './common.yaml#/components/responses/Forbidden'
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
 
@@ -104,7 +103,9 @@ components:
           type: number
           minimum: 0
           maximum: 100
-          description: Exercise score against the calibrated threshold
+          description: >
+            Exercise score against the calibrated threshold. The session score is the average of
+            the items that report it; null counts as not reported.
         symmetryScore:
           type: number
           minimum: 0
@@ -118,7 +119,7 @@ components:
           maxLength: 512
           description: >
             Key returned by POST /mobile/snapshots/upload-url for this session and exercise;
-            any other key answers 400.
+            any other key answers 400. null counts as no snapshot.
         seriesData:
           description: Detailed per-rep series data (JSON blob)
 

@@ -25,7 +25,7 @@ import { IsNumberRecord } from '../../common/validators/is-number-record.validat
 
 export class SessionCalibrationDto implements SessionCalibration {
   @ApiProperty()
-  @IsISO8601()
+  @IsISO8601({ strict: true })
   capturedAt: string;
 
   @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } })
@@ -94,11 +94,11 @@ export class CreateSessionDto implements CreateSessionRequest {
   routineId: string;
 
   @ApiProperty()
-  @IsISO8601()
+  @IsISO8601({ strict: true })
   startTime: string;
 
   @ApiProperty()
-  @IsISO8601()
+  @IsISO8601({ strict: true })
   @IsOnOrAfter('startTime')
   endTime: string;
 

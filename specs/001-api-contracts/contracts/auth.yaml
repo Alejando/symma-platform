@@ -61,8 +61,13 @@ paths:
       summary: Patient login with the 6-digit PIN only
       description: >
         After 5 failed attempts within 15 minutes from the same client IP the endpoint answers 429,
-        even for a correct PIN, until the window expires. The failures are stored in the database, so
-        the limit survives restarts and applies across API instances.
+        even for a correct PIN, until 15 minutes after the last failure (blocked attempts do not
+        extend the block). The failures are stored in the database, so the limit survives restarts
+        and applies across API instances. Each attempt is counted before the PIN is checked, so a
+        concurrent burst evaluates at most 5 PINs, and a successful login does not erase earlier
+        failures (only that attempt is discarded). Malformed PINs (400) are not counted. The client
+        IP is the TCP peer address: X-Forwarded-For is ignored, so behind a reverse proxy every
+        client shares the proxy's address.
       requestBody:
         required: true
         content:

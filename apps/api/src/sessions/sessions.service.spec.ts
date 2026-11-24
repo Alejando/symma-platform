@@ -94,7 +94,7 @@ describe('SessionsService', () => {
 
   describe('findOne', () => {
     const therapistId = 'therapist-123';
-    const sessionWithTherapist = (ownerTherapistId: string) => ({
+    const sessionOfTherapist = () => ({
       ...storedSession(),
       items: [
         {
@@ -103,14 +103,11 @@ describe('SessionsService', () => {
           exercise: { name: 'Smile Stretch' },
         },
       ],
-      routine: { patient: { therapistId: ownerTherapistId } },
     });
 
     it('returns metrics, a signed snapshot URL and navigation hints', async () => {
-      prisma.session.findUnique.mockResolvedValue(
-        sessionWithTherapist(therapistId),
-      );
       prisma.session.findFirst
+        .mockResolvedValueOnce(sessionOfTherapist())
         .mockResolvedValueOnce({ id: 'session-001' })
         .mockResolvedValueOnce({ id: 'session-999' });
 
@@ -131,10 +128,9 @@ describe('SessionsService', () => {
     });
 
     it('returns null navigation at both ends', async () => {
-      prisma.session.findUnique.mockResolvedValue(
-        sessionWithTherapist(therapistId),
-      );
-      prisma.session.findFirst.mockResolvedValue(null);
+      prisma.session.findFirst
+        .mockResolvedValueOnce(sessionOfTherapist())
+        .mockResolvedValue(null);
 
       const result = await service.findOne(sessionId, therapistId);
 
@@ -144,21 +140,16 @@ describe('SessionsService', () => {
       });
     });
 
-    it('throws NotFoundException if the session does not exist', async () => {
-      prisma.session.findUnique.mockResolvedValue(null);
+    it('looks the session up only among the therapist patients', async () => {
+      prisma.session.findFirst.mockResolvedValue(null);
 
       await expect(service.findOne(sessionId, therapistId)).rejects.toThrow(
         NotFoundException,
       );
-    });
-
-    it('throws ForbiddenException for another therapist', async () => {
-      prisma.session.findUnique.mockResolvedValue(
-        sessionWithTherapist('other-therapist'),
-      );
-
-      await expect(service.findOne(sessionId, therapistId)).rejects.toThrow(
-        ForbiddenException,
+      expect(prisma.session.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: sessionId, routine: { patient: { therapistId } } },
+        }),
       );
     });
   });
@@ -298,6 +289,26 @@ describe('SessionsService', () => {
       await expect(service.create(patientId, dto({ items }))).rejects.toThrow(
         BadRequestException,
       );
+    });
+
+    it('treats null accuracy and snapshot key as not reported', async () => {
+      givenActiveOwnRoutine();
+      const items = [
+        { exerciseId: 'exercise-1', repsCompleted: 10, averageAccuracy: 90 },
+        {
+          exerciseId: 'exercise-2',
+          repsCompleted: 5,
+          averageAccuracy: null,
+          snapshotKey: null,
+        },
+      ] as unknown as CreateSessionDto['items'];
+
+      await service.create(patientId, dto({ items }));
+
+      const { data } = prisma.session.create.mock.calls[0][0] as {
+        data: Prisma.SessionUncheckedCreateInput;
+      };
+      expect(data.score).toBe(90);
     });
   });
 });

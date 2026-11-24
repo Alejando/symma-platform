@@ -75,7 +75,7 @@ paths:
     get:
       tags: [Patients]
       operationId: getPatient
-      summary: Get a patient by ID
+      summary: Get a patient by ID (archived patients included)
       security:
         - bearerAuth: []
       parameters:
@@ -183,7 +183,7 @@ paths:
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
         '413':
-          description: The file is larger than 2 MB
+          description: The file is larger than 2 MB (exactly 2097152 bytes is accepted)
           content:
             application/json:
               schema:
@@ -309,6 +309,10 @@ components:
 
     UpdatePatientRequest:
       type: object
+      description: >
+        Omitted fields are kept. null clears the optional fields (gender, phoneNumber, diagnosis,
+        initialParalysisDegree, clinicalNotes, emergency contact); null for firstName, lastName,
+        email, dateOfBirth or status answers 400.
       properties:
         firstName:
           type: string

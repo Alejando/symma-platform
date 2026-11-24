@@ -29,7 +29,7 @@ export class CreatePatientDto implements CreatePatientRequest {
   @IsNotEmpty()
   email: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   @IsNotEmpty()
   dateOfBirth: string;
 

@@ -218,6 +218,50 @@
         ]
       }
     },
+    "/patients/{id}/photo": {
+      "put": {
+        "operationId": "PatientsController_replacePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Patients"
+        ]
+      },
+      "delete": {
+        "operationId": "PatientsController_removePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Patients"
+        ]
+      }
+    },
     "/patients/{id}/access-code": {
       "post": {
         "operationId": "PatientsController_generateAccessCode",
@@ -752,9 +796,6 @@
           "200": {
             "description": "Session with items and navigation"
           },
-          "403": {
-            "description": "Forbidden"
-          },
           "404": {
             "description": "Not found"
           }
@@ -893,6 +934,16 @@
             "type": "boolean",
             "description": "Whether strict mode is enabled"
           },
+          "engageThreshold": {
+            "type": "number",
+            "nullable": true,
+            "description": "Fraction of the calibrated target that engages a repetition; null = app default (1.0)"
+          },
+          "releaseThreshold": {
+            "type": "number",
+            "nullable": true,
+            "description": "Fraction of the calibrated target below which a repetition releases; null = app default (0.75)"
+          },
           "exercise": {
             "$ref": "#/components/schemas/ActiveRoutineExerciseDto"
           }
@@ -906,6 +957,8 @@
           "restBetweenSets",
           "difficultyLevel",
           "strictMode",
+          "engageThreshold",
+          "releaseThreshold",
           "exercise"
         ]
       },

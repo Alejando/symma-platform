@@ -49,4 +49,35 @@ describe('Patient login attempt limit (e2e)', () => {
       await restarted.app.close();
     }
   });
+
+  it('does not let a known PIN erase earlier failures', async () => {
+    await fixtures.clearLoginAttempts();
+    const wrongAccessCode = validAccessCode === '000000' ? '000001' : '000000';
+
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      await loginOn(testApp, wrongAccessCode).expect(401);
+    }
+    await loginOn(testApp, validAccessCode).expect(200);
+    await loginOn(testApp, wrongAccessCode).expect(401);
+
+    await loginOn(testApp, validAccessCode).expect(429);
+  });
+
+  it('evaluates at most 5 PINs of a concurrent burst', async () => {
+    await fixtures.clearLoginAttempts();
+    const wrongAccessCodes = Array.from({ length: 15 }, (_, index) =>
+      String(900000 + index),
+    ).filter((accessCode) => accessCode !== validAccessCode);
+
+    const statuses = await Promise.all(
+      wrongAccessCodes.map(
+        async (accessCode) => (await loginOn(testApp, accessCode)).status,
+      ),
+    );
+
+    expect(statuses.every((status) => [401, 429].includes(status))).toBe(true);
+    expect(
+      statuses.filter((status) => status === 401).length,
+    ).toBeLessThanOrEqual(5);
+  });
 });
