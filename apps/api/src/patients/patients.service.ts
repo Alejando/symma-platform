@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -9,33 +11,47 @@ import { UpdatePatientDto } from './dto/update-patient.dto';
 import type {
   AccessCodeResponse,
   PaginatedResponse,
+  PatientPhotoResponse,
   PatientResponse,
 } from '@symma/shared-types';
 import { AccessCodeHasher } from '../auth/access-code-hasher.service';
 import { generateAccessCode } from '../auth/access-code';
 import { type PublicPatient, toPatientResponse } from './patient-response';
+import {
+  patientPhotoKeyFor,
+  type UploadedPhoto,
+  verifiedPhotoContentType,
+} from './patient-photo';
+import { ObjectStorage } from '../storage/object-storage.service';
+import { normalizeEmail, rejectingTakenEmail } from './patient-email';
 
 const MAX_ACCESS_CODE_GENERATION_ATTEMPTS = 20;
 
 @Injectable()
 export class PatientsService {
+  private readonly logger = new Logger(PatientsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly accessCodeHasher: AccessCodeHasher,
+    private readonly storage: ObjectStorage,
   ) {}
 
   async create(
     therapistId: string,
     createPatientDto: CreatePatientDto,
   ): Promise<PatientResponse> {
-    const patient = await this.prisma.patient.create({
-      data: {
-        ...createPatientDto,
-        dateOfBirth: new Date(createPatientDto.dateOfBirth),
-        therapistId,
-      },
-    });
-    return toPatientResponse(patient);
+    const patient = await rejectingTakenEmail(
+      this.prisma.patient.create({
+        data: {
+          ...createPatientDto,
+          email: normalizeEmail(createPatientDto.email),
+          dateOfBirth: new Date(createPatientDto.dateOfBirth),
+          therapistId,
+        },
+      }),
+    );
+    return toPatientResponse(patient, this.storage);
   }
 
   async findAll(
@@ -68,7 +84,9 @@ export class PatientsService {
     ]);
 
     return {
-      data: data.map((p) => toPatientResponse(p)),
+      data: await Promise.all(
+        data.map((patient) => toPatientResponse(patient, this.storage)),
+      ),
       total,
       page,
       limit,
@@ -76,7 +94,10 @@ export class PatientsService {
   }
 
   async findOne(therapistId: string, id: string): Promise<PatientResponse> {
-    return toPatientResponse(await this.findOwnedPatient(therapistId, id));
+    return toPatientResponse(
+      await this.findOwnedPatient(therapistId, id),
+      this.storage,
+    );
   }
 
   async update(
@@ -86,15 +107,18 @@ export class PatientsService {
   ): Promise<PatientResponse> {
     await this.findOwnedPatient(therapistId, id);
 
-    const { dateOfBirth, ...fields } = updatePatientDto;
-    const patient = await this.prisma.patient.update({
-      where: { id },
-      data: {
-        ...fields,
-        ...(dateOfBirth && { dateOfBirth: new Date(dateOfBirth) }),
-      },
-    });
-    return toPatientResponse(patient);
+    const { dateOfBirth, email, ...fields } = updatePatientDto;
+    const patient = await rejectingTakenEmail(
+      this.prisma.patient.update({
+        where: { id },
+        data: {
+          ...fields,
+          ...(email !== undefined && { email: normalizeEmail(email) }),
+          ...(dateOfBirth && { dateOfBirth: new Date(dateOfBirth) }),
+        },
+      }),
+    );
+    return toPatientResponse(patient, this.storage);
   }
 
   async remove(therapistId: string, id: string): Promise<PatientResponse> {
@@ -104,7 +128,61 @@ export class PatientsService {
       where: { id },
       data: { status: 'ARCHIVED' },
     });
-    return toPatientResponse(patient);
+    return toPatientResponse(patient, this.storage);
+  }
+
+  async replacePhoto(
+    therapistId: string,
+    id: string,
+    photo: UploadedPhoto | undefined,
+  ): Promise<PatientPhotoResponse> {
+    const { photoKey: previousKey } = await this.findOwnedPatient(
+      therapistId,
+      id,
+    );
+
+    if (!photo) {
+      throw new BadRequestException('errors.patients.photoRequired');
+    }
+    const contentType = verifiedPhotoContentType(photo);
+    if (!contentType) {
+      throw new BadRequestException('errors.patients.photoInvalidType');
+    }
+    if (!this.storage.isAvailable()) {
+      throw new ServiceUnavailableException('errors.storage.unavailable');
+    }
+
+    const photoKey = patientPhotoKeyFor(id, contentType);
+    await this.storage.putObject(photoKey, photo.buffer, contentType);
+    await this.prisma.patient.update({ where: { id }, data: { photoKey } });
+    await this.deleteStoredPhoto(previousKey);
+
+    return { photoUrl: (await this.storage.createReadUrl(photoKey))! };
+  }
+
+  async removePhoto(therapistId: string, id: string): Promise<void> {
+    const { photoKey } = await this.findOwnedPatient(therapistId, id);
+    if (!photoKey) {
+      return;
+    }
+
+    await this.prisma.patient.update({
+      where: { id },
+      data: { photoKey: null },
+    });
+    await this.deleteStoredPhoto(photoKey);
+  }
+
+  /** The database no longer points at the object, so a failed delete only leaves an orphan behind. */
+  private async deleteStoredPhoto(photoKey: string | null): Promise<void> {
+    if (!photoKey || !this.storage.isAvailable()) {
+      return;
+    }
+    try {
+      await this.storage.deleteObject(photoKey);
+    } catch (error) {
+      this.logger.warn(`Could not delete patient photo ${photoKey}: ${error}`);
+    }
   }
 
   /** The plain PIN is returned only here, once; only its HMAC is stored. */

@@ -13,8 +13,12 @@ export interface PaginatedResponse<T> {
   limit: number;   // items per page
 }
 
+/** Stable machine-readable reason, present on errors a client reacts to specifically. */
+export type ApiErrorCode = 'PATIENT_EMAIL_IN_USE';
+
 export interface ApiError {
   statusCode: number;
   message: string | string[];
   error?: string;
+  code?: ApiErrorCode;
 }

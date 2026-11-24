@@ -12,6 +12,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { MobileModule } from './mobile/mobile.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { AppI18nModule } from './i18n/i18n.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { APP_FILTER } from '@nestjs/core';
 import { I18nExceptionFilter } from './common/filters/i18n-exception.filter';
 import { validateEnvironment } from './config/environment';
@@ -23,6 +24,7 @@ import { validateEnvironment } from './config/environment';
       validate: validateEnvironment,
     }),
     AppI18nModule,
+    CalendarModule,
     PrismaModule,
     AuthModule,
     PatientsModule,

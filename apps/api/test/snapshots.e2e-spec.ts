@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import type { Exercise, Routine } from '@prisma/client';
-import { SnapshotStorage } from '../src/storage/snapshot-storage.service';
+import { ObjectStorage } from '../src/storage/object-storage.service';
 import { bearer, Fixtures, TherapistFixture } from './support/fixtures';
 import { createTestApp, TestApp } from './support/test-app';
 
@@ -60,8 +60,8 @@ describe('Best-attempt snapshots (e2e)', () => {
 
     beforeAll(async () => {
       testApp = await createTestApp((builder) =>
-        builder.overrideProvider(SnapshotStorage).useValue(
-          new SnapshotStorage({
+        builder.overrideProvider(ObjectStorage).useValue(
+          new ObjectStorage({
             get: (name: string) => MINIO_SETTINGS[name],
           } as unknown as ConfigService),
         ),

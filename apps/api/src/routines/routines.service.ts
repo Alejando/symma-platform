@@ -5,8 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { I18nService } from 'nestjs-i18n';
 import type { PaginatedResponse } from '@symma/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { ObjectStorage } from '../storage/object-storage.service';
+import { AppCalendar } from '../calendar/app-calendar.service';
 import {
   CreateRoutineDto,
   CreateRoutineItemDto,
@@ -31,7 +34,12 @@ type TransactionClient = Prisma.TransactionClient;
 
 @Injectable()
 export class RoutinesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: ObjectStorage,
+    private readonly calendar: AppCalendar,
+    private readonly i18n: I18nService,
+  ) {}
 
   /** A newly created routine becomes the patient's only ACTIVE routine. */
   async create(therapistId: string, dto: CreateRoutineDto) {
@@ -39,7 +47,11 @@ export class RoutinesService {
     await this.assertPatientOwnedBy(therapistId, dto.patientId);
 
     const routine = await this.prisma.$transaction(async (tx) => {
-      await archiveActiveRoutines(tx, dto.patientId);
+      await archiveActiveRoutines(
+        tx,
+        dto.patientId,
+        this.calendar.todayAsStoredDate(),
+      );
       return tx.routine.create({
         data: {
           patientId: dto.patientId,
@@ -53,7 +65,7 @@ export class RoutinesService {
         include: routineDetailInclude,
       });
     });
-    return withPatientResponse(routine);
+    return this.withPatientResponse(routine);
   }
 
   async findAll(
@@ -67,7 +79,9 @@ export class RoutinesService {
       this.prisma.routine.findMany({
         where,
         include: {
-          patient: { select: { firstName: true, lastName: true } },
+          patient: {
+            select: { firstName: true, lastName: true, photoKey: true },
+          },
           items: {
             include: { exercise: true },
             orderBy: { orderIndex: 'asc' },
@@ -80,7 +94,20 @@ export class RoutinesService {
       this.prisma.routine.count({ where }),
     ]);
 
-    return { data, total, page, limit };
+    return {
+      data: await Promise.all(
+        data.map(async ({ patient: { photoKey, ...names }, ...routine }) => ({
+          ...routine,
+          patient: {
+            ...names,
+            photoUrl: await this.storage.createReadUrl(photoKey),
+          },
+        })),
+      ),
+      total,
+      page,
+      limit,
+    };
   }
 
   async findAllByPatient(therapistId: string, patientId: string) {
@@ -109,7 +136,10 @@ export class RoutinesService {
     }
 
     const { _count, ...rest } = routine;
-    return { ...withPatientResponse(rest), sessionsCount: _count.sessions };
+    return {
+      ...(await this.withPatientResponse(rest)),
+      sessionsCount: _count.sessions,
+    };
   }
 
   async update(therapistId: string, id: string, dto: UpdateRoutineDto) {
@@ -119,10 +149,12 @@ export class RoutinesService {
       throw new ConflictException('errors.routines.itemsLocked');
     }
 
-    assertStartBeforeEnd(
-      dto.startDate ?? routine.startDate.toISOString(),
-      dto.endDate ?? routine.endDate?.toISOString(),
-    );
+    if (dto.startDate || dto.endDate) {
+      assertStartBeforeEnd(
+        dto.startDate ?? routine.startDate.toISOString(),
+        dto.endDate ?? routine.endDate?.toISOString(),
+      );
+    }
 
     const updated = await this.prisma.$transaction(async (tx) => {
       if (dto.items) {
@@ -146,7 +178,7 @@ export class RoutinesService {
         include: routineDetailInclude,
       });
     });
-    return withPatientResponse(updated);
+    return this.withPatientResponse(updated);
   }
 
   /** Routines with recorded sessions are archived to preserve clinical history. */
@@ -156,7 +188,10 @@ export class RoutinesService {
     if (routine.sessionsCount > 0) {
       await this.prisma.routine.update({
         where: { id },
-        data: { status: 'ARCHIVED' },
+        data: {
+          status: 'ARCHIVED',
+          endDate: routine.endDate ?? this.calendar.todayAsStoredDate(),
+        },
       });
       return;
     }
@@ -165,14 +200,17 @@ export class RoutinesService {
   }
 
   /** The copy stays DRAFT, so the patient keeps the original until it is activated. */
-  async clone(therapistId: string, id: string) {
+  async clone(therapistId: string, id: string, language: string) {
     const original = await this.findOne(therapistId, id);
 
     const copy = await this.prisma.routine.create({
       data: {
         patientId: original.patientId,
-        name: `${original.name} (Copy)`,
-        startDate: new Date(),
+        name: this.i18n.translate('common.routines.cloneName', {
+          lang: language,
+          args: { name: original.name },
+        }),
+        startDate: this.calendar.todayAsStoredDate(),
         endDate: null,
         status: 'DRAFT',
         therapistNotes: original.therapistNotes,
@@ -187,12 +225,14 @@ export class RoutinesService {
             restBetweenSets: item.restBetweenSets,
             strictMode: item.strictMode,
             allowSkip: item.allowSkip,
+            engageThreshold: item.engageThreshold,
+            releaseThreshold: item.releaseThreshold,
           })),
         },
       },
       include: routineDetailInclude,
     });
-    return withPatientResponse(copy);
+    return this.withPatientResponse(copy);
   }
 
   async activate(therapistId: string, id: string) {
@@ -203,14 +243,30 @@ export class RoutinesService {
     }
 
     const activated = await this.prisma.$transaction(async (tx) => {
-      await archiveActiveRoutines(tx, routine.patientId);
+      await archiveActiveRoutines(
+        tx,
+        routine.patientId,
+        this.calendar.todayAsStoredDate(),
+      );
       return tx.routine.update({
         where: { id },
-        data: { status: 'ACTIVE' },
+        data: {
+          status: 'ACTIVE',
+          ...(routine.status === 'ARCHIVED' && { endDate: null }),
+        },
         include: routineDetailInclude,
       });
     });
-    return withPatientResponse(activated);
+    return this.withPatientResponse(activated);
+  }
+
+  private async withPatientResponse<T extends { patient: PublicPatient }>(
+    routine: T,
+  ) {
+    return {
+      ...routine,
+      patient: await toPatientResponse(routine.patient, this.storage),
+    };
   }
 
   private async assertPatientOwnedBy(
@@ -228,19 +284,24 @@ export class RoutinesService {
   }
 }
 
-function withPatientResponse<T extends { patient: PublicPatient }>(routine: T) {
-  return { ...routine, patient: toPatientResponse(routine.patient) };
-}
-
-function archiveActiveRoutines(tx: TransactionClient, patientId: string) {
-  return tx.routine.updateMany({
+/** An archived routine always has an end date; a planned one is kept. */
+async function archiveActiveRoutines(
+  tx: TransactionClient,
+  patientId: string,
+  today: Date,
+): Promise<void> {
+  await tx.routine.updateMany({
+    where: { patientId, status: 'ACTIVE', endDate: null },
+    data: { status: 'ARCHIVED', endDate: today },
+  });
+  await tx.routine.updateMany({
     where: { patientId, status: 'ACTIVE' },
     data: { status: 'ARCHIVED' },
   });
 }
 
 function assertStartBeforeEnd(startDate: string, endDate?: string): void {
-  if (endDate && new Date(startDate) >= new Date(endDate)) {
+  if (endDate && new Date(startDate) > new Date(endDate)) {
     throw new BadRequestException('errors.routines.invalidDateRange');
   }
 }
@@ -259,5 +320,7 @@ function toRoutineItemInput(
     restBetweenSets: item.restBetweenSets ?? DEFAULT_REST_BETWEEN_SETS_SECONDS,
     strictMode: item.strictMode ?? false,
     allowSkip: item.allowSkip ?? true,
+    engageThreshold: item.engageThreshold ?? null,
+    releaseThreshold: item.releaseThreshold ?? null,
   };
 }

@@ -23,6 +23,8 @@ export interface ActiveRoutineItemResponse {
   restBetweenSets: number;        // canonical name (was restBetweenSetsSeconds)
   difficultyLevel: number;
   strictMode: boolean;
+  engageThreshold: number | null;  // null = app default
+  releaseThreshold: number | null; // null = app default
   exercise: ActiveRoutineExerciseResponse;
 }
 

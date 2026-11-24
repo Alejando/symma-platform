@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DashboardService } from './dashboard.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ObjectStorage } from '../storage/object-storage.service';
+import { AppCalendar } from '../calendar/app-calendar.service';
+import { ConfigService } from '@nestjs/config';
 
 describe('DashboardService', () => {
   let service: DashboardService;
@@ -10,6 +13,10 @@ describe('DashboardService', () => {
     session: { aggregate: jest.fn(), groupBy: jest.fn() },
     routine: { findMany: jest.fn() },
   };
+  const storage = {
+    createReadUrl: (key: string | null) =>
+      Promise.resolve(key ? `https://signed.example/${key}` : null),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -18,6 +25,9 @@ describe('DashboardService', () => {
       providers: [
         DashboardService,
         { provide: PrismaService, useValue: prisma },
+        { provide: ObjectStorage, useValue: storage },
+        AppCalendar,
+        { provide: ConfigService, useValue: { get: () => undefined } },
       ],
     }).compile();
     service = module.get(DashboardService);
@@ -30,8 +40,13 @@ describe('DashboardService', () => {
   it('averages efficacy in the database and resolves inactivity with two queries', async () => {
     prisma.patient.count.mockResolvedValue(4);
     prisma.patient.findMany.mockResolvedValue([
-      { id: 'p1', firstName: 'Ana', lastName: 'Reyes' },
-      { id: 'p2', firstName: 'Luis', lastName: 'Mora' },
+      {
+        id: 'p1',
+        firstName: 'Ana',
+        lastName: 'Reyes',
+        photoKey: 'patient-photos/p1/a.jpg',
+      },
+      { id: 'p2', firstName: 'Luis', lastName: 'Mora', photoKey: null },
     ]);
     prisma.session.aggregate.mockResolvedValue({ _avg: { score: 72.6 } });
     prisma.routine.findMany.mockResolvedValue([
@@ -67,8 +82,13 @@ describe('DashboardService', () => {
       avgEfficacy: { value: 73, trend: 0 },
     });
     expect(result.atRiskPatients).toEqual([
-      { id: 'p2', name: 'Luis Mora', daysInactive: 10 },
-      { id: 'p1', name: 'Ana Reyes', daysInactive: 5 },
+      { id: 'p2', name: 'Luis Mora', daysInactive: 10, photoUrl: null },
+      {
+        id: 'p1',
+        name: 'Ana Reyes',
+        daysInactive: 5,
+        photoUrl: 'https://signed.example/patient-photos/p1/a.jpg',
+      },
     ]);
     expect(prisma.routine.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.session.groupBy).toHaveBeenCalledTimes(1);
@@ -84,5 +104,18 @@ describe('DashboardService', () => {
     expect(result.metrics.avgEfficacy.value).toBe(0);
     expect(result.atRiskPatients).toEqual([]);
     expect(prisma.routine.findMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps a routine ending today in Mexico City active on the evening of its last day', async () => {
+    jest.setSystemTime(new Date('2026-11-23T02:30:00Z'));
+    prisma.patient.count.mockResolvedValue(0);
+    prisma.patient.findMany.mockResolvedValue([]);
+    prisma.session.aggregate.mockResolvedValue({ _avg: { score: null } });
+
+    await service.getStats('therapist-1');
+
+    expect(JSON.stringify(prisma.patient.findMany.mock.calls[0][0])).toContain(
+      '{"endDate":{"gte":"2026-11-22T00:00:00.000Z"}}',
+    );
   });
 });

@@ -12,6 +12,7 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
+import { I18nLang } from 'nestjs-i18n';
 import { RoutinesService } from './routines.service';
 import { CreateRoutineDto } from './dto/create-routine.dto';
 import { UpdateRoutineDto } from './dto/update-routine.dto';
@@ -61,8 +62,12 @@ export class RoutinesController {
   }
 
   @Post(':id/clone')
-  clone(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
-    return this.routinesService.clone(req.user.userId, id);
+  clone(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @I18nLang() language: string,
+  ) {
+    return this.routinesService.clone(req.user.userId, id, language);
   }
 
   @Post(':id/activate')

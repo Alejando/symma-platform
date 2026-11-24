@@ -10,12 +10,18 @@ import {
   Min,
   IsBoolean,
   IsNumber,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import type {
   CreateRoutineRequest,
   RoutineItemRequest,
 } from '@symma/shared-types';
+import {
+  ENGAGE_THRESHOLD_RANGE,
+  RELEASE_THRESHOLD_RANGE,
+  ReleasesBelowEngage,
+} from '../routine-item-thresholds';
 
 export class CreateRoutineItemDto implements RoutineItemRequest {
   @IsString()
@@ -51,6 +57,20 @@ export class CreateRoutineItemDto implements RoutineItemRequest {
   @IsOptional()
   @IsBoolean()
   allowSkip?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(ENGAGE_THRESHOLD_RANGE.min)
+  @Max(ENGAGE_THRESHOLD_RANGE.max)
+  @ReleasesBelowEngage()
+  engageThreshold?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(RELEASE_THRESHOLD_RANGE.min)
+  @Max(RELEASE_THRESHOLD_RANGE.max)
+  @ReleasesBelowEngage()
+  releaseThreshold?: number | null;
 }
 
 export class CreateRoutineDto implements CreateRoutineRequest {

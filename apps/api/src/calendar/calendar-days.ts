@@ -12,8 +12,13 @@ export function calendarDayIn(timeZone: string, instant: Date): CalendarDay {
   }).format(instant);
 }
 
+/** Date-only columns (start, end and birth dates) store the day at UTC midnight. */
 export function utcCalendarDay(instant: Date): CalendarDay {
   return instant.toISOString().slice(0, 10);
+}
+
+export function storedDateOf(day: CalendarDay): Date {
+  return new Date(`${day}T00:00:00.000Z`);
 }
 
 export function addDays(day: CalendarDay, days: number): CalendarDay {

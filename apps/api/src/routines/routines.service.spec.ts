@@ -1,8 +1,19 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { RoutinesService } from './routines.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRoutineDto } from './dto/create-routine.dto';
+import { ObjectStorage } from '../storage/object-storage.service';
+import { AppCalendar } from '../calendar/app-calendar.service';
+import { ConfigService } from '@nestjs/config';
+import { AppI18nModule } from '../i18n/i18n.module';
+
+const EVENING_IN_MEXICO_CITY = new Date('2026-11-23T02:30:00Z');
+const MEXICO_CITY_TODAY = new Date('2026-11-22T00:00:00.000Z');
 
 describe('RoutinesService', () => {
   let service: RoutinesService;
@@ -38,6 +49,7 @@ describe('RoutinesService', () => {
     clinicalNotes: null,
     emergencyContactName: null,
     emergencyContactPhone: null,
+    photoKey: 'patient-photos/patient-1/photo.jpg',
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-01T00:00:00Z'),
   };
@@ -60,6 +72,8 @@ describe('RoutinesService', () => {
         restBetweenSets: 30,
         strictMode: false,
         allowSkip: true,
+        engageThreshold: 0.9,
+        releaseThreshold: 0.6,
       },
     ],
     patient: storedPatient,
@@ -73,13 +87,31 @@ describe('RoutinesService', () => {
       (work: (tx: typeof prisma) => Promise<unknown>) => work(prisma),
     );
     const module: TestingModule = await Test.createTestingModule({
+      imports: [AppI18nModule],
       providers: [
         RoutinesService,
+        AppCalendar,
+        { provide: ConfigService, useValue: { get: () => undefined } },
         { provide: PrismaService, useValue: prisma },
+        {
+          provide: ObjectStorage,
+          useValue: {
+            createReadUrl: (key: string | null) =>
+              Promise.resolve(key ? `https://signed.example/${key}` : null),
+          },
+        },
       ],
     }).compile();
 
     service = module.get(RoutinesService);
+    jest.useFakeTimers({
+      now: EVENING_IN_MEXICO_CITY,
+      doNotFake: ['nextTick', 'setImmediate'],
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   describe('findOne', () => {
@@ -90,6 +122,17 @@ describe('RoutinesService', () => {
 
       expect(routine.patient.dateOfBirth).toBe('1990-05-01');
       expect(routine.sessionsCount).toBe(0);
+    });
+
+    it('signs the patient photo and never exposes its storage key', async () => {
+      prisma.routine.findFirst.mockResolvedValue(storedRoutine());
+
+      const routine = await service.findOne(therapistId, 'routine-1');
+
+      expect(routine.patient.photoUrl).toBe(
+        'https://signed.example/patient-photos/patient-1/photo.jpg',
+      );
+      expect(JSON.stringify(routine)).not.toContain('"photoKey"');
     });
   });
 
@@ -117,6 +160,10 @@ describe('RoutinesService', () => {
       await service.create(therapistId, dto);
 
       expect(prisma.routine.updateMany).toHaveBeenCalledWith({
+        where: { patientId, status: 'ACTIVE', endDate: null },
+        data: { status: 'ARCHIVED', endDate: MEXICO_CITY_TODAY },
+      });
+      expect(prisma.routine.updateMany).toHaveBeenCalledWith({
         where: { patientId, status: 'ACTIVE' },
         data: { status: 'ARCHIVED' },
       });
@@ -131,6 +178,8 @@ describe('RoutinesService', () => {
                   orderIndex: 0,
                   sets: 3,
                   restBetweenSets: 60,
+                  engageThreshold: null,
+                  releaseThreshold: null,
                 }),
               ],
             },
@@ -156,18 +205,56 @@ describe('RoutinesService', () => {
         storedRoutine({ id: 'routine-copy', status: 'DRAFT' }),
       );
 
-      await service.clone(therapistId, 'routine-1');
+      await service.clone(therapistId, 'routine-1', 'es');
 
       expect(prisma.routine.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             status: 'DRAFT',
-            name: 'Phase 2 (Copy)',
+            name: 'Phase 2 (Copia)',
+            items: {
+              create: [
+                expect.objectContaining({
+                  engageThreshold: 0.9,
+                  releaseThreshold: 0.6,
+                }),
+              ],
+            },
           }),
         }),
       );
       expect(prisma.routine.update).not.toHaveBeenCalled();
       expect(prisma.routine.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('suffixes the copy in the language of the request', async () => {
+      prisma.routine.findFirst.mockResolvedValue(storedRoutine());
+      prisma.routine.create.mockResolvedValue(
+        storedRoutine({ id: 'routine-copy', status: 'DRAFT' }),
+      );
+
+      await service.clone(therapistId, 'routine-1', 'en');
+
+      expect(prisma.routine.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ name: 'Phase 2 (Copy)' }),
+        }),
+      );
+    });
+
+    it('starts the copy on the current day in Mexico City, not in UTC', async () => {
+      prisma.routine.findFirst.mockResolvedValue(storedRoutine());
+      prisma.routine.create.mockResolvedValue(
+        storedRoutine({ id: 'routine-copy', status: 'DRAFT' }),
+      );
+
+      await service.clone(therapistId, 'routine-1', 'es');
+
+      expect(prisma.routine.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ startDate: MEXICO_CITY_TODAY }),
+        }),
+      );
     });
   });
 
@@ -182,6 +269,10 @@ describe('RoutinesService', () => {
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.routine.updateMany).toHaveBeenCalledWith({
+        where: { patientId, status: 'ACTIVE', endDate: null },
+        data: { status: 'ARCHIVED', endDate: MEXICO_CITY_TODAY },
+      });
+      expect(prisma.routine.updateMany).toHaveBeenCalledWith({
         where: { patientId, status: 'ACTIVE' },
         data: { status: 'ARCHIVED' },
       });
@@ -189,6 +280,24 @@ describe('RoutinesService', () => {
         expect.objectContaining({
           where: { id: 'routine-1' },
           data: { status: 'ACTIVE' },
+        }),
+      );
+    });
+
+    it('clears the end date when an archived routine is reactivated', async () => {
+      prisma.routine.findFirst.mockResolvedValue(
+        storedRoutine({
+          status: 'ARCHIVED',
+          endDate: new Date('2026-02-01T00:00:00Z'),
+        }),
+      );
+      prisma.routine.update.mockResolvedValue(storedRoutine());
+
+      await service.activate(therapistId, 'routine-1');
+
+      expect(prisma.routine.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: 'ACTIVE', endDate: null },
         }),
       );
     });
@@ -230,6 +339,34 @@ describe('RoutinesService', () => {
         }),
       ).rejects.toThrow(ConflictException);
     });
+
+    it('accepts a routine that starts and ends on the same day', async () => {
+      prisma.routine.findFirst.mockResolvedValue(
+        storedRoutine({
+          status: 'ARCHIVED',
+          endDate: new Date('2026-01-01T00:00:00Z'),
+        }),
+      );
+      prisma.routine.update.mockResolvedValue(storedRoutine());
+
+      await service.update(therapistId, 'routine-1', {
+        name: 'Renamed',
+        startDate: '2026-01-01',
+      });
+
+      expect(prisma.routine.update).toHaveBeenCalled();
+    });
+
+    it('rejects an end date before the start date', async () => {
+      prisma.routine.findFirst.mockResolvedValue(storedRoutine());
+
+      await expect(
+        service.update(therapistId, 'routine-1', {
+          startDate: '2026-02-01',
+          endDate: '2026-01-31',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   describe('remove', () => {
@@ -242,9 +379,23 @@ describe('RoutinesService', () => {
 
       expect(prisma.routine.update).toHaveBeenCalledWith({
         where: { id: 'routine-1' },
-        data: { status: 'ARCHIVED' },
+        data: { status: 'ARCHIVED', endDate: MEXICO_CITY_TODAY },
       });
       expect(prisma.routine.delete).not.toHaveBeenCalled();
+    });
+
+    it('keeps a planned end date when archiving', async () => {
+      const plannedEnd = new Date('2026-12-31T00:00:00Z');
+      prisma.routine.findFirst.mockResolvedValue(
+        storedRoutine({ _count: { sessions: 1 }, endDate: plannedEnd }),
+      );
+
+      await service.remove(therapistId, 'routine-1');
+
+      expect(prisma.routine.update).toHaveBeenCalledWith({
+        where: { id: 'routine-1' },
+        data: { status: 'ARCHIVED', endDate: plannedEnd },
+      });
     });
 
     it('deletes a routine without sessions', async () => {

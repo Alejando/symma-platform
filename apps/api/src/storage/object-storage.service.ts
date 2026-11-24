@@ -1,13 +1,14 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-export const SNAPSHOT_URL_TTL_SECONDS = 300;
+export const SIGNED_URL_TTL_SECONDS = 300;
 
 interface StorageSettings {
   client: S3Client;
@@ -15,7 +16,7 @@ interface StorageSettings {
 }
 
 @Injectable()
-export class SnapshotStorage {
+export class ObjectStorage {
   private readonly settings: StorageSettings | null;
 
   constructor(configService: ConfigService) {
@@ -36,7 +37,7 @@ export class SnapshotStorage {
         ContentType: contentType,
       }),
       {
-        expiresIn: SNAPSHOT_URL_TTL_SECONDS,
+        expiresIn: SIGNED_URL_TTL_SECONDS,
         signableHeaders: new Set(['content-type']),
       },
     );
@@ -50,8 +51,29 @@ export class SnapshotStorage {
     return getSignedUrl(
       client,
       new GetObjectCommand({ Bucket: bucket, Key: key }),
-      { expiresIn: SNAPSHOT_URL_TTL_SECONDS },
+      { expiresIn: SIGNED_URL_TTL_SECONDS },
     );
+  }
+
+  async putObject(
+    key: string,
+    body: Buffer,
+    contentType: string,
+  ): Promise<void> {
+    const { client, bucket } = this.requireSettings();
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+  }
+
+  async deleteObject(key: string): Promise<void> {
+    const { client, bucket } = this.requireSettings();
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
   }
 
   private requireSettings(): StorageSettings {

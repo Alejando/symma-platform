@@ -60,6 +60,22 @@ export class ActiveRoutineItemDto {
   @ApiProperty({ description: 'Whether strict mode is enabled' })
   strictMode: boolean;
 
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Fraction of the calibrated target that engages a repetition; null = app default (1.0)',
+  })
+  engageThreshold: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Fraction of the calibrated target below which a repetition releases; null = app default (0.75)',
+  })
+  releaseThreshold: number | null;
+
   @ApiProperty({ type: ActiveRoutineExerciseDto })
   exercise: ActiveRoutineExerciseDto;
 }

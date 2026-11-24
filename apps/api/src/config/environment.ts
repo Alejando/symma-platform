@@ -1,4 +1,4 @@
-import { isValidTimeZone } from '../analytics/calendar-days';
+import { isValidTimeZone } from '../calendar/calendar-days';
 
 const REQUIRED_VARIABLES = [
   'DATABASE_URL',
@@ -20,11 +20,9 @@ export function validateEnvironment(
     );
   }
 
-  const timeZone = config.ANALYTICS_TIME_ZONE;
+  const timeZone = config.APP_TIME_ZONE;
   if (typeof timeZone === 'string' && timeZone && !isValidTimeZone(timeZone)) {
-    throw new Error(
-      `ANALYTICS_TIME_ZONE is not an IANA time zone: ${timeZone}`,
-    );
+    throw new Error(`APP_TIME_ZONE is not an IANA time zone: ${timeZone}`);
   }
 
   return config;

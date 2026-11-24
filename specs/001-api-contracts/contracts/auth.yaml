@@ -61,7 +61,8 @@ paths:
       summary: Patient login with the 6-digit PIN only
       description: >
         After 5 failed attempts within 15 minutes from the same client IP the endpoint answers 429,
-        even for a correct PIN, until the window expires.
+        even for a correct PIN, until the window expires. The failures are stored in the database, so
+        the limit survives restarts and applies across API instances.
       requestBody:
         required: true
         content:

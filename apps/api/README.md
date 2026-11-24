@@ -13,7 +13,7 @@ Copia `.env.example` a `.env`. La API **no arranca** si falta `DATABASE_URL`, `J
 | `JWT_SECRET` | sí | Firma de los JWT de especialista y paciente |
 | `PIN_HMAC_SECRET` | sí | HMAC-SHA256 de los PIN de paciente. Cambiarlo invalida todos los PIN |
 | `JWT_THERAPIST_EXPIRES_IN` / `JWT_PATIENT_EXPIRES_IN` | no | Caducidad por tipo de usuario (por defecto `8h` / `7d`) |
-| `ANALYTICS_TIME_ZONE` | no | Zona IANA para agrupar sesiones por día calendario (por defecto `UTC`) |
+| `APP_TIME_ZONE` | no | Zona IANA de la clínica: define "hoy" (inicio de una rutina clonada, fin de una archivada) y los días calendario de las analíticas (por defecto `America/Mexico_City`; debe coincidir con `NEXT_PUBLIC_APP_TIME_ZONE` del portal) |
 | `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | no | Snapshots. Sin ellas los endpoints de snapshot responden 503 |
 | `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE=true` | no | Solo para MinIO |
 
@@ -63,3 +63,26 @@ Las e2e escriben y borran datos, así que exigen una base aparte ya migrada en `
 ```bash
 E2E_DATABASE_URL="postgresql://USER:PASSWORD@localhost:5440/symma_e2e?schema=public" pnpm --filter api test:e2e
 ```
+
+### Pruebas de carga (RNF-003, RNF-004)
+
+`test/load/api-response-times.k6.js` mide con [k6](https://k6.io) los tiempos que citan los requerimientos y falla si no se cumplen:
+
+| Endpoint | Umbral | Requerimiento |
+|---|---|---|
+| `GET /mobile/routine/active` | p95 < 2 000 ms | RNF-003 |
+| `GET /routines/:id/stats` | p95 < 500 ms | RNF-004 |
+| `GET /routines/:id/history` | solo se registra | RNF-004 |
+
+Con la API levantada contra la base de `docker-compose.yml` y los datos de demostración (`pnpm --filter @symma/database db:seed`), el paciente demo (PIN `123456`) tiene una rutina activa de la especialista `dra.garcia@symma.com`:
+
+```bash
+k6 run \
+  -e BASE_URL=http://localhost:4001 \
+  -e PATIENT_ACCESS_CODE=123456 \
+  -e THERAPIST_EMAIL=dra.garcia@symma.com \
+  -e THERAPIST_PASSWORD='Therapist123!' \
+  apps/api/test/load/api-response-times.k6.js
+```
+
+La rutina medida es la rutina activa de ese paciente. `VUS` (10 por defecto) y `DURATION` (`30s` por defecto) ajustan la carga. RNF-004 fija el umbral para un historial de hasta 100 sesiones: el script avisa si la rutina tiene más. Sin k6 instalado: `docker run --rm -i --network host grafana/k6:1.0.0 run -e ... - < apps/api/test/load/api-response-times.k6.js` (en macOS usa `BASE_URL=http://host.docker.internal:4001`).

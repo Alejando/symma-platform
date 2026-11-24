@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Symma API — Mobile Contracts
-  version: 1.1.0
+  version: 1.2.0
   description: Every endpoint requires a patient JWT.
 
 paths:
@@ -105,7 +105,7 @@ components:
 
     ActiveRoutineItemResponse:
       type: object
-      required: [id, orderIndex, sets, repsPerSet, targetHoldSeconds, restBetweenSets, difficultyLevel, strictMode, exercise]
+      required: [id, orderIndex, sets, repsPerSet, targetHoldSeconds, restBetweenSets, difficultyLevel, strictMode, engageThreshold, releaseThreshold, exercise]
       properties:
         id:
           type: string
@@ -129,6 +129,16 @@ components:
           format: float
         strictMode:
           type: boolean
+        engageThreshold:
+          type: number
+          format: float
+          nullable: true
+          description: Fraction of the calibrated target that engages; null = app default (1.0)
+        releaseThreshold:
+          type: number
+          format: float
+          nullable: true
+          description: Fraction of the calibrated target below which it releases; null = app default (0.75)
         exercise:
           $ref: '#/components/schemas/ActiveRoutineExerciseResponse'
 

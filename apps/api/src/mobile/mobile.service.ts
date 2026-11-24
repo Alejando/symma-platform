@@ -7,9 +7,9 @@ import {
 import type { SnapshotUploadUrlResponse } from '@symma/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  SNAPSHOT_URL_TTL_SECONDS,
-  SnapshotStorage,
-} from '../storage/snapshot-storage.service';
+  SIGNED_URL_TTL_SECONDS,
+  ObjectStorage,
+} from '../storage/object-storage.service';
 import { snapshotKeyFor } from '../storage/snapshot-key';
 import { ActiveRoutineResponseDto } from './dto/active-routine-response.dto';
 import { SnapshotUploadUrlDto } from './dto/snapshot-upload-url.dto';
@@ -18,7 +18,7 @@ import { SnapshotUploadUrlDto } from './dto/snapshot-upload-url.dto';
 export class MobileService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly snapshotStorage: SnapshotStorage,
+    private readonly objectStorage: ObjectStorage,
   ) {}
 
   async getActiveRoutine(
@@ -52,6 +52,8 @@ export class MobileService {
         restBetweenSets: item.restBetweenSets,
         difficultyLevel: item.difficultyLevel,
         strictMode: item.strictMode,
+        engageThreshold: item.engageThreshold,
+        releaseThreshold: item.releaseThreshold,
         exercise: {
           id: item.exercise.id,
           name: item.exercise.name,
@@ -71,7 +73,7 @@ export class MobileService {
     patientId: string,
     dto: SnapshotUploadUrlDto,
   ): Promise<SnapshotUploadUrlResponse> {
-    if (!this.snapshotStorage.isAvailable()) {
+    if (!this.objectStorage.isAvailable()) {
       throw new ServiceUnavailableException('errors.storage.unavailable');
     }
 
@@ -96,12 +98,12 @@ export class MobileService {
 
     const snapshotKey = snapshotKeyFor(patientId, dto.sessionId, exercise.id);
     return {
-      uploadUrl: await this.snapshotStorage.createUploadUrl(
+      uploadUrl: await this.objectStorage.createUploadUrl(
         snapshotKey,
         dto.contentType,
       ),
       snapshotKey,
-      expiresInSeconds: SNAPSHOT_URL_TTL_SECONDS,
+      expiresInSeconds: SIGNED_URL_TTL_SECONDS,
     };
   }
 }

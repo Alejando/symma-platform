@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Symma API — Patients Contracts
-  version: 1.1.0
+  version: 1.3.0
   description: >
     Therapist JWT required. Patients of another therapist answer 404. The PIN is stored only as an
     HMAC-SHA256 and no response ever contains it or its hash. Statistics: see analytics.yaml.
@@ -31,6 +31,17 @@ paths:
           $ref: './common.yaml#/components/responses/BadRequest'
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
+        '409':
+          description: The email already belongs to another patient (compared case-insensitively)
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ApiError'
+              example:
+                statusCode: 409
+                message: Este correo electrónico ya está registrado para otro paciente
+                code: PATIENT_EMAIL_IN_USE
+                timestamp: '2026-11-22T20:30:00.000Z'
     get:
       tags: [Patients]
       operationId: listPatients
@@ -107,6 +118,17 @@ paths:
           $ref: './common.yaml#/components/responses/Unauthorized'
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: The email already belongs to another patient (compared case-insensitively)
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ApiError'
+              example:
+                statusCode: 409
+                message: Este correo electrónico ya está registrado para otro paciente
+                code: PATIENT_EMAIL_IN_USE
+                timestamp: '2026-11-22T20:30:00.000Z'
     delete:
       tags: [Patients]
       operationId: deletePatient
@@ -118,6 +140,67 @@ paths:
       responses:
         '204':
           description: Archived
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+
+  /patients/{id}/photo:
+    put:
+      tags: [Patients]
+      operationId: replacePatientPhoto
+      summary: Upload or replace the patient profile photo
+      description: >
+        Stored in the same S3 bucket as the snapshots; any previous photo is deleted. The declared
+        type must be image/jpeg, image/png or image/webp and match the file signature.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG or WebP image, at most 2 MB (2097152 bytes)
+      responses:
+        '200':
+          description: The stored photo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientPhotoResponse'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '413':
+          description: The file is larger than 2 MB
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ApiError'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Patients]
+      operationId: deletePatientPhoto
+      summary: Remove the patient profile photo (204 also when there was none)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Id'
+      responses:
+        '204':
+          description: Removed
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
         '404':
@@ -201,6 +284,7 @@ components:
         email:
           type: string
           format: email
+          description: Unique across all patients ignoring case; stored trimmed and lowercased
         dateOfBirth:
           type: string
           format: date
@@ -233,6 +317,7 @@ components:
         email:
           type: string
           format: email
+          description: Unique across all patients ignoring case; stored trimmed and lowercased
         dateOfBirth:
           type: string
           format: date
@@ -257,7 +342,7 @@ components:
 
     PatientResponse:
       type: object
-      required: [id, therapistId, firstName, lastName, status, createdAt, updatedAt]
+      required: [id, therapistId, firstName, lastName, status, photoUrl, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -301,12 +386,28 @@ components:
         emergencyContactPhone:
           type: string
           nullable: true
+        photoUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: >
+            Short-lived signed GET URL of the profile photo; null without a photo or when storage
+            is not configured. The storage key is never returned.
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+
+    PatientPhotoResponse:
+      type: object
+      required: [photoUrl]
+      properties:
+        photoUrl:
+          type: string
+          format: uri
+          description: Short-lived signed GET URL of the stored photo
 
     AccessCodeResponse:
       type: object

@@ -4,6 +4,8 @@ import type {
   DashboardStatsResponse,
 } from '@symma/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { ObjectStorage } from '../storage/object-storage.service';
+import { AppCalendar } from '../calendar/app-calendar.service';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 export const AT_RISK_INACTIVITY_DAYS = 3;
@@ -13,11 +15,16 @@ interface AtRiskCandidate {
   id: string;
   firstName: string;
   lastName: string;
+  photoKey: string | null;
 }
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: ObjectStorage,
+    private readonly calendar: AppCalendar,
+  ) {}
 
   async getStats(therapistId: string): Promise<DashboardStatsResponse> {
     const now = new Date();
@@ -32,7 +39,10 @@ export class DashboardService {
           routines: {
             some: {
               status: 'ACTIVE',
-              OR: [{ endDate: { gt: now } }, { endDate: null }],
+              OR: [
+                { endDate: { gte: this.calendar.todayAsStoredDate() } },
+                { endDate: null },
+              ],
             },
           },
           NOT: {
@@ -43,7 +53,7 @@ export class DashboardService {
             },
           },
         },
-        select: { id: true, firstName: true, lastName: true },
+        select: { id: true, firstName: true, lastName: true, photoKey: true },
       }),
       this.prisma.session.aggregate({
         where: {
@@ -105,8 +115,8 @@ export class DashboardService {
       }
     }
 
-    return candidates
-      .map(({ id, firstName, lastName }) => {
+    const atRiskPatients = await Promise.all(
+      candidates.map(async ({ id, firstName, lastName, photoKey }) => {
         const inactiveSince =
           lastSessionAt.get(id) ?? firstActiveStart.get(id) ?? now;
         return {
@@ -114,9 +124,11 @@ export class DashboardService {
           name: `${firstName} ${lastName}`,
           daysInactive:
             wholeDaysBetween(inactiveSince, now) || AT_RISK_INACTIVITY_DAYS,
+          photoUrl: await this.storage.createReadUrl(photoKey),
         };
-      })
-      .sort((a, b) => b.daysInactive - a.daysInactive);
+      }),
+    );
+    return atRiskPatients.sort((a, b) => b.daysInactive - a.daysInactive);
   }
 }
 

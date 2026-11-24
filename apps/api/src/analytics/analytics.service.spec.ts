@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AnalyticsService } from './analytics.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppCalendar } from '../calendar/app-calendar.service';
 
 describe('AnalyticsService', () => {
   let service: AnalyticsService;
@@ -28,6 +29,7 @@ describe('AnalyticsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AnalyticsService,
+        AppCalendar,
         { provide: PrismaService, useValue: prisma },
         { provide: ConfigService, useValue: { get: () => 'UTC' } },
       ],

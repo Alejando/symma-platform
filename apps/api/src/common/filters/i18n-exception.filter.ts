@@ -23,6 +23,7 @@ const DEFAULT_KEY_BY_STATUS: Partial<Record<number, string>> = {
   [HttpStatus.FORBIDDEN]: 'errors.auth.forbidden',
   [HttpStatus.NOT_FOUND]: 'errors.server.notFound',
   [HttpStatus.CONFLICT]: 'errors.server.conflict',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'errors.server.payloadTooLarge',
   [HttpStatus.TOO_MANY_REQUESTS]: 'errors.server.tooManyRequests',
   [HttpStatus.SERVICE_UNAVAILABLE]: 'errors.server.unavailable',
 };

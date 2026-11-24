@@ -6,8 +6,21 @@ const prisma = new PrismaClient();
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
+const APP_TIME_ZONE = process.env.APP_TIME_ZONE || 'America/Mexico_City';
+
 function daysAgo(days: number): Date {
   return new Date(Date.now() - days * MILLISECONDS_PER_DAY);
+}
+
+/** Date-only columns hold the calendar day at UTC midnight; "today" is the clinic's day. */
+function calendarDaysAgo(days: number): Date {
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  return new Date(Date.parse(`${today}T00:00:00.000Z`) - days * MILLISECONDS_PER_DAY);
 }
 
 function endingDaysAgo<T extends { date: string }>(
@@ -167,14 +180,14 @@ async function main(): Promise<void> {
     data: {
       patientId: patient1.id,
       name: 'Protocolo Fase 2 – Recuperación Activa',
-      startDate: daysAgo(32),
+      startDate: calendarDaysAgo(32),
       status: 'ACTIVE',
       therapistNotes: 'Aumentar dificultad cada 2 semanas según tolerancia.',
       items: {
         create: [
           { exerciseId: exEyes.id,  orderIndex: 0, sets: 2, repsPerSet: 8,  targetHoldSeconds: 2, restBetweenSets: 30, difficultyLevel: 1.2, strictMode: false, allowSkip: true },
-          { exerciseId: exBrows.id, orderIndex: 1, sets: 3, repsPerSet: 10, targetHoldSeconds: 3, restBetweenSets: 30, difficultyLevel: 1.0, strictMode: false, allowSkip: true },
-          { exerciseId: exSmile.id, orderIndex: 2, sets: 3, repsPerSet: 10, targetHoldSeconds: 3, restBetweenSets: 30, difficultyLevel: 1.0, strictMode: true,  allowSkip: false },
+          { exerciseId: exBrows.id, orderIndex: 1, sets: 3, repsPerSet: 10, targetHoldSeconds: 3, restBetweenSets: 30, difficultyLevel: 1.0, strictMode: false, allowSkip: true, engageThreshold: 0.9, releaseThreshold: 0.7 },
+          { exerciseId: exSmile.id, orderIndex: 2, sets: 3, repsPerSet: 10, targetHoldSeconds: 3, restBetweenSets: 30, difficultyLevel: 1.0, strictMode: true,  allowSkip: false, engageThreshold: 0.95, releaseThreshold: 0.8 },
           { exerciseId: exKiss.id,  orderIndex: 3, sets: 2, repsPerSet: 8,  targetHoldSeconds: 3, restBetweenSets: 30, difficultyLevel: 0.8, strictMode: false, allowSkip: true },
           { exerciseId: exJaw.id,   orderIndex: 4, sets: 1, repsPerSet: 5,  targetHoldSeconds: 5, restBetweenSets: 60, difficultyLevel: 0.5, strictMode: false, allowSkip: true },
         ],
@@ -225,7 +238,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient1.id,
       name: 'Protocolo Fase 3 – Fortalecimiento',
-      startDate: daysAgo(0),
+      startDate: calendarDaysAgo(0),
       status: 'DRAFT',
       therapistNotes: 'Activar cuando la precisión promedio supere 80%.',
       items: {
@@ -263,7 +276,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient2.id,
       name: 'Protocolo Inicial – Fase 1',
-      startDate: daysAgo(24),
+      startDate: calendarDaysAgo(24),
       status: 'ACTIVE',
       therapistNotes: 'Ejercicios suaves únicamente. No forzar movimientos.',
       items: {
@@ -325,7 +338,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient3.id,
       name: 'Protocolo Post-Quirúrgico Intensivo',
-      startDate: daysAgo(42),
+      startDate: calendarDaysAgo(42),
       status: 'ACTIVE',
       therapistNotes: 'Paciente con alta adherencia. Protocolo intensivo autorizado.',
       items: {
@@ -408,7 +421,7 @@ async function main(): Promise<void> {
     data: {
       patientId: patient4.id,
       name: 'Protocolo Básico',
-      startDate: daysAgo(14),
+      startDate: calendarDaysAgo(14),
       status: 'ACTIVE',
       items: {
         create: [
@@ -477,7 +490,7 @@ async function main(): Promise<void> {
       routines: {
         create: {
           name: 'Rutina Demo – Todos los Módulos',
-          startDate: daysAgo(10),
+          startDate: calendarDaysAgo(10),
           status: 'ACTIVE',
           items: {
             create: [

@@ -24,6 +24,7 @@ import type {
   PatientResponse,
   AccessCodeResponse,
   AccessCodeStatusResponse,
+  PatientPhotoResponse,
   // Routines
   RoutineItemRequest,
   CreateRoutineRequest,
@@ -102,6 +103,16 @@ describe('@symma/shared-types barrel exports', () => {
     expect(error.statusCode).toBe(400);
   });
 
+  it('exports a machine-readable error code for a taken patient email', () => {
+    const conflict: ApiError = {
+      statusCode: 409,
+      message: 'Email already in use',
+      code: 'PATIENT_EMAIL_IN_USE',
+    };
+
+    expect(conflict.code).toBe('PATIENT_EMAIL_IN_USE');
+  });
+
   it('exports auth contracts', () => {
     const loginReq: LoginRequest = { email: 'test@example.com', password: 'secret' };
     const loginRes: LoginResponse = { accessToken: 'jwt-token' };
@@ -149,15 +160,18 @@ describe('@symma/shared-types barrel exports', () => {
       clinicalNotes: null,
       emergencyContactName: null,
       emergencyContactPhone: null,
+      photoUrl: null,
       createdAt: '2024-01-01T00:00:00Z',
       updatedAt: '2024-01-01T00:00:00Z',
     };
+    const photo: PatientPhotoResponse = { photoUrl: 'https://storage.example/photo.jpg' };
     const accessCode: AccessCodeResponse = { accessCode: '123456', patientId: '1' };
     const accessStatus: AccessCodeStatusResponse = { hasAccessCode: true };
 
     expect(createReq.firstName).toBe('John');
     expect(updateReq.firstName).toBe('Jane');
     expect(patientRes.status).toBe('ACTIVE');
+    expect(photo.photoUrl).toContain('photo.jpg');
     expect(accessCode.accessCode).toBe('123456');
     expect(accessStatus.hasAccessCode).toBe(true);
   });
@@ -250,6 +264,8 @@ describe('@symma/shared-types barrel exports', () => {
       restBetweenSets: 10,
       difficultyLevel: 1.0,
       strictMode: false,
+      engageThreshold: 0.9,
+      releaseThreshold: null,
       exercise,
     };
     const routine: ActiveRoutineResponse = {
@@ -262,6 +278,7 @@ describe('@symma/shared-types barrel exports', () => {
     };
 
     expect(routine.items[0].sets).toBe(3);
+    expect(routine.items[0].engageThreshold).toBe(0.9);
     expect(routine.items[0].exercise.mobileModule).toBe('SMILE');
   });
 
@@ -291,6 +308,7 @@ describe('@symma/shared-types barrel exports', () => {
       id: 'p1',
       name: 'John Doe',
       daysInactive: 7,
+      photoUrl: null,
     };
     const dashboard: DashboardStatsResponse = {
       metrics: {

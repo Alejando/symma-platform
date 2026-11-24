@@ -13,6 +13,8 @@ export interface RoutineItemRequest {
   difficultyLevel?: number;      // float, default 1.0
   strictMode?: boolean;          // default false
   allowSkip?: boolean;           // default true
+  engageThreshold?: number | null;  // 0.5–1.0, fraction of the calibrated target; null = app default (1.0)
+  releaseThreshold?: number | null; // 0.1–0.95, must be < engageThreshold; null = app default (0.75)
 }
 
 export interface CreateRoutineRequest {
@@ -44,6 +46,8 @@ export interface RoutineItemResponse {
   restBetweenSets: number;       // int
   strictMode: boolean;
   allowSkip: boolean;
+  engageThreshold: number | null;
+  releaseThreshold: number | null;
   exercise?: ExerciseResponse;
 }
 
@@ -51,8 +55,8 @@ export interface RoutineResponse {
   id: string;
   patientId: string;
   name: string;
-  startDate: string;             // ISO 8601
-  endDate: string | null;
+  startDate: string;             // ISO 8601, calendar day at UTC midnight
+  endDate: string | null;        // set when ARCHIVED (day of archiving unless planned); cleared on reactivation
   status: RoutineStatus;
   therapistNotes: string | null;
   createdAt: string;

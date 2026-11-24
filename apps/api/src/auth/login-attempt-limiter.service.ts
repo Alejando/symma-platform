@@ -1,17 +1,20 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 
 export const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 export const FAILED_LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const TRACKED_CLIENTS_BEFORE_SWEEP = 10_000;
 
+/** Failures live in the database so the limit survives restarts and holds across API instances. */
 @Injectable()
 export class LoginAttemptLimiter {
-  private readonly failuresByClient = new Map<string, number[]>();
+  constructor(private readonly prisma: PrismaService) {}
 
-  assertAllowed(clientKey: string, now = Date.now()): void {
-    if (
-      this.recentFailures(clientKey, now).length >= MAX_FAILED_LOGIN_ATTEMPTS
-    ) {
+  async assertAllowed(clientKey: string, now = new Date()): Promise<void> {
+    const recentFailures = await this.prisma.loginAttempt.count({
+      where: { clientKey, failedAt: { gt: windowStart(now) } },
+    });
+
+    if (recentFailures >= MAX_FAILED_LOGIN_ATTEMPTS) {
       throw new HttpException(
         'errors.auth.tooManyAttempts',
         HttpStatus.TOO_MANY_REQUESTS,
@@ -19,32 +22,20 @@ export class LoginAttemptLimiter {
     }
   }
 
-  recordFailure(clientKey: string, now = Date.now()): void {
-    if (this.failuresByClient.size >= TRACKED_CLIENTS_BEFORE_SWEEP) {
-      this.sweepExpired(now);
-    }
-    this.failuresByClient.set(clientKey, [
-      ...this.recentFailures(clientKey, now),
-      now,
+  async recordFailure(clientKey: string, now = new Date()): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.loginAttempt.deleteMany({
+        where: { failedAt: { lte: windowStart(now) } },
+      }),
+      this.prisma.loginAttempt.create({ data: { clientKey, failedAt: now } }),
     ]);
   }
 
-  reset(clientKey: string): void {
-    this.failuresByClient.delete(clientKey);
+  async reset(clientKey: string): Promise<void> {
+    await this.prisma.loginAttempt.deleteMany({ where: { clientKey } });
   }
+}
 
-  private recentFailures(clientKey: string, now: number): number[] {
-    const windowStart = now - FAILED_LOGIN_WINDOW_MS;
-    return (this.failuresByClient.get(clientKey) ?? []).filter(
-      (failedAt) => failedAt > windowStart,
-    );
-  }
-
-  private sweepExpired(now: number): void {
-    for (const clientKey of this.failuresByClient.keys()) {
-      if (this.recentFailures(clientKey, now).length === 0) {
-        this.failuresByClient.delete(clientKey);
-      }
-    }
-  }
+function windowStart(now: Date): Date {
+  return new Date(now.getTime() - FAILED_LOGIN_WINDOW_MS);
 }

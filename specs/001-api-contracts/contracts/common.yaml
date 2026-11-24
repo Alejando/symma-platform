@@ -172,6 +172,10 @@ components:
         error:
           type: string
           description: HTTP reason phrase, when available
+        code:
+          type: string
+          enum: [PATIENT_EMAIL_IN_USE]
+          description: Machine-readable reason, present only on errors a client handles specifically
         timestamp:
           type: string
           format: date-time

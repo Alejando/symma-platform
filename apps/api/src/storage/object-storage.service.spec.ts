@@ -1,10 +1,10 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SnapshotStorage } from './snapshot-storage.service';
+import { ObjectStorage } from './object-storage.service';
 
-describe('SnapshotStorage', () => {
+describe('ObjectStorage', () => {
   const storageWith = (values: Record<string, string>) =>
-    new SnapshotStorage({
+    new ObjectStorage({
       get: (name: string) => values[name],
     } as unknown as ConfigService);
 
@@ -17,7 +17,7 @@ describe('SnapshotStorage', () => {
     S3_FORCE_PATH_STYLE: 'true',
   };
 
-  it('is unavailable without credentials, and refuses upload URLs', async () => {
+  it('is unavailable without credentials, and refuses uploads and deletes', async () => {
     const storage = storageWith({});
 
     expect(storage.isAvailable()).toBe(false);
@@ -25,6 +25,12 @@ describe('SnapshotStorage', () => {
       storage.createUploadUrl('snapshots/a.jpg', 'image/jpeg'),
     ).rejects.toThrow(ServiceUnavailableException);
     await expect(storage.createReadUrl('snapshots/a.jpg')).resolves.toBeNull();
+    await expect(
+      storage.putObject('patient-photos/a.jpg', Buffer.from('x'), 'image/jpeg'),
+    ).rejects.toThrow(ServiceUnavailableException);
+    await expect(storage.deleteObject('patient-photos/a.jpg')).rejects.toThrow(
+      ServiceUnavailableException,
+    );
   });
 
   it('signs a short-lived PUT bound to the content type', async () => {

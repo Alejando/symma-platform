@@ -34,15 +34,15 @@ export class MobileAuthController {
     @Ip() clientIp: string,
     @Body() loginDto: MobileLoginDto,
   ): Promise<MobileLoginResponse> {
-    this.loginAttemptLimiter.assertAllowed(clientIp);
+    await this.loginAttemptLimiter.assertAllowed(clientIp);
 
     try {
       const response = await this.patientAuthService.login(loginDto.accessCode);
-      this.loginAttemptLimiter.reset(clientIp);
+      await this.loginAttemptLimiter.reset(clientIp);
       return response;
     } catch (error) {
       if (error instanceof UnauthorizedException) {
-        this.loginAttemptLimiter.recordFailure(clientIp);
+        await this.loginAttemptLimiter.recordFailure(clientIp);
       }
       throw error;
     }

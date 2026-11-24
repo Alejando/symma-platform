@@ -15,7 +15,8 @@
     "timeout": "Tiempo de espera agotado",
     "conflict": "La operación entra en conflicto con el estado actual del recurso",
     "tooManyRequests": "Demasiadas solicitudes, intenta más tarde",
-    "unavailable": "Servicio no disponible temporalmente"
+    "unavailable": "Servicio no disponible temporalmente",
+    "payloadTooLarge": "El archivo es demasiado grande"
   },
   "database": {
     "uniqueConstraint": "Este registro ya existe",
@@ -28,11 +29,14 @@
   "generic": "Ha ocurrido un error. Por favor intenta de nuevo.",
   "patients": {
     "notFound": "Paciente no encontrado",
-    "accessCodeExhausted": "No se pudo generar un código de acceso único, intenta de nuevo"
+    "accessCodeExhausted": "No se pudo generar un código de acceso único, intenta de nuevo",
+    "photoRequired": "Selecciona una imagen para la foto",
+    "photoInvalidType": "La foto debe ser una imagen JPEG, PNG o WebP",
+    "emailInUse": "Este correo electrónico ya está registrado para otro paciente"
   },
   "routines": {
     "notFound": "Rutina no encontrada",
-    "invalidDateRange": "La fecha de inicio debe ser anterior a la fecha de fin",
+    "invalidDateRange": "La fecha de fin no puede ser anterior a la fecha de inicio",
     "itemsLocked": "No se pueden cambiar los ejercicios de una rutina con sesiones registradas; clónala para hacer cambios"
   },
   "exercises": {
@@ -69,6 +73,7 @@
     "object": "{property} debe ser un objeto",
     "numberMap": "{property} debe asociar nombres a números",
     "notBefore": "{property} no puede ser anterior a la hora de inicio",
-    "invalid": "{property} no es válido"
+    "invalid": "{property} no es válido",
+    "thresholdOrder": "{property}: el umbral de liberación debe ser menor que el umbral de activación"
   }
 }

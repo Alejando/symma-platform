@@ -27,6 +27,7 @@ const KEY_BY_CONSTRAINT: Record<string, string> = {
   isObject: 'object',
   isNumberRecord: 'numberMap',
   isOnOrAfter: 'notBefore',
+  releasesBelowEngage: 'thresholdOrder',
 };
 
 export function validationExceptionFactory(

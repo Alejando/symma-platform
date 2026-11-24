@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Symma API — Dashboard Contracts
-  version: 1.1.0
+  version: 1.2.0
 
 paths:
   /dashboard/stats:
@@ -42,7 +42,7 @@ components:
 
     AtRiskPatientResponse:
       type: object
-      required: [id, name, daysInactive]
+      required: [id, name, daysInactive, photoUrl]
       properties:
         id:
           type: string
@@ -54,6 +54,11 @@ components:
           type: integer
           minimum: 0
           description: Number of days since last session
+        photoUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: Short-lived signed URL of the patient photo; null without a photo or storage
 
     DashboardStatsResponse:
       type: object

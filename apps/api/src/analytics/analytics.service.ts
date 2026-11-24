@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type {
   PatientStatsResponse,
   RoutineHistoryResponse,
   RoutineStatsResponse,
 } from '@symma/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppCalendar } from '../calendar/app-calendar.service';
 import {
   addDays,
   CalendarDay,
@@ -13,10 +13,9 @@ import {
   currentStreak,
   daysBetween,
   utcCalendarDay,
-} from './calendar-days';
+} from '../calendar/calendar-days';
 
 export const ADHERENCE_WINDOW_DAYS = 30;
-const DEFAULT_TIME_ZONE = 'UTC';
 
 interface RoutinePeriod {
   id: string;
@@ -26,15 +25,10 @@ interface RoutinePeriod {
 
 @Injectable()
 export class AnalyticsService {
-  private readonly timeZone: string;
-
   constructor(
     private readonly prisma: PrismaService,
-    configService: ConfigService,
-  ) {
-    this.timeZone =
-      configService.get<string>('ANALYTICS_TIME_ZONE') || DEFAULT_TIME_ZONE;
-  }
+    private readonly calendar: AppCalendar,
+  ) {}
 
   async getRoutineStats(
     therapistId: string,
@@ -77,12 +71,12 @@ export class AnalyticsService {
     return {
       summary: {
         totalSessions: summary._count._all,
-        currentStreak: currentStreak(practicedDays, this.today()),
+        currentStreak: currentStreak(practicedDays, this.calendar.today()),
         avgScore: Math.round(summary._avg.score ?? 0),
       },
       averageSymmetry: roundOrNull(symmetry._avg.symmetryScore),
       chartData: sessions.map((session) => ({
-        date: calendarDayIn(this.timeZone, session.date),
+        date: calendarDayIn(this.calendar.timeZone, session.date),
         score: Math.round(session.score),
         symmetry: roundOrNull(symmetryOf.get(session.id)),
       })),
@@ -191,7 +185,7 @@ export class AnalyticsService {
   private async adherencePercent(
     routine: RoutinePeriod,
   ): Promise<number | null> {
-    const today = this.today();
+    const today = this.calendar.today();
     const routineEnd = routine.endDate
       ? utcCalendarDay(routine.endDate)
       : today;
@@ -214,15 +208,11 @@ export class AnalyticsService {
 
   private async practicedDays(routineId: string): Promise<CalendarDay[]> {
     const rows = await this.prisma.$queryRaw<{ day: string }[]>`
-      SELECT DISTINCT to_char(("date" AT TIME ZONE 'UTC') AT TIME ZONE ${this.timeZone}, 'YYYY-MM-DD') AS day
+      SELECT DISTINCT to_char(("date" AT TIME ZONE 'UTC') AT TIME ZONE ${this.calendar.timeZone}, 'YYYY-MM-DD') AS day
       FROM "sessions"
       WHERE "routine_id" = ${routineId}
     `;
     return rows.map(({ day }) => day);
-  }
-
-  private today(): CalendarDay {
-    return calendarDayIn(this.timeZone, new Date());
   }
 }
 

@@ -15,7 +15,7 @@ import {
   isPrismaError,
   PRISMA_UNIQUE_VIOLATION,
 } from '../common/prisma/prisma-errors';
-import { SnapshotStorage } from '../storage/snapshot-storage.service';
+import { ObjectStorage } from '../storage/object-storage.service';
 import { snapshotKeyFor } from '../storage/snapshot-key';
 import { CreateSessionDto, SessionItemDto } from './dto/create-session.dto';
 import {
@@ -33,7 +33,7 @@ export interface SessionCreationResult {
 export class SessionsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly snapshotStorage: SnapshotStorage,
+    private readonly objectStorage: ObjectStorage,
   ) {}
 
   async findOne(
@@ -71,9 +71,7 @@ export class SessionsService {
         session.items.map(async ({ exercise, ...item }) => ({
           ...toSessionItemResponse(item),
           exerciseName: exercise.name,
-          snapshotUrl: await this.snapshotStorage.createReadUrl(
-            item.snapshotKey,
-          ),
+          snapshotUrl: await this.objectStorage.createReadUrl(item.snapshotKey),
         })),
       ),
     ]);

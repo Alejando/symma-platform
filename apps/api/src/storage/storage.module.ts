@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { SnapshotStorage } from './snapshot-storage.service';
+import { ObjectStorage } from './object-storage.service';
 
 @Module({
-  providers: [SnapshotStorage],
-  exports: [SnapshotStorage],
+  providers: [ObjectStorage],
+  exports: [ObjectStorage],
 })
 export class StorageModule {}

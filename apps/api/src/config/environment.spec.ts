@@ -22,13 +22,13 @@ describe('validateEnvironment', () => {
     },
   );
 
-  it('rejects an unknown analytics time zone', () => {
+  it('rejects an unknown application time zone', () => {
     expect(() =>
       validateEnvironment({
         ...completeEnvironment,
-        ANALYTICS_TIME_ZONE: 'Mars/Olympus',
+        APP_TIME_ZONE: 'Mars/Olympus',
       }),
-    ).toThrow('ANALYTICS_TIME_ZONE');
+    ).toThrow('APP_TIME_ZONE');
   });
 
   it('treats a blank secret as missing', () => {

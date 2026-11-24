@@ -1,6 +1,13 @@
 import { bearer, Fixtures, TherapistFixture } from './support/fixtures';
 import { createTestApp, TestApp } from './support/test-app';
 
+const SAMPLED_REQUESTS = 20;
+
+function percentile(values: number[], rank: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.ceil((rank / 100) * sorted.length) - 1];
+}
+
 describe('Mobile gateway (e2e)', () => {
   let testApp: TestApp;
   let fixtures: Fixtures;
@@ -69,6 +76,21 @@ describe('Mobile gateway (e2e)', () => {
         },
       ],
     });
+  });
+
+  it('serves the ACTIVE routine within 2 000 ms at the 95th percentile (RNF-003)', async () => {
+    const { patient, token } = await loggedInPatient();
+    const exercise = await fixtures.exercise();
+    await fixtures.routine(patient.id, [exercise.id]);
+
+    const durationsMs: number[] = [];
+    for (let request = 0; request < SAMPLED_REQUESTS; request++) {
+      const startedAt = performance.now();
+      await activeRoutine(token).expect(200);
+      durationsMs.push(performance.now() - startedAt);
+    }
+
+    expect(percentile(durationsMs, 95)).toBeLessThan(2000);
   });
 
   it('never serves DRAFT or ARCHIVED routines', async () => {

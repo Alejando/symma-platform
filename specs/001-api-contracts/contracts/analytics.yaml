@@ -5,7 +5,7 @@ info:
   description: >
     Therapist-only analytics. Every endpoint requires a therapist JWT (401 without it) and answers
     404 for routines or patients of another therapist. Scores are on a 0–100 scale. Calendar days
-    are computed in the ANALYTICS_TIME_ZONE of the API (UTC by default).
+    are computed in the APP_TIME_ZONE of the API (America/Mexico_City by default).
 
 paths:
   /routines/{id}/stats:

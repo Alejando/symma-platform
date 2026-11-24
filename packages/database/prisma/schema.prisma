@@ -45,7 +45,7 @@ model Patient {
   dateOfBirth            DateTime?     @map("date_of_birth")
   gender                 Gender?
   phoneNumber            String?       @map("phone_number")
-  email                  String?
+  email                  String?       @unique
   status                 PatientStatus @default(ACTIVE)
   diagnosis              String?
   initialParalysisDegree Int?          @map("initial_paralysis_degree")
@@ -53,6 +53,7 @@ model Patient {
   emergencyContactName   String?       @map("emergency_contact_name")
   emergencyContactPhone  String?       @map("emergency_contact_phone")
   accessCodeHash         String?       @unique @map("access_code_hash")
+  photoKey               String?       @map("photo_key")
   createdAt              DateTime      @default(now()) @map("created_at")
   updatedAt              DateTime      @updatedAt @map("updated_at")
   therapist              Therapist     @relation(fields: [therapistId], references: [id])
@@ -121,6 +122,8 @@ model RoutineItem {
   restBetweenSets   Int      @default(10) @map("rest_between_sets")
   strictMode        Boolean  @default(false) @map("strict_mode")
   allowSkip         Boolean  @default(true) @map("allow_skip")
+  engageThreshold   Float?   @map("engage_threshold")
+  releaseThreshold  Float?   @map("release_threshold")
   routine           Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
   exercise          Exercise @relation(fields: [exerciseId], references: [id])
 
@@ -196,4 +199,14 @@ model SessionItem {
   exercise           Exercise @relation(fields: [exerciseId], references: [id])
 
   @@map("session_items")
+}
+
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  clientKey String   @map("client_key")
+  failedAt  DateTime @map("failed_at")
+
+  @@index([clientKey, failedAt])
+  @@index([failedAt])
+  @@map("login_attempts")
 }

@@ -8,7 +8,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { SessionsService } from './sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SnapshotStorage } from '../storage/snapshot-storage.service';
+import { ObjectStorage } from '../storage/object-storage.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 
 describe('SessionsService', () => {
@@ -23,7 +23,7 @@ describe('SessionsService', () => {
     routine: { findUnique: jest.fn() },
     exercise: { count: jest.fn() },
   };
-  const snapshotStorage = {
+  const objectStorage = {
     createReadUrl: jest.fn((key: string | null) =>
       Promise.resolve(key ? `https://signed.example/${key}` : null),
     ),
@@ -85,7 +85,7 @@ describe('SessionsService', () => {
       providers: [
         SessionsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: SnapshotStorage, useValue: snapshotStorage },
+        { provide: ObjectStorage, useValue: objectStorage },
       ],
     }).compile();
 

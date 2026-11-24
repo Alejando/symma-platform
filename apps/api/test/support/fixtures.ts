@@ -143,6 +143,11 @@ export class Fixtures {
     };
   }
 
+  /** All e2e requests share one client address, so a blocked client would break later suites. */
+  async clearLoginAttempts(): Promise<void> {
+    await this.testApp.prisma.loginAttempt.deleteMany({});
+  }
+
   async cleanup(): Promise<void> {
     const { prisma } = this.testApp;
     const ownedByClinic = {
