@@ -45,7 +45,7 @@ model Patient {
   dateOfBirth            DateTime?     @map("date_of_birth")
   gender                 Gender?
   phoneNumber            String?       @map("phone_number")
-  email                  String?       @unique
+  email                  String?
   status                 PatientStatus @default(ACTIVE)
   diagnosis              String?
   initialParalysisDegree Int?          @map("initial_paralysis_degree")
@@ -59,6 +59,7 @@ model Patient {
   therapist              Therapist     @relation(fields: [therapistId], references: [id])
   routines               Routine[]
 
+  @@unique([therapistId, email])
   @@map("patients")
 }
 

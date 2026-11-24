@@ -6,6 +6,7 @@ import type { Therapist } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { JwtPayload, LoginResponse, TherapistInfo } from './types';
 import { therapistTokenTtl } from './token-ttl';
+import { normalizeEmail } from '../common/email';
 
 @Injectable()
 export class AuthService {
@@ -20,7 +21,7 @@ export class AuthService {
     password: string,
   ): Promise<TherapistInfo | null> {
     const therapist = await this.prisma.therapist.findUnique({
-      where: { email },
+      where: { email: normalizeEmail(email) },
     });
 
     if (!therapist || !therapist.isActive) {

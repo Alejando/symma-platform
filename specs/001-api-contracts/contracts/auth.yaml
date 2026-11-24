@@ -13,6 +13,17 @@ paths:
       tags: [Auth]
       operationId: therapistLogin
       summary: Therapist login with email and password
+      description: >
+        The email is compared ignoring case and surrounding spaces. Failed attempts are limited
+        within a 15-minute window: 5 for one email from one client, 20 for one email from any
+        client and 30 from one client for any email. Once a limit is reached the endpoint answers
+        429, even for the right password, until 15 minutes after the failures that reached it
+        (blocked attempts do not count). Failures are stored in the database, so the limits survive
+        restarts and apply across API instances. Each attempt is counted before the password is
+        checked, so a concurrent burst evaluates at most 5 passwords per email and client, and a
+        successful login discards only its own attempt. Malformed requests (400) are not counted.
+        The client is the TCP peer address unless TRUST_PROXY is set, in which case it is taken
+        from X-Forwarded-For as added by the trusted proxy (see apps/api/README.md).
       requestBody:
         required: true
         content:
@@ -34,6 +45,8 @@ paths:
             application/json:
               schema:
                 $ref: './common.yaml#/components/schemas/ApiError'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
 
   /auth/profile:
     get:
@@ -66,8 +79,9 @@ paths:
         and applies across API instances. Each attempt is counted before the PIN is checked, so a
         concurrent burst evaluates at most 5 PINs, and a successful login does not erase earlier
         failures (only that attempt is discarded). Malformed PINs (400) are not counted. The client
-        IP is the TCP peer address: X-Forwarded-For is ignored, so behind a reverse proxy every
-        client shares the proxy's address.
+        IP is the TCP peer address and X-Forwarded-For is ignored, unless TRUST_PROXY is set (see
+        apps/api/README.md); without it every client behind a reverse proxy shares the proxy's
+        address.
       requestBody:
         required: true
         content:

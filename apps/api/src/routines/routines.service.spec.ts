@@ -25,6 +25,7 @@ describe('RoutinesService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+      findMany: jest.fn(),
       delete: jest.fn(),
     },
     routineItem: { deleteMany: jest.fn(), createMany: jest.fn() },
@@ -81,8 +82,13 @@ describe('RoutinesService', () => {
     ...overrides,
   });
 
+  const NEXT_MONTH = new Date('2026-12-22T00:00:00.000Z');
+
   beforeEach(async () => {
     jest.clearAllMocks();
+    prisma.routine.findMany.mockResolvedValue([
+      { id: 'previous-routine', startDate: new Date('2026-01-01T00:00:00Z') },
+    ]);
     prisma.$transaction.mockImplementation(
       (work: (tx: typeof prisma) => Promise<unknown>) => work(prisma),
     );
@@ -159,8 +165,8 @@ describe('RoutinesService', () => {
 
       await service.create(therapistId, dto);
 
-      expect(prisma.routine.updateMany).toHaveBeenCalledWith({
-        where: { patientId, status: 'ACTIVE', endDate: null },
+      expect(prisma.routine.update).toHaveBeenCalledWith({
+        where: { id: 'previous-routine' },
         data: { status: 'ARCHIVED', endDate: MEXICO_CITY_TODAY },
       });
       expect(prisma.routine.updateMany).toHaveBeenCalledWith({
@@ -268,8 +274,8 @@ describe('RoutinesService', () => {
       await service.activate(therapistId, 'routine-1');
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(prisma.routine.updateMany).toHaveBeenCalledWith({
-        where: { patientId, status: 'ACTIVE', endDate: null },
+      expect(prisma.routine.update).toHaveBeenCalledWith({
+        where: { id: 'previous-routine' },
         data: { status: 'ARCHIVED', endDate: MEXICO_CITY_TODAY },
       });
       expect(prisma.routine.updateMany).toHaveBeenCalledWith({
@@ -282,6 +288,23 @@ describe('RoutinesService', () => {
           data: { status: 'ACTIVE' },
         }),
       );
+    });
+
+    it('ends a replaced routine that had not started yet on its start date', async () => {
+      prisma.routine.findMany.mockResolvedValue([
+        { id: 'previous-routine', startDate: NEXT_MONTH },
+      ]);
+      prisma.routine.findFirst.mockResolvedValue(
+        storedRoutine({ status: 'DRAFT' }),
+      );
+      prisma.routine.update.mockResolvedValue(storedRoutine());
+
+      await service.activate(therapistId, 'routine-1');
+
+      expect(prisma.routine.update).toHaveBeenCalledWith({
+        where: { id: 'previous-routine' },
+        data: { status: 'ARCHIVED', endDate: NEXT_MONTH },
+      });
     });
 
     it('clears the end date when an archived routine is reactivated', async () => {
@@ -382,6 +405,19 @@ describe('RoutinesService', () => {
         data: { status: 'ARCHIVED', endDate: MEXICO_CITY_TODAY },
       });
       expect(prisma.routine.delete).not.toHaveBeenCalled();
+    });
+
+    it('ends a routine archived before its start date on that start date', async () => {
+      prisma.routine.findFirst.mockResolvedValue(
+        storedRoutine({ _count: { sessions: 1 }, startDate: NEXT_MONTH }),
+      );
+
+      await service.remove(therapistId, 'routine-1');
+
+      expect(prisma.routine.update).toHaveBeenCalledWith({
+        where: { id: 'routine-1' },
+        data: { status: 'ARCHIVED', endDate: NEXT_MONTH },
+      });
     });
 
     it('keeps a planned end date when archiving', async () => {

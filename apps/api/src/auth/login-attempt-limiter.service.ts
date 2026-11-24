@@ -1,47 +1,90 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-export const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 export const FAILED_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
+export interface AttemptLimit {
+  clientKey: string;
+  maxFailures: number;
+}
+
+export interface RecordedAttempt {
+  ids: string[];
+}
+
 /**
- * Failures live in the database so the limit survives restarts and holds across API instances.
- * Every attempt is stored as a failure before the PIN is checked, so concurrent guesses count
- * against each other, and only the attempt that succeeds is discarded: logging in with a known
- * PIN never erases earlier failures.
+ * Failures live in the database so the limits survive restarts and hold across API instances.
+ * Every attempt is stored as a failure under each of its keys before the credentials are checked,
+ * so concurrent guesses count against each other, and only the attempt that succeeds is discarded:
+ * logging in with known credentials never erases earlier failures.
  */
 @Injectable()
 export class LoginAttemptLimiter {
   constructor(private readonly prisma: PrismaService) {}
 
-  async recordAttempt(clientKey: string, now = new Date()): Promise<string> {
-    const [, attempt] = await this.prisma.$transaction([
+  async limitedLogin<T>(
+    limits: AttemptLimit[],
+    login: () => Promise<T>,
+  ): Promise<T> {
+    const attempt = await this.recordAttempt(limits);
+
+    try {
+      const response = await login();
+      await this.discardAttempt(attempt);
+      return response;
+    } catch (error) {
+      if (!(error instanceof UnauthorizedException)) {
+        await this.discardAttempt(attempt);
+      }
+      throw error;
+    }
+  }
+
+  async recordAttempt(
+    limits: AttemptLimit[],
+    now = new Date(),
+  ): Promise<RecordedAttempt> {
+    const [, created] = await this.prisma.$transaction([
       this.prisma.loginAttempt.deleteMany({
         where: { failedAt: { lte: windowStart(now) } },
       }),
-      this.prisma.loginAttempt.create({
-        data: { clientKey, failedAt: now },
+      this.prisma.loginAttempt.createManyAndReturn({
+        data: limits.map(({ clientKey }) => ({ clientKey, failedAt: now })),
         select: { id: true },
       }),
     ]);
+    const attempt = { ids: created.map(({ id }) => id) };
 
-    const attemptsInWindow = await this.prisma.loginAttempt.count({
-      where: { clientKey, failedAt: { gt: windowStart(now) } },
-    });
+    const failuresPerLimit = await Promise.all(
+      limits.map(({ clientKey }) =>
+        this.prisma.loginAttempt.count({
+          where: { clientKey, failedAt: { gt: windowStart(now) } },
+        }),
+      ),
+    );
 
-    if (attemptsInWindow > MAX_FAILED_LOGIN_ATTEMPTS) {
-      await this.discardAttempt(attempt.id);
+    if (
+      limits.some((limit, index) => failuresPerLimit[index] > limit.maxFailures)
+    ) {
+      await this.discardAttempt(attempt);
       throw new HttpException(
         'errors.auth.tooManyAttempts',
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
-    return attempt.id;
+    return attempt;
   }
 
-  async discardAttempt(attemptId: string): Promise<void> {
-    await this.prisma.loginAttempt.deleteMany({ where: { id: attemptId } });
+  async discardAttempt(attempt: RecordedAttempt): Promise<void> {
+    await this.prisma.loginAttempt.deleteMany({
+      where: { id: { in: attempt.ids } },
+    });
   }
 }
 

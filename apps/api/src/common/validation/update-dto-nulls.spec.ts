@@ -18,7 +18,6 @@ describe('Update DTOs', () => {
       {
         firstName: null,
         lastName: null,
-        email: null,
         dateOfBirth: null,
         status: null,
       },
@@ -42,7 +41,7 @@ describe('Update DTOs', () => {
     [
       'patient',
       UpdatePatientDto,
-      { phoneNumber: null, diagnosis: null, gender: null },
+      { phoneNumber: null, diagnosis: null, gender: null, email: null },
     ],
     ['routine', UpdateRoutineDto, { therapistNotes: null, endDate: null }],
     [

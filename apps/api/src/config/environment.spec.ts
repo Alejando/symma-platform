@@ -31,6 +31,12 @@ describe('validateEnvironment', () => {
     ).toThrow('APP_TIME_ZONE');
   });
 
+  it('rejects an invalid TRUST_PROXY instead of guessing', () => {
+    expect(() =>
+      validateEnvironment({ ...completeEnvironment, TRUST_PROXY: 'true' }),
+    ).toThrow('TRUST_PROXY');
+  });
+
   it('treats a blank secret as missing', () => {
     expect(() =>
       validateEnvironment({ ...completeEnvironment, JWT_SECRET: '  ' }),

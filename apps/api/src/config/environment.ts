@@ -1,4 +1,5 @@
 import { isValidTimeZone } from '../calendar/calendar-days';
+import { parseTrustProxy } from './trust-proxy';
 
 const REQUIRED_VARIABLES = [
   'DATABASE_URL',
@@ -24,6 +25,8 @@ export function validateEnvironment(
   if (typeof timeZone === 'string' && timeZone && !isValidTimeZone(timeZone)) {
     throw new Error(`APP_TIME_ZONE is not an IANA time zone: ${timeZone}`);
   }
+
+  parseTrustProxy(config.TRUST_PROXY);
 
   return config;
 }

@@ -190,7 +190,12 @@ export class RoutinesService {
         where: { id },
         data: {
           status: 'ARCHIVED',
-          endDate: routine.endDate ?? this.calendar.todayAsStoredDate(),
+          endDate:
+            routine.endDate ??
+            archivedEndDate(
+              routine.startDate,
+              this.calendar.todayAsStoredDate(),
+            ),
         },
       });
       return;
@@ -290,14 +295,28 @@ async function archiveActiveRoutines(
   patientId: string,
   today: Date,
 ): Promise<void> {
-  await tx.routine.updateMany({
+  const activeWithoutEnd = await tx.routine.findMany({
     where: { patientId, status: 'ACTIVE', endDate: null },
-    data: { status: 'ARCHIVED', endDate: today },
+    select: { id: true, startDate: true },
   });
+  for (const routine of activeWithoutEnd) {
+    await tx.routine.update({
+      where: { id: routine.id },
+      data: {
+        status: 'ARCHIVED',
+        endDate: archivedEndDate(routine.startDate, today),
+      },
+    });
+  }
   await tx.routine.updateMany({
     where: { patientId, status: 'ACTIVE' },
     data: { status: 'ARCHIVED' },
   });
+}
+
+/** A routine archived before it starts ends on its start date, so it never ends before starting. */
+function archivedEndDate(startDate: Date, today: Date): Date {
+  return startDate > today ? startDate : today;
 }
 
 function assertStartBeforeEnd(startDate: string, endDate?: string): void {

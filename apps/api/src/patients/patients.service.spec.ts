@@ -149,8 +149,12 @@ describe('PatientsService', () => {
   describe('email uniqueness', () => {
     const emailTaken = () =>
       new Prisma.PrismaClientKnownRequestError(
-        'Unique constraint failed on the fields: (`email`)',
-        { code: 'P2002', clientVersion: 'test', meta: { target: ['email'] } },
+        'Unique constraint failed on the fields: (`therapist_id`,`email`)',
+        {
+          code: 'P2002',
+          clientVersion: 'test',
+          meta: { target: ['therapist_id', 'email'] },
+        },
       );
 
     const conflictOf = async (call: Promise<unknown>) => {
@@ -185,6 +189,48 @@ describe('PatientsService', () => {
       expect(prisma.patient.update).toHaveBeenCalledWith({
         where: { id: patientId },
         data: { email: 'jane@example.com' },
+      });
+    });
+
+    it('stores a patient without email as null', async () => {
+      prisma.patient.create.mockResolvedValue(storedPatient);
+
+      await service.create(therapistId, {
+        firstName: 'John',
+        lastName: 'Doe',
+        email: '   ',
+        dateOfBirth: '1990-01-15',
+      });
+
+      expect(prisma.patient.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ email: null }),
+      });
+    });
+
+    it.each([null, ''])(
+      'clears the email when updating it to %p',
+      async (clearedEmail) => {
+        prisma.patient.findFirst.mockResolvedValue(storedPatient);
+        prisma.patient.update.mockResolvedValue(storedPatient);
+
+        await service.update(therapistId, patientId, { email: clearedEmail });
+
+        expect(prisma.patient.update).toHaveBeenCalledWith({
+          where: { id: patientId },
+          data: { email: null },
+        });
+      },
+    );
+
+    it('keeps the email when an update omits it', async () => {
+      prisma.patient.findFirst.mockResolvedValue(storedPatient);
+      prisma.patient.update.mockResolvedValue(storedPatient);
+
+      await service.update(therapistId, patientId, { firstName: 'Jane' });
+
+      expect(prisma.patient.update).toHaveBeenCalledWith({
+        where: { id: patientId },
+        data: { firstName: 'Jane' },
       });
     });
 

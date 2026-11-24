@@ -68,6 +68,20 @@ describe('AuthService', () => {
       ).resolves.toBeNull();
     });
 
+    it('looks the therapist up by the email trimmed and lowercased', async () => {
+      prisma.therapist.findUnique.mockResolvedValue(await storedTherapist());
+
+      const user = await service.validateUser(
+        ' DRA.GARCIA@SYMMA.COM ',
+        password,
+      );
+
+      expect(prisma.therapist.findUnique).toHaveBeenCalledWith({
+        where: { email: 'dra.garcia@symma.com' },
+      });
+      expect(user?.email).toBe('dra.garcia@symma.com');
+    });
+
     it('rejects an unknown email', async () => {
       prisma.therapist.findUnique.mockResolvedValue(null);
 

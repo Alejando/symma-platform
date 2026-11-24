@@ -7,15 +7,6 @@ import {
 
 export const PATIENT_EMAIL_IN_USE: ApiErrorCode = 'PATIENT_EMAIL_IN_USE';
 
-/** Emails are unique regardless of case, so they are stored trimmed and lowercased. */
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export function normalizeEmailInput(value: unknown): unknown {
-  return typeof value === 'string' ? normalizeEmail(value) : value;
-}
-
 export async function rejectingTakenEmail<T>(write: Promise<T>): Promise<T> {
   try {
     return await write;

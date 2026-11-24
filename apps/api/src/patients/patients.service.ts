@@ -23,7 +23,8 @@ import {
   verifiedPhotoContentType,
 } from './patient-photo';
 import { ObjectStorage } from '../storage/object-storage.service';
-import { normalizeEmail, rejectingTakenEmail } from './patient-email';
+import { rejectingTakenEmail } from './patient-email';
+import { normalizeOptionalEmail } from '../common/email';
 
 const MAX_ACCESS_CODE_GENERATION_ATTEMPTS = 20;
 
@@ -45,7 +46,7 @@ export class PatientsService {
       this.prisma.patient.create({
         data: {
           ...createPatientDto,
-          email: normalizeEmail(createPatientDto.email),
+          email: normalizeOptionalEmail(createPatientDto.email),
           dateOfBirth: new Date(createPatientDto.dateOfBirth),
           therapistId,
         },
@@ -113,7 +114,7 @@ export class PatientsService {
         where: { id },
         data: {
           ...fields,
-          ...(email !== undefined && { email: normalizeEmail(email) }),
+          ...(email !== undefined && { email: normalizeOptionalEmail(email) }),
           ...(dateOfBirth && { dateOfBirth: new Date(dateOfBirth) }),
         },
       }),

@@ -32,14 +32,16 @@ paths:
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
         '409':
-          description: The email already belongs to another patient (compared case-insensitively)
+          description: >
+            The authenticated specialist already has a patient (archived ones included) with this
+            email, compared case-insensitively. Patients of other specialists are not considered.
           content:
             application/json:
               schema:
                 $ref: './common.yaml#/components/schemas/ApiError'
               example:
                 statusCode: 409
-                message: Este correo electrónico ya está registrado para otro paciente
+                message: Ya tienes otro paciente con este correo electrónico
                 code: PATIENT_EMAIL_IN_USE
                 timestamp: '2026-11-22T20:30:00.000Z'
     get:
@@ -119,14 +121,16 @@ paths:
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
         '409':
-          description: The email already belongs to another patient (compared case-insensitively)
+          description: >
+            The authenticated specialist already has a patient (archived ones included) with this
+            email, compared case-insensitively. Patients of other specialists are not considered.
           content:
             application/json:
               schema:
                 $ref: './common.yaml#/components/schemas/ApiError'
               example:
                 statusCode: 409
-                message: Este correo electrónico ya está registrado para otro paciente
+                message: Ya tienes otro paciente con este correo electrónico
                 code: PATIENT_EMAIL_IN_USE
                 timestamp: '2026-11-22T20:30:00.000Z'
     delete:
@@ -275,7 +279,7 @@ components:
   schemas:
     CreatePatientRequest:
       type: object
-      required: [firstName, lastName, email, dateOfBirth]
+      required: [firstName, lastName, dateOfBirth]
       properties:
         firstName:
           type: string
@@ -284,7 +288,10 @@ components:
         email:
           type: string
           format: email
-          description: Unique across all patients ignoring case; stored trimmed and lowercased
+          nullable: true
+          description: >
+            Optional. Omitted, null or blank means the patient has no email. Unique among the
+            specialist's patients ignoring case; stored trimmed and lowercased
         dateOfBirth:
           type: string
           format: date
@@ -310,9 +317,9 @@ components:
     UpdatePatientRequest:
       type: object
       description: >
-        Omitted fields are kept. null clears the optional fields (gender, phoneNumber, diagnosis,
-        initialParalysisDegree, clinicalNotes, emergency contact); null for firstName, lastName,
-        email, dateOfBirth or status answers 400.
+        Omitted fields are kept. null clears the optional fields (email, gender, phoneNumber,
+        diagnosis, initialParalysisDegree, clinicalNotes, emergency contact); null for firstName,
+        lastName, dateOfBirth or status answers 400.
       properties:
         firstName:
           type: string
@@ -321,7 +328,10 @@ components:
         email:
           type: string
           format: email
-          description: Unique across all patients ignoring case; stored trimmed and lowercased
+          nullable: true
+          description: >
+            null or blank clears it. Unique among the specialist's patients ignoring case; stored
+            trimmed and lowercased
         dateOfBirth:
           type: string
           format: date

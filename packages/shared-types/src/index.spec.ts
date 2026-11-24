@@ -113,6 +113,18 @@ describe('@symma/shared-types barrel exports', () => {
     expect(conflict.code).toBe('PATIENT_EMAIL_IN_USE');
   });
 
+  it('lets a patient be created without email and cleared on update', () => {
+    const withoutEmail: CreatePatientDto = {
+      firstName: 'Ana',
+      lastName: 'Reyes',
+      dateOfBirth: '1990-05-01',
+    };
+    const clearing: UpdatePatientDto = { email: null };
+
+    expect(withoutEmail.email).toBeUndefined();
+    expect(clearing.email).toBeNull();
+  });
+
   it('exports auth contracts', () => {
     const loginReq: LoginRequest = { email: 'test@example.com', password: 'secret' };
     const loginRes: LoginResponse = { accessToken: 'jwt-token' };

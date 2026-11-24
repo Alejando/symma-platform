@@ -5,13 +5,13 @@ import {
   HttpCode,
   HttpStatus,
   Ip,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { MobileLoginResponse } from '@symma/shared-types';
 import { PatientAuthService } from './patient-auth.service';
 import { MobileLoginDto } from './dto/mobile-login.dto';
 import { LoginAttemptLimiter } from './login-attempt-limiter.service';
+import { patientLoginLimits } from './login-attempt-limits';
 
 @ApiTags('Mobile Auth')
 @Controller('auth/patient')
@@ -34,17 +34,9 @@ export class MobileAuthController {
     @Ip() clientIp: string,
     @Body() loginDto: MobileLoginDto,
   ): Promise<MobileLoginResponse> {
-    const attemptId = await this.loginAttemptLimiter.recordAttempt(clientIp);
-
-    try {
-      const response = await this.patientAuthService.login(loginDto.accessCode);
-      await this.loginAttemptLimiter.discardAttempt(attemptId);
-      return response;
-    } catch (error) {
-      if (!(error instanceof UnauthorizedException)) {
-        await this.loginAttemptLimiter.discardAttempt(attemptId);
-      }
-      throw error;
-    }
+    return this.loginAttemptLimiter.limitedLogin(
+      patientLoginLimits(clientIp),
+      () => this.patientAuthService.login(loginDto.accessCode),
+    );
   }
 }

@@ -13,7 +13,7 @@ import type { Gender, PatientStatus } from './enums';
 export interface CreatePatientRequest {
   firstName: string;
   lastName: string;
-  email: string;                       // unique across patients, case-insensitive; 409 PATIENT_EMAIL_IN_USE
+  email?: string | null;               // optional; blank means none; unique per specialist, case-insensitive; 409 PATIENT_EMAIL_IN_USE
   dateOfBirth: string;                 // YYYY-MM-DD
   gender?: Gender;
   phoneNumber?: string;
@@ -27,7 +27,7 @@ export interface CreatePatientRequest {
 export interface UpdatePatientRequest {
   firstName?: string;
   lastName?: string;
-  email?: string;                      // unique across patients, case-insensitive; 409 PATIENT_EMAIL_IN_USE
+  email?: string | null;               // null or blank clears it; unique per specialist, case-insensitive; 409 PATIENT_EMAIL_IN_USE
   dateOfBirth?: string;                // YYYY-MM-DD
   gender?: Gender;
   phoneNumber?: string;
@@ -47,7 +47,7 @@ export interface PatientResponse {
   dateOfBirth: string | null;          // YYYY-MM-DD or null
   gender: Gender | null;
   phoneNumber: string | null;
-  email: string | null;                // stored trimmed and lowercased
+  email: string | null;                // stored trimmed and lowercased; null when the patient has none
   status: PatientStatus;
   diagnosis: string | null;
   initialParalysisDegree: number | null;

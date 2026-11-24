@@ -127,6 +127,34 @@ describe('Routine lifecycle (e2e)', () => {
     });
   });
 
+  it('ends a routine replaced before its start date on that start date', async () => {
+    const startDate = new Date(
+      todayInMexicoCity().getTime() + 30 * 24 * 60 * 60 * 1000,
+    );
+    const upcoming = await fixtures.routine(patient.id, [exercise.id], {
+      status: 'DRAFT',
+      startDate,
+    });
+    await fixtures.http
+      .post(`/api/v1/routines/${upcoming.id}/activate`)
+      .set(...bearer(owner.token))
+      .expect(200);
+    const replacement = await fixtures.routine(patient.id, [exercise.id], {
+      status: 'DRAFT',
+    });
+
+    await fixtures.http
+      .post(`/api/v1/routines/${replacement.id}/activate`)
+      .set(...bearer(owner.token))
+      .expect(200);
+
+    await expect(storedRoutine(upcoming.id)).resolves.toMatchObject({
+      status: 'ARCHIVED',
+      startDate,
+      endDate: startDate,
+    });
+  });
+
   it('keeps a single ACTIVE routine when a new one is created', async () => {
     await fixtures.http
       .post('/api/v1/routines')
