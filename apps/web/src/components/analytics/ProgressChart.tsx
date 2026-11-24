@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { calendarDayOfInstantOrDay } from "@/lib/calendar-day";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -49,9 +50,6 @@ export function sortByDateAscending<T extends { date: string }>(points: T[]): T[
   return [...points].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 }
 
-function toDay(date: string): string {
-  return date.slice(0, 10);
-}
 
 export interface PlottedPoint {
   key: string;
@@ -92,13 +90,13 @@ export function buildPlottedPoints({
   selectedIds,
 }: PlottedPointsInput): PlottedPoint[] {
   if (plotsRoutineSummary(metric, exerciseId, selectedIds)) {
-    const colorByDay = new Map(sessions.map((session) => [toDay(session.date), session.color]));
+    const colorByDay = new Map(sessions.map((session) => [calendarDayOfInstantOrDay(session.date), session.color]));
     return sortByDateAscending(data)
       .map((point, index) => ({
         key: `${point.date}-${index}`,
         date: point.date,
         value: metric === "symmetry" ? point.symmetry : point.score,
-        color: colorByDay.get(toDay(point.date)) ?? DEFAULT_POINT_COLOR,
+        color: colorByDay.get(calendarDayOfInstantOrDay(point.date)) ?? DEFAULT_POINT_COLOR,
       }))
       .filter(isPresent);
   }
@@ -167,8 +165,8 @@ export function ProgressChart({ data, sessions = [], selectedIds, exercises = []
 
   const sessionByDay = new Map<string, SessionChartPoint>();
   sessions.forEach((session) => {
-    if (!sessionByDay.has(toDay(session.date))) {
-      sessionByDay.set(toDay(session.date), session);
+    if (!sessionByDay.has(calendarDayOfInstantOrDay(session.date))) {
+      sessionByDay.set(calendarDayOfInstantOrDay(session.date), session);
     }
   });
 
@@ -254,7 +252,7 @@ export function ProgressChart({ data, sessions = [], selectedIds, exercises = []
                     if (!dataPoint) return null;
                   
                     const value = dataPoint.value as number;
-                    const matchedSession = typeof label === 'string' ? sessionByDay.get(toDay(label)) : null;
+                    const matchedSession = typeof label === 'string' ? sessionByDay.get(calendarDayOfInstantOrDay(label)) : null;
                   
                     const formattedDate = typeof label === 'string' ? formatDate.longDate(label) : String(label);
                     const duration = matchedSession

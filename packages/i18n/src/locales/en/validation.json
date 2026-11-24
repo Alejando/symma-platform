@@ -19,5 +19,8 @@
   "phoneDigits": "Phone number must have 10 digits",
   "keyNameRequired": "Key name is required",
   "nameRequired": "Name is required",
-  "url": "Must be a valid URL (http or https)"
+  "url": "Must be a valid URL (http or https)",
+  "engageThresholdRange": "The engage threshold must be between 50 % and 100 %",
+  "releaseThresholdRange": "The release threshold must be between 10 % and 95 %",
+  "releaseBelowEngage": "The release threshold must be lower than the engage threshold"
 }

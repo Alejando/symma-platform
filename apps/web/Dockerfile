@@ -10,6 +10,8 @@ RUN pnpm install --offline --frozen-lockfile --filter web...
 
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ARG NEXT_PUBLIC_APP_TIME_ZONE=America/Mexico_City
+ENV NEXT_PUBLIC_APP_TIME_ZONE=${NEXT_PUBLIC_APP_TIME_ZONE}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter web build
 

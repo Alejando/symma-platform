@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   generatePatientAccessCode,
   revokePatientAccessCode,
-  getPatientAccessCodeStatus,
 } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
@@ -13,32 +12,19 @@ import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
 
 interface PatientAccessCardProps {
   patientId: string;
+  hasAccessCode: boolean | null;
+  statusError?: string | null;
 }
 
-export function PatientAccessCard({ patientId }: PatientAccessCardProps) {
+export function PatientAccessCard({ patientId, hasAccessCode, statusError = null }: PatientAccessCardProps) {
   const t = useTranslations('common');
   const handleApiError = useApiErrorHandler();
-  const [error, setError] = useState<string | null>(null);
-  const [hasCode, setHasCode] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(statusError);
+  const [hasCode, setHasCode] = useState<boolean | null>(hasAccessCode);
   const [generating, setGenerating] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
   const [generatedPin, setGeneratedPin] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function checkStatus() {
-      try {
-        const status = await getPatientAccessCodeStatus(patientId);
-        setHasCode(status.hasAccessCode);
-      } catch (statusError) {
-        setError(handleApiError(statusError));
-      } finally {
-        setLoading(false);
-      }
-    }
-    checkStatus();
-  }, [patientId, handleApiError]);
 
   const handleGenerate = async () => {
     setGenerating(true);
@@ -73,17 +59,6 @@ export function PatientAccessCard({ patientId }: PatientAccessCardProps) {
   const formatPin = (pin: string) => {
     return `${pin.slice(0, 3)}-${pin.slice(3)}`;
   };
-
-  if (loading) {
-    return (
-      <div className="bg-white border border-[#e7f3f2] rounded-xl p-4 md:p-6 shadow-sm">
-        <div className="animate-pulse">
-          <div className="h-5 bg-gray-200 rounded w-32 mb-4"></div>
-          <div className="h-10 bg-gray-200 rounded w-full"></div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <>

@@ -9,6 +9,8 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
 import { patientFormSchema, type PatientFormValues } from '@/lib/validation/patient-form';
 import { toFieldErrors } from '@/lib/validation/field-errors';
+import { storedCalendarDay } from '@/lib/calendar-day';
+import { ApiError } from '@/lib/errors';
 
 interface PatientDialogProps {
   isOpen: boolean;
@@ -52,12 +54,16 @@ function toStoredPhone(displayPhone: string): string {
   return `+${MEXICO_COUNTRY_CODE}${displayPhone.replace(/\D/g, '')}`;
 }
 
+function isEmailInUse(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'PATIENT_EMAIL_IN_USE';
+}
+
 function toFormValues(patient?: Patient | null): PatientFormValues {
   return {
     firstName: patient?.firstName ?? '',
     lastName: patient?.lastName ?? '',
     email: patient?.email ?? '',
-    dateOfBirth: patient?.dateOfBirth ? new Date(patient.dateOfBirth).toISOString().split('T')[0] : '',
+    dateOfBirth: patient?.dateOfBirth ? storedCalendarDay(patient.dateOfBirth) : '',
     gender: patient?.gender ?? '',
     phoneNumber: formatPhoneDisplay(patient?.phoneNumber ?? ''),
     diagnosis: patient?.diagnosis ?? '',
@@ -140,7 +146,7 @@ export function PatientDialog({ isOpen, onClose, patient, onSubmit }: PatientDia
       router.refresh();
     } catch (error) {
       const message = handleApiError(error);
-      if (message) setErrors({ submit: message });
+      if (message) setErrors(isEmailInUse(error) ? { email: message } : { submit: message });
     } finally {
       setLoading(false);
     }

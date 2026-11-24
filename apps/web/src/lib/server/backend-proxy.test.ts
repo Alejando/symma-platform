@@ -47,6 +47,26 @@ describe('proxyToBackend', () => {
     expect(new TextDecoder().decode(init.body)).toBe('{"firstName":"Ana"}');
   });
 
+  it('forwards a multipart upload byte for byte with its boundary', async () => {
+    const fetchMock = upstreamReturns(Response.json({ photoUrl: 'https://storage.test/p.png' }));
+    const form = new FormData();
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+    form.append('file', new File([pngBytes], 'face.png', { type: 'image/png' }));
+    const request = new Request(`${PORTAL_URL}/patients/p/photo`, { method: 'PUT', body: form });
+    const browserContentType = request.headers.get('content-type')!;
+    const browserBody = new Uint8Array(await request.clone().arrayBuffer());
+
+    const response = await proxyToBackend(request, ['patients', 'p', 'photo']);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('http://localhost:4001/api/v1/patients/p/photo');
+    expect(init.method).toBe('PUT');
+    expect(browserContentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(init.headers.get('Content-Type')).toBe(browserContentType);
+    expect(new Uint8Array(init.body)).toEqual(browserBody);
+    expect(response.status).toBe(200);
+  });
+
   it('relays status codes and error bodies unchanged', async () => {
     const errorBody = { statusCode: 409, message: 'El ejercicio está en uso por una rutina activa' };
     upstreamReturns(Response.json(errorBody, { status: 409 }));

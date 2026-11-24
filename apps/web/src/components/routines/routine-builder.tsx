@@ -2,9 +2,28 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { ExerciseResponse, Patient, CreateRoutineDto, RoutineResponse, UpdateRoutineDto } from '@symma/shared-types';
+import type {
+  ExerciseResponse,
+  Patient,
+  CreateRoutineDto,
+  CreateRoutineItemDto,
+  RoutineItem,
+  RoutineResponse,
+  UpdateRoutineDto,
+} from '@symma/shared-types';
 import { Button } from '@/components/ui/button';
 import { EnumLabel } from '@/components/ui/enum-label';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { usePercentFormatter } from '@/hooks/use-percent-formatter';
+import { storedCalendarDay, todayInAppTimeZone } from '@/lib/calendar-day';
+import {
+  DEFAULT_ENGAGE_THRESHOLD,
+  DEFAULT_RELEASE_THRESHOLD,
+  fractionToPercent,
+  validateThresholds,
+  type RoutineItemThresholds,
+  type ThresholdFieldErrors,
+} from '@/lib/validation/routine-thresholds';
 import { ExerciseThumbnail } from './exercise-thumbnail';
 
 type Exercise = ExerciseResponse;
@@ -20,8 +39,73 @@ export type BuilderItem = {
   difficultyLevel: number;
   strictMode: boolean;
   allowSkip: boolean;
-
+  engagePercent: string;
+  releasePercent: string;
 };
+
+export function newBuilderItem(exercise: Exercise): BuilderItem {
+  return {
+    id: crypto.randomUUID(),
+    exercise,
+    sets: 3,
+    repsPerSet: 10,
+    targetHoldSeconds: 5,
+    restBetweenSets: 60,
+    difficultyLevel: 1.0,
+    strictMode: false,
+    allowSkip: true,
+    engagePercent: '',
+    releasePercent: '',
+  };
+}
+
+export function toBuilderItem(item: RoutineItem & { exercise: Exercise }): BuilderItem {
+  return {
+    id: item.id,
+    exercise: item.exercise,
+    sets: item.sets,
+    repsPerSet: item.repsPerSet,
+    targetHoldSeconds: item.targetHoldSeconds,
+    restBetweenSets: item.restBetweenSets,
+    difficultyLevel: item.difficultyLevel,
+    strictMode: item.strictMode,
+    allowSkip: item.allowSkip,
+    engagePercent: fractionToPercent(item.engageThreshold),
+    releasePercent: fractionToPercent(item.releaseThreshold),
+  };
+}
+
+function toItemRequest(item: BuilderItem, thresholds: RoutineItemThresholds): CreateRoutineItemDto {
+  return {
+    exerciseId: item.exercise.id,
+    sets: item.sets,
+    repsPerSet: item.repsPerSet,
+    targetHoldSeconds: item.targetHoldSeconds,
+    restBetweenSets: item.restBetweenSets,
+    difficultyLevel: item.difficultyLevel,
+    strictMode: item.strictMode,
+    allowSkip: item.allowSkip,
+    ...thresholds,
+  };
+}
+
+type ItemRequestsResult =
+  | { valid: true; requests: CreateRoutineItemDto[] }
+  | { valid: false; errors: Record<string, ThresholdFieldErrors> };
+
+function toItemRequests(items: BuilderItem[]): ItemRequestsResult {
+  const requests: CreateRoutineItemDto[] = [];
+  const errors: Record<string, ThresholdFieldErrors> = {};
+  for (const item of items) {
+    const validation = validateThresholds(item);
+    if (validation.success) {
+      requests.push(toItemRequest(item, validation.thresholds));
+    } else {
+      errors[item.id] = validation.errors;
+    }
+  }
+  return Object.keys(errors).length === 0 ? { valid: true, requests } : { valid: false, errors };
+}
 
 interface RoutineBuilderProps {
   patients: Patient[];
@@ -35,6 +119,70 @@ interface RoutineBuilderProps {
   mode?: 'create' | 'edit';
   initialData?: Routine;
   isLocked?: boolean;
+}
+
+function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
+  const copy = { ...record };
+  delete copy[key];
+  return copy;
+}
+
+interface ThresholdFieldsProps {
+  item: BuilderItem;
+  errors?: ThresholdFieldErrors;
+  disabled: boolean;
+  onChange: (field: keyof ThresholdFieldErrors, value: string) => void;
+}
+
+function ThresholdFields({ item, errors, disabled, onChange }: ThresholdFieldsProps) {
+  const t = useTranslations('common');
+  const tValidation = useTranslations('validation');
+  const formatPercent = usePercentFormatter();
+  const hasCustomValues = item.engagePercent !== '' || item.releasePercent !== '';
+  const fields = [
+    { field: 'engagePercent', label: t('routines.engageThreshold'), placeholder: DEFAULT_ENGAGE_THRESHOLD },
+    { field: 'releasePercent', label: t('routines.releaseThreshold'), placeholder: DEFAULT_RELEASE_THRESHOLD },
+  ] as const;
+
+  return (
+    <details open={hasCustomValues || !!errors} className="mt-3 pt-2 border-t border-slate-100">
+      <summary className="cursor-pointer text-xs font-medium text-slate-600 uppercase tracking-wide">
+        {t('routines.advanced')}
+      </summary>
+      <p className="mt-2 text-xs text-slate-500">
+        {t('routines.thresholdHint', {
+          engage: formatPercent(DEFAULT_ENGAGE_THRESHOLD * 100),
+          release: formatPercent(DEFAULT_RELEASE_THRESHOLD * 100),
+        })}
+      </p>
+      <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {fields.map(({ field, label, placeholder }) => {
+          const inputId = `${item.id}-${field}`;
+          const error = errors?.[field];
+          return (
+            <div key={field}>
+              <label htmlFor={inputId} className="block text-[10px] md:text-xs font-medium text-slate-500 mb-1 uppercase tracking-wide">
+                {label}
+              </label>
+              <input
+                id={inputId}
+                type="number"
+                inputMode="decimal"
+                step="1"
+                placeholder={fractionToPercent(placeholder)}
+                value={item[field]}
+                onChange={(event) => onChange(field, event.target.value)}
+                disabled={disabled}
+                aria-invalid={!!error}
+                className={`w-full h-8 md:h-9 rounded-md text-center text-sm focus:border-brand focus:ring-brand ${error ? 'border-red-300' : 'border-slate-200'} ${disabled ? 'bg-slate-100' : 'bg-slate-50'}`}
+              />
+              {error && <p className="text-red-600 text-xs mt-1">{tValidation(error)}</p>}
+            </div>
+          );
+        })}
+      </div>
+    </details>
+  );
 }
 
 export function RoutineBuilder({
@@ -52,17 +200,13 @@ export function RoutineBuilder({
   const t = useTranslations('common');
   const [name, setName] = useState(initialData?.name || t('routines.newRoutine'));
   const [patientId, setPatientId] = useState(preSelectedPatientId || initialData?.patientId || patients[0]?.id || '');
-  const [startDate, setStartDate] = useState(
-    initialData?.startDate
-      ? new Date(initialData.startDate).toISOString().split('T')[0]
-      : new Date().toISOString().split('T')[0]
+  const [startDate, setStartDate] = useState(() =>
+    initialData?.startDate ? storedCalendarDay(initialData.startDate) : todayInAppTimeZone()
   );
-  const [endDate, setEndDate] = useState(
-    initialData?.endDate
-      ? new Date(initialData.endDate).toISOString().split('T')[0]
-      : ''
-  );
+  const [endDate, setEndDate] = useState(initialData?.endDate ? storedCalendarDay(initialData.endDate) : '');
   const therapistNotes = initialData?.therapistNotes ?? '';
+  const [thresholdErrors, setThresholdErrors] = useState<Record<string, ThresholdFieldErrors>>({});
+  const hasThresholdErrors = Object.keys(thresholdErrors).length > 0;
 
   const handleRemoveItem = (itemId: string) => {
     if (isLocked) return;
@@ -71,6 +215,9 @@ export function RoutineBuilder({
 
   const handleUpdateItem = (itemId: string, field: keyof BuilderItem, value: number | string | boolean) => {
     if (isLocked) return;
+    if (thresholdErrors[itemId] && (field === 'engagePercent' || field === 'releasePercent')) {
+      setThresholdErrors((current) => withoutKey(current, itemId));
+    }
     onItemsChange(
       items.map((item) => (item.id === itemId ? { ...item, [field]: value } : item))
     );
@@ -90,49 +237,28 @@ export function RoutineBuilder({
   const handleSubmit = () => {
     if (!patientId || !name || items.length === 0) return;
 
+    const itemRequests = isLocked ? null : toItemRequests(items);
+    if (itemRequests && !itemRequests.valid) {
+      setThresholdErrors(itemRequests.errors);
+      return;
+    }
+    setThresholdErrors({});
+
+    const commonFields = {
+      name,
+      startDate,
+      endDate: endDate || undefined,
+      therapistNotes: therapistNotes || undefined,
+    };
+
     if (mode === 'edit') {
-      const updateDto: UpdateRoutineDto = {
-        name,
-        startDate,
-        endDate: endDate || undefined,
-        therapistNotes: therapistNotes || undefined,
-      };
-
-      if (!isLocked) {
-        updateDto.items = items.map((item) => ({
-          exerciseId: item.exercise.id,
-          sets: item.sets,
-          repsPerSet: item.repsPerSet,
-          targetHoldSeconds: item.targetHoldSeconds,
-          restBetweenSets: item.restBetweenSets,
-          difficultyLevel: item.difficultyLevel,
-          strictMode: item.strictMode,
-          allowSkip: item.allowSkip,
-
-        }));
+      const updateDto: UpdateRoutineDto = { ...commonFields };
+      if (itemRequests) {
+        updateDto.items = itemRequests.requests;
       }
-
       onSubmit(updateDto);
     } else {
-      const routineDto: CreateRoutineDto = {
-        patientId,
-        name,
-        startDate,
-        endDate: endDate || undefined,
-        therapistNotes: therapistNotes || undefined,
-        items: items.map((item) => ({
-          exerciseId: item.exercise.id,
-          sets: item.sets,
-          repsPerSet: item.repsPerSet,
-          targetHoldSeconds: item.targetHoldSeconds,
-          restBetweenSets: item.restBetweenSets,
-          difficultyLevel: item.difficultyLevel,
-          strictMode: item.strictMode,
-          allowSkip: item.allowSkip,
-
-        })),
-      };
-      onSubmit(routineDto);
+      onSubmit({ ...commonFields, patientId, items: itemRequests?.requests ?? [] });
     }
   };
 
@@ -223,6 +349,7 @@ export function RoutineBuilder({
       {/* Builder Area */}
       <div className="flex-1 overflow-y-auto p-4 md:p-8">
         <div className="max-w-4xl mx-auto space-y-4">
+          {hasThresholdErrors && <ErrorAlert message={t('routines.fixThresholds')} />}
           {/* Locked Alert */}
           {isLocked && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center gap-3">
@@ -392,6 +519,13 @@ export function RoutineBuilder({
                     </label>
                   </div>
                 </div>
+
+                <ThresholdFields
+                  item={item}
+                  errors={thresholdErrors[item.id]}
+                  disabled={isLocked}
+                  onChange={(field, value) => handleUpdateItem(item.id, field, value)}
+                />
               </div>
             ))
           )}

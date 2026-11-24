@@ -18,6 +18,7 @@ import type {
   PatientStatsResponse,
   AccessCodeResponse,
   AccessCodeStatusResponse,
+  PatientPhotoResponse,
 } from '@symma/shared-types';
 
 import { NetworkError, throwIfNotOk } from './errors';
@@ -30,13 +31,17 @@ function currentPortalLanguage(): Record<string, string> {
     : {};
 }
 
+function contentTypeFor(body: RequestInit['body']): Record<string, string> {
+  return body instanceof FormData ? {} : { 'Content-Type': 'application/json' };
+}
+
 async function fetchFromProxy(path: string, options: RequestInit): Promise<Response> {
   try {
     return await fetch(`${BACKEND_PROXY_PATH}${path}`, {
       ...options,
       credentials: 'same-origin',
       headers: {
-        'Content-Type': 'application/json',
+        ...contentTypeFor(options.body),
         ...currentPortalLanguage(),
         ...options.headers,
       },
@@ -94,6 +99,16 @@ export function updatePatient(id: string, data: UpdatePatientDto): Promise<Patie
 
 export async function deletePatient(id: string): Promise<void> {
   await requestApi(`/patients/${id}`, { method: 'DELETE' });
+}
+
+export function uploadPatientPhoto(id: string, file: File): Promise<PatientPhotoResponse> {
+  const body = new FormData();
+  body.append('file', file);
+  return requestJson(`/patients/${id}/photo`, { method: 'PUT', body });
+}
+
+export async function deletePatientPhoto(id: string): Promise<void> {
+  await requestApi(`/patients/${id}/photo`, { method: 'DELETE' });
 }
 
 export function getExercises(query: PaginationQuery = {}): Promise<PaginatedResponse<Exercise>> {

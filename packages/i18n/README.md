@@ -50,12 +50,11 @@ Architecture supports adding new languages without code changes:
 3. Update `Locale` and `locales` array in `src/types.ts`
 4. Rebuild apps to pick up the changes
 
-## Mobile App Sync Process
+## Mobile App
 
-The mobile app (Android) uses native Android Resources (`strings.xml`) for translations instead of JSON files, as this provides compile-time safety and works perfectly offline.
+The Android app does not consume these catalogs. Its texts are native string resources maintained by hand in the mobile app, because almost all of them (calibration, player, summary, sync) exist only on the device:
 
-To sync translations to mobile:
+- `apps/mobile/app/src/main/res/values/strings.xml` (Spanish, default)
+- `apps/mobile/app/src/main/res/values-en/strings.xml` (English)
 
-1. Manually update `apps/mobile/app/src/main/res/values/strings.xml` with new keys
-2. Update `apps/mobile/app/src/main/java/com/symma/app/i18n/EnumTranslations.kt` for any new enum values
-3. (Future) We will implement the `scripts/sync-mobile.ts` script to automate this generation from the JSON files.
+`StringResourcesParityTest` in the mobile unit tests keeps both files with the same keys. Enum labels shown on the device (`enum_*` resources, used by `EnumTranslations.kt`) are a subset of `src/locales/*/enums.json`; when an enum value the patient can see changes here, update those resources too.

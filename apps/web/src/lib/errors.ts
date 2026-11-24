@@ -1,3 +1,5 @@
+import type { ApiErrorCode } from '@symma/shared-types';
+
 export class AuthenticationError extends Error {
   constructor(message = 'Authentication required') {
     super(message);
@@ -16,6 +18,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code?: ApiErrorCode,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -35,6 +38,11 @@ export function extractApiMessage(body: unknown): string {
   return typeof message === 'string' ? message : '';
 }
 
+function extractApiErrorCode(body: unknown): ApiErrorCode | undefined {
+  const code = body && typeof body === 'object' ? (body as { code?: unknown }).code : undefined;
+  return typeof code === 'string' ? (code as ApiErrorCode) : undefined;
+}
+
 export async function throwIfNotOk(response: Response): Promise<void> {
   if (response.status === 401) {
     throw new AuthenticationError();
@@ -42,7 +50,7 @@ export async function throwIfNotOk(response: Response): Promise<void> {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new ApiError(response.status, extractApiMessage(body));
+    throw new ApiError(response.status, extractApiMessage(body), extractApiErrorCode(body));
   }
 }
 

@@ -126,7 +126,7 @@
     "allCompliant": "Todos los pacientes activos cumplen",
     "noAlertsGreatJob": "Sin alertas en este momento. ¡Buen trabajo!",
     "activeRoutine": "Rutina activa",
-    "daysInactive": "{count} Días",
+    "daysInactive": "{count, plural, one {# Día} other {# Días}}",
     "inactive": "Inactivo"
   },
   "patients": {
@@ -177,7 +177,15 @@
     "exercisesLocked": "Los ejercicios están bloqueados para preservar datos históricos. Clona esta rutina para hacer cambios.",
     "removeExercise": "Quitar ejercicio",
     "draftNotice": "Esta rutina es un borrador: el paciente no la recibe hasta que la actives desde la lista de rutinas.",
-    "replacesActiveNotice": "Al guardarla, el paciente la recibe de inmediato y su rutina activa actual pasa al historial."
+    "replacesActiveNotice": "Al guardarla, el paciente la recibe de inmediato y su rutina activa actual pasa al historial.",
+    "advanced": "Avanzado",
+    "engageThreshold": "Umbral de activación (%)",
+    "releaseThreshold": "Umbral de liberación (%)",
+    "thresholdHint": "Porcentaje del objetivo calibrado del paciente. Déjalo vacío para usar el valor predeterminado ({engage} y {release}).",
+    "thresholdsSummary": "Activación {engage} · Liberación {release}",
+    "defaultThreshold": "predeterminado",
+    "fixThresholds": "Corrige los umbrales marcados antes de guardar.",
+    "cloneName": "{name} (Copia)"
   },
   "gender": {
     "male": "Masculino",
@@ -245,7 +253,8 @@
     "activateReplacesActive": "La rutina activa «{active}» se archivará y dejará de mostrarse al paciente. Desde ahora el paciente recibirá «{name}» en su app.",
     "activateFirst": "El paciente empezará a recibir «{name}» en su app.",
     "confirmActivateAndArchive": "Activar y archivar la actual",
-    "confirmActivate": "Activar rutina"
+    "confirmActivate": "Activar rutina",
+    "dateRange": "{start} – {end}"
   },
   "patientLayout": {
     "loading": "Cargando...",
@@ -270,7 +279,7 @@
     "averageAccuracy": "Precisión promedio del gesto",
     "overallPerformance": "Puntuación de rendimiento general",
     "currentStreak": "Racha actual",
-    "days": "{count} Días",
+    "days": "{count, plural, one {# Día} other {# Días}}",
     "consecutiveActivity": "Actividad consecutiva",
     "performanceTrend": "Tendencia de rendimiento",
     "repetitions": "Repeticiones",
@@ -346,5 +355,17 @@
     "changes": "Cualquier modificación a este aviso se publicará en esta misma página.",
     "link": "Aviso de privacidad",
     "back": "Volver"
+  },
+  "patientPhoto": {
+    "alt": "Foto de {name}",
+    "upload": "Subir foto",
+    "replace": "Cambiar foto",
+    "remove": "Quitar foto",
+    "uploading": "Subiendo…",
+    "removing": "Quitando…",
+    "confirmRemove": "¿Quitar la foto de {name}?",
+    "invalidType": "La foto debe ser JPG, PNG o WebP.",
+    "tooLarge": "La foto no puede pesar más de 2 MB.",
+    "storageUnavailable": "El almacenamiento de fotos no está disponible en este momento. Inténtalo más tarde."
   }
 }

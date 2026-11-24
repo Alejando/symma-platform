@@ -1,5 +1,9 @@
-import { differenceInYears, parseISO } from 'date-fns';
+import { type CalendarDay, todayInAppTimeZone } from './calendar-day';
 
-export function ageInYears(dateOfBirth: string, today: Date = new Date()): number {
-  return differenceInYears(today, parseISO(dateOfBirth));
+const yearOf = (day: CalendarDay) => Number(day.slice(0, 4));
+const monthAndDayOf = (day: CalendarDay) => day.slice(5, 10);
+
+export function ageInYears(dateOfBirth: CalendarDay, today: CalendarDay = todayInAppTimeZone()): number {
+  const hadBirthdayThisYear = monthAndDayOf(today) >= monthAndDayOf(dateOfBirth);
+  return yearOf(today) - yearOf(dateOfBirth) - (hadBirthdayThisYear ? 0 : 1);
 }

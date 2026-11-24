@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deleteExercise, getAllExercises, getAllRoutineHistory, getPatient, getPatients, getRoutineHistory } from './api';
+import {
+  deleteExercise,
+  getAllExercises,
+  getAllRoutineHistory,
+  getPatient,
+  getPatients,
+  getRoutineHistory,
+  uploadPatientPhoto,
+} from './api';
 import { ApiError, AuthenticationError, NetworkError } from './errors';
 
 function stubFetchResponse(status: number, body: unknown) {
@@ -165,5 +173,36 @@ describe('routine session history', () => {
 
     expect(sessions).toHaveLength(101);
     expect(fetchMock.mock.calls[1][0]).toBe('/api/backend/routines/routine-1/history?page=2&limit=100');
+  });
+});
+
+describe('uploadPatientPhoto', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends the photo as multipart so the browser sets the boundary', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ photoUrl: 'https://storage.test/p.jpg' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const photo = new File(['jpeg-bytes'], 'face.jpg', { type: 'image/jpeg' });
+
+    await expect(uploadPatientPhoto('patient-1', photo)).resolves.toEqual({ photoUrl: 'https://storage.test/p.jpg' });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/backend/patients/patient-1/photo');
+    expect(init.method).toBe('PUT');
+    expect(init.headers['Content-Type']).toBeUndefined();
+    expect((init.body as FormData).get('file')).toBe(photo);
+  });
+
+  it('keeps the status of a rejected photo so the portal can explain it', async () => {
+    stubFetchResponse(413, { statusCode: 413, message: 'Payload Too Large' });
+
+    const error = await uploadPatientPhoto('patient-1', new File(['x'], 'x.png', { type: 'image/png' })).catch(
+      (caught) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(413);
   });
 });

@@ -1,114 +1,97 @@
-"use client"
-
-import { useEffect, useState, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { redirect } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { RoutineHistoryItem, RoutineStatsResponse, HistoryItemSummary, Routine } from "@symma/shared-types";
+import type { RoutineHistoryItem, RoutineHistoryResponse, RoutineStatsResponse, Routine } from "@symma/shared-types";
 import { RoutineStatsCards } from "@/components/analytics/RoutineStatsCards";
-import { SessionHistoryTable } from "@/components/analytics/SessionHistoryTable";
+import { SESSION_HISTORY_PAGE_SIZE, SessionHistoryTable } from "@/components/analytics/SessionHistoryTable";
 import { ProgressChart } from "@/components/analytics/ProgressChart";
 import type { SessionChartPoint, ExerciseOption } from "@/components/analytics/ProgressChart";
+import { ItemThresholdsSummary } from "@/components/routines/item-thresholds-summary";
+import { RoutinePeriod } from "@/components/routines/routine-period";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EnumLabel } from "@/components/ui/enum-label";
-import { Skeleton } from "@/components/ui/skeleton";
-
-import { getRoutine, getRoutineStats, getAllRoutineHistory } from "@/lib/api";
+import { LoadFailure } from "@/components/ui/load-failure";
+import { lastPage } from "@/components/ui/pagination";
+import { getAllRoutineHistory, getPatientRoutine, getRoutineHistory, getRoutineStats } from "@/lib/server/api";
+import { loadPageData } from "@/lib/server/page-data";
 import { getSessionColor } from "@/lib/session-colors";
-import { useApiErrorHandler } from "@/hooks/use-api-error-handler";
-import { useDateFormatter } from "@/hooks/use-date-formatter";
-import { ErrorAlert } from "@/components/ui/error-alert";
+import { hrefWithParams, pageParam, type SearchParamsRecord } from "@/lib/search-params";
 
-type SessionWithColor = RoutineHistoryItem & {
-  color: string;
-  index: number;
-  items: HistoryItemSummary[];
-};
+interface RoutineAnalyticsPageProps {
+  params: Promise<{ id: string; routineId: string }>;
+  searchParams: Promise<SearchParamsRecord>;
+}
 
-export default function RoutineAnalyticsPage() {
-  const params = useParams();
-  const patientId = params.id as string;
-  const routineId = params.routineId as string;
-  const t = useTranslations('common');
-  const [routine, setRoutine] = useState<Routine | null>(null);
-  const [stats, setStats] = useState<RoutineStatsResponse | null>(null);
-  const [history, setHistory] = useState<SessionWithColor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const handleApiError = useApiErrorHandler();
-  const formatDate = useDateFormatter();
+export default async function RoutineAnalyticsPage({ params, searchParams }: RoutineAnalyticsPageProps) {
+  const { id: patientId, routineId } = await params;
+  const query = await searchParams;
+  const page = pageParam(query.page);
 
-  const exercises: ExerciseOption[] = useMemo(() => {
-    const exerciseMap = new Map<string, string>();
-    history.forEach((session) => {
-      session.items.forEach((item) => {
-        if (!exerciseMap.has(item.exerciseId)) {
-          exerciseMap.set(item.exerciseId, item.exerciseName);
-        }
-      });
-    });
-    return Array.from(exerciseMap.entries()).map(([id, name]) => ({ id, name }));
-  }, [history]);
+  const result = await loadPageData(() =>
+    Promise.all([
+      getPatientRoutine(patientId, routineId),
+      getRoutineStats(routineId),
+      getAllRoutineHistory(routineId),
+      getRoutineHistory(routineId, { page, limit: SESSION_HISTORY_PAGE_SIZE }),
+    ]),
+  );
 
-  const chartSessions: SessionChartPoint[] = useMemo(() => history.map((sessionItem) => ({
-    id: sessionItem.id,
-    date: sessionItem.date,
-    score: sessionItem.score,
-    durationSeconds: sessionItem.durationSeconds,
-    color: sessionItem.color,
-    items: sessionItem.items,
-  })), [history]);
+  if (result.status === "failed") {
+    return <LoadFailure error={result.error} className="m-8" />;
+  }
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [routineData, statsData, historyData] = await Promise.all([
-          getRoutine(routineId),
-          getRoutineStats(routineId),
-          getAllRoutineHistory(routineId),
-        ]);
+  const [routine, stats, fullHistory, historyPage] = result.data;
+  const lastHistoryPage = lastPage(historyPage.total, SESSION_HISTORY_PAGE_SIZE);
+  if (page > lastHistoryPage) {
+    redirect(hrefWithParams(`/dashboard/patients/${patientId}/routines/${routineId}`, query, { page: lastHistoryPage }));
+  }
 
-        setRoutine(routineData);
-        setStats(statsData);
-        const colorizedHistory = historyData.map((sessionItem, index) => ({
-          ...sessionItem,
-          color: getSessionColor(index),
-          index,
-        }));
-        setHistory(colorizedHistory);
-      } catch (fetchError) {
-        setError(handleApiError(fetchError));
-      } finally {
-        setLoading(false);
-      }
+  return (
+    <RoutineAnalytics
+      patientId={patientId}
+      routine={routine}
+      stats={stats}
+      fullHistory={fullHistory}
+      historyPage={historyPage}
+      page={page}
+      searchParams={query}
+    />
+  );
+}
+
+function toChartSessions(history: RoutineHistoryItem[]): SessionChartPoint[] {
+  return history.map((session, index) => ({
+    id: session.id,
+    date: session.date,
+    score: session.score,
+    durationSeconds: session.durationSeconds,
+    color: getSessionColor(index),
+    items: session.items,
+  }));
+}
+
+function exercisesPracticed(history: RoutineHistoryItem[]): ExerciseOption[] {
+  const namesById = new Map<string, string>();
+  for (const session of history) {
+    for (const item of session.items) {
+      if (!namesById.has(item.exerciseId)) namesById.set(item.exerciseId, item.exerciseName);
     }
-
-    fetchData();
-  }, [routineId, handleApiError]);
-
-  if (loading) {
-    return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
-        <div className="flex items-center justify-between space-y-2">
-          <Skeleton className="h-8 w-[200px]" />
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Skeleton className="h-[120px]" />
-          <Skeleton className="h-[120px]" />
-          <Skeleton className="h-[120px]" />
-        </div>
-        <Skeleton className="h-[300px]" />
-      </div>
-    );
   }
+  return Array.from(namesById, ([id, name]) => ({ id, name }));
+}
 
-  if (error) {
-    return <ErrorAlert message={error} className="m-8" />;
-  }
+interface RoutineAnalyticsProps {
+  patientId: string;
+  routine: Routine;
+  stats: RoutineStatsResponse;
+  fullHistory: RoutineHistoryItem[];
+  historyPage: RoutineHistoryResponse;
+  page: number;
+  searchParams: SearchParamsRecord;
+}
 
-  if (!stats || !routine) {
-    return <div className="p-8">{t('analytics.noDataAvailable')}</div>;
-  }
+function RoutineAnalytics({ patientId, routine, stats, fullHistory, historyPage, page, searchParams }: RoutineAnalyticsProps) {
+  const t = useTranslations('common');
 
   return (
     <div className="flex-1 space-y-4 p-8 pt-6">
@@ -121,8 +104,7 @@ export default function RoutineAnalyticsPage() {
         </div>
         <div className="flex items-center space-x-2">
           <Badge variant="outline">
-            {formatDate.calendarDate(routine.startDate)} -{" "}
-            {routine.endDate ? formatDate.calendarDate(routine.endDate) : t('routineDetail.present')}
+            <RoutinePeriod routine={routine} />
           </Badge>
           <Badge>
             <EnumLabel enumName="RoutineStatus" value={routine.status} />
@@ -134,7 +116,7 @@ export default function RoutineAnalyticsPage() {
 
       <div className="grid gap-4 md:grid-cols-7">
         <div className="col-span-4 md:col-span-5">
-          <ProgressChart data={stats.chartData} sessions={chartSessions} exercises={exercises} />
+          <ProgressChart data={stats.chartData} sessions={toChartSessions(fullHistory)} exercises={exercisesPracticed(fullHistory)} />
         </div>
         <div className="col-span-4 md:col-span-2">
           <Card className="h-full">
@@ -150,6 +132,7 @@ export default function RoutineAnalyticsPage() {
                       <p className="text-xs text-muted-foreground">
                         {t('analytics.setsByReps', { sets: item.sets, reps: item.repsPerSet })}
                       </p>
+                      <ItemThresholdsSummary item={item} className="text-xs text-muted-foreground" />
                     </div>
                   </div>
                 ))}
@@ -159,7 +142,14 @@ export default function RoutineAnalyticsPage() {
         </div>
       </div>
 
-      <SessionHistoryTable patientId={patientId} routineId={routineId} />
+      <SessionHistoryTable
+        patientId={patientId}
+        routineId={routine.id}
+        sessions={historyPage.data}
+        page={page}
+        total={historyPage.total}
+        searchParams={searchParams}
+      />
     </div>
   );
 }

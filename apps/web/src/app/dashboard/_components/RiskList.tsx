@@ -1,16 +1,10 @@
-'use client';
-
 import Link from 'next/link';
 import React from 'react';
 import { useTranslations } from 'next-intl';
+import type { AtRiskPatientResponse } from '@symma/shared-types';
+import { PatientAvatar } from '@/components/patients/patient-avatar';
 
-interface AtRiskPatient {
-  id: string;
-  name: string;
-  daysInactive: number;
-}
-
-export function RiskList({ patients }: { patients: AtRiskPatient[] }) {
+export function RiskList({ patients }: { patients: AtRiskPatientResponse[] }) {
   const t = useTranslations('common');
 
   if (patients.length === 0) {
@@ -45,9 +39,11 @@ export function RiskList({ patients }: { patients: AtRiskPatient[] }) {
             className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors group"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center text-teal-700 font-bold text-sm border border-teal-100">
-                {patient.name.split(' ').map((n) => n.charAt(0)).join('').slice(0, 2).toUpperCase()}
-              </div>
+              <PatientAvatar
+                name={patient.name}
+                photoUrl={patient.photoUrl}
+                className="w-10 h-10 bg-teal-50 text-teal-700 text-sm border border-teal-100"
+              />
               <div>
                 <p className="font-semibold text-[#0d1b1a] group-hover:text-brand transition-colors">{patient.name}</p>
                 <p className="text-xs text-gray-500">{t('dashboard.activeRoutine')}</p>

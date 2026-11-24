@@ -126,7 +126,7 @@
     "allCompliant": "All active patients are compliant",
     "noAlertsGreatJob": "No alerts right now. Great job!",
     "activeRoutine": "Active routine",
-    "daysInactive": "{count} Days",
+    "daysInactive": "{count, plural, one {# Day} other {# Days}}",
     "inactive": "Inactive"
   },
   "patients": {
@@ -177,7 +177,15 @@
     "exercisesLocked": "Exercises are locked to preserve historical data. Clone this routine to make changes.",
     "removeExercise": "Remove exercise",
     "draftNotice": "This routine is a draft: the patient does not receive it until you activate it from the routine list.",
-    "replacesActiveNotice": "Once saved, the patient receives it immediately and their current active routine moves to history."
+    "replacesActiveNotice": "Once saved, the patient receives it immediately and their current active routine moves to history.",
+    "advanced": "Advanced",
+    "engageThreshold": "Engage threshold (%)",
+    "releaseThreshold": "Release threshold (%)",
+    "thresholdHint": "Percentage of the patient's calibrated target. Leave empty to use the default ({engage} and {release}).",
+    "thresholdsSummary": "Engage {engage} · Release {release}",
+    "defaultThreshold": "default",
+    "fixThresholds": "Fix the highlighted thresholds before saving.",
+    "cloneName": "{name} (Copy)"
   },
   "gender": {
     "male": "Male",
@@ -245,7 +253,8 @@
     "activateReplacesActive": "The active routine \"{active}\" will be archived and the patient will no longer see it. From now on the patient will receive \"{name}\" in the app.",
     "activateFirst": "The patient will start receiving \"{name}\" in the app.",
     "confirmActivateAndArchive": "Activate and archive current",
-    "confirmActivate": "Activate routine"
+    "confirmActivate": "Activate routine",
+    "dateRange": "{start} – {end}"
   },
   "patientLayout": {
     "loading": "Loading...",
@@ -270,7 +279,7 @@
     "averageAccuracy": "Average gesture accuracy",
     "overallPerformance": "Overall performance score",
     "currentStreak": "Current streak",
-    "days": "{count} Days",
+    "days": "{count, plural, one {# Day} other {# Days}}",
     "consecutiveActivity": "Consecutive activity",
     "performanceTrend": "Performance trend",
     "repetitions": "Repetitions",
@@ -346,5 +355,17 @@
     "changes": "Any change to this notice will be published on this page.",
     "link": "Privacy notice",
     "back": "Back"
+  },
+  "patientPhoto": {
+    "alt": "Photo of {name}",
+    "upload": "Upload photo",
+    "replace": "Change photo",
+    "remove": "Remove photo",
+    "uploading": "Uploading…",
+    "removing": "Removing…",
+    "confirmRemove": "Remove {name}'s photo?",
+    "invalidType": "The photo must be a JPG, PNG or WebP image.",
+    "tooLarge": "The photo cannot be larger than 2 MB.",
+    "storageUnavailable": "Photo storage is not available right now. Try again later."
   }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseISO, startOfDay } from 'date-fns';
+import { todayInAppTimeZone } from '@/lib/calendar-day';
 
 const LOCAL_PHONE_DIGITS = 10;
 
@@ -14,7 +14,7 @@ export const patientFormSchema = z.object({
   dateOfBirth: z
     .string()
     .min(1, 'dateOfBirthRequired')
-    .refine((value) => parseISO(value) <= startOfDay(new Date()), 'pastDate'),
+    .refine((value) => value <= todayInAppTimeZone(), 'pastDate'),
   gender: z.string(),
   phoneNumber: optionalPhone,
   diagnosis: z.string(),

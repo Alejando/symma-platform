@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { patientFormSchema, type PatientFormValues } from './patient-form';
 import { toFieldErrors } from './field-errors';
 
@@ -53,3 +53,17 @@ describe('patientFormSchema', () => {
     });
   });
 });
+
+describe('patientFormSchema birth date in the application time zone', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('treats the UTC date as tomorrow on an evening in Mexico City', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-23T02:30:00Z'), toFake: ['Date'] });
+
+    expect(fieldErrorsOf({ ...validPatient, dateOfBirth: '2026-11-22' })).toEqual({});
+    expect(fieldErrorsOf({ ...validPatient, dateOfBirth: '2026-11-23' })).toEqual({ dateOfBirth: 'pastDate' });
+  });
+});
+

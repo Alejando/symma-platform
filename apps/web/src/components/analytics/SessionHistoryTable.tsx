@@ -1,50 +1,31 @@
-"use client"
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Eye } from "lucide-react";
 import type { RoutineHistoryItem } from "@symma/shared-types";
-import { getRoutineHistory } from "@/lib/api";
 import { usePercentFormatter } from "@/hooks/use-percent-formatter";
-import { useApiErrorHandler } from "@/hooks/use-api-error-handler";
 import { useDateFormatter } from "@/hooks/use-date-formatter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert } from "@/components/ui/error-alert";
 import { Pagination } from "@/components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { SearchParamsRecord } from "@/lib/search-params";
 
 export const SESSION_HISTORY_PAGE_SIZE = 20;
 
 interface SessionHistoryTableProps {
   patientId: string;
   routineId: string;
+  sessions: RoutineHistoryItem[];
+  page: number;
+  total: number;
+  searchParams?: SearchParamsRecord;
 }
 
-export function SessionHistoryTable({ patientId, routineId }: SessionHistoryTableProps) {
+export function SessionHistoryTable({ patientId, routineId, sessions, page, total, searchParams }: SessionHistoryTableProps) {
   const t = useTranslations('common');
   const formatPercent = usePercentFormatter();
-  const handleApiError = useApiErrorHandler();
   const formatDate = useDateFormatter();
-  const [page, setPage] = useState(1);
-  const [sessions, setSessions] = useState<RoutineHistoryItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function loadPage() {
-      setError(null);
-      try {
-        const result = await getRoutineHistory(routineId, { page, limit: SESSION_HISTORY_PAGE_SIZE });
-        setSessions(result.data);
-        setTotal(result.total);
-      } catch (loadError) {
-        setError(handleApiError(loadError));
-      }
-    }
-    loadPage();
-  }, [routineId, page, handleApiError]);
+  const routinePath = `/dashboard/patients/${patientId}/routines/${routineId}`;
 
   return (
     <Card>
@@ -52,7 +33,6 @@ export function SessionHistoryTable({ patientId, routineId }: SessionHistoryTabl
         <CardTitle>{t('analytics.sessionHistory')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ErrorAlert message={error} />
         <Table>
           <TableHeader>
             <TableRow>
@@ -70,7 +50,7 @@ export function SessionHistoryTable({ patientId, routineId }: SessionHistoryTabl
                 <TableCell>{formatPercent(session.score)}</TableCell>
                 <TableCell className="text-right">
                   <Button asChild size="icon" variant="ghost" title={t('analytics.viewDetails')}>
-                    <Link href={`/dashboard/patients/${patientId}/routines/${routineId}/sessions/${session.id}`}>
+                    <Link href={`${routinePath}/sessions/${session.id}`}>
                       <Eye className="h-4 w-4" />
                     </Link>
                   </Button>
@@ -79,7 +59,13 @@ export function SessionHistoryTable({ patientId, routineId }: SessionHistoryTabl
             ))}
           </TableBody>
         </Table>
-        <Pagination page={page} limit={SESSION_HISTORY_PAGE_SIZE} total={total} onPageChange={setPage} />
+        <Pagination
+          page={page}
+          limit={SESSION_HISTORY_PAGE_SIZE}
+          total={total}
+          pathname={routinePath}
+          searchParams={searchParams}
+        />
       </CardContent>
     </Card>
   );

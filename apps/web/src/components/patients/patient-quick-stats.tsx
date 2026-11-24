@@ -1,13 +1,8 @@
-'use client';
-
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { PatientStatsResponse } from '@symma/shared-types';
-import { getPatientStats } from '@/lib/api';
 import { usePercentFormatter } from '@/hooks/use-percent-formatter';
-import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
 import { useDateFormatter } from '@/hooks/use-date-formatter';
-import { ErrorAlert } from '@/components/ui/error-alert';
+import { LoadFailure } from '@/components/ui/load-failure';
 
 interface StatTileProps {
   icon: string;
@@ -30,31 +25,20 @@ function StatTile({ icon, label, value, emptyText }: StatTileProps) {
   );
 }
 
-export function PatientQuickStats({ patientId }: { patientId: string }) {
+export type PatientStatsResult = { stats: PatientStatsResponse } | { error: unknown };
+
+export function PatientQuickStats({ result }: { result: PatientStatsResult }) {
   const t = useTranslations('common');
   const formatPercent = usePercentFormatter();
-  const handleApiError = useApiErrorHandler();
   const formatDate = useDateFormatter();
-  const [stats, setStats] = useState<PatientStatsResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function loadStats() {
-      try {
-        setStats(await getPatientStats(patientId));
-      } catch (loadError) {
-        setError(handleApiError(loadError));
-      }
-    }
-    loadStats();
-  }, [patientId, handleApiError]);
+  const stats = 'stats' in result ? result.stats : null;
 
   return (
     <div className="bg-white border border-[#e7f3f2] rounded-xl p-4 md:p-6 shadow-sm">
       <h3 className="text-base md:text-lg font-semibold text-[#0d1b1a] mb-3 md:mb-4">
         {t('patientDetail.quickStats')}
       </h3>
-      <ErrorAlert message={error} />
+      {'error' in result && <LoadFailure error={result.error} />}
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatTile

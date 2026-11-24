@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, NetworkError, describeApiError } from './errors';
+import { ApiError, NetworkError, describeApiError, throwIfNotOk } from './errors';
 
 const translate = (key: string) => `errors.${key}`;
 
@@ -33,5 +33,20 @@ describe('describeApiError', () => {
 
   it('falls back to a generic message for unknown errors', () => {
     expect(describeApiError('unexpected', translate)).toBe('errors.generic');
+  });
+});
+
+describe('throwIfNotOk', () => {
+  it('keeps the machine-readable code of an API error', async () => {
+    const response = new Response(
+      JSON.stringify({ statusCode: 409, message: 'Correo en uso', code: 'PATIENT_EMAIL_IN_USE' }),
+      { status: 409 },
+    );
+
+    await expect(throwIfNotOk(response)).rejects.toMatchObject({
+      status: 409,
+      message: 'Correo en uso',
+      code: 'PATIENT_EMAIL_IN_USE',
+    });
   });
 });

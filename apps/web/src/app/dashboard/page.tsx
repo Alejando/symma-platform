@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { getDashboardStatsForCurrentUser } from '@/lib/server/api';
 import { AuthenticationError, describeApiError } from '@/lib/errors';
+import { hourInAppTimeZone } from '@/lib/calendar-day';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { DashboardStatsResponse } from '@symma/shared-types';
 import { ErrorAlert } from '@/components/ui/error-alert';
@@ -38,7 +39,7 @@ export default async function DashboardPage() {
   });
 
   const getGreeting = () => {
-    const hour = new Date().getHours();
+    const hour = hourInAppTimeZone();
     if (hour < 12) return t('dashboard.goodMorning', { name: firstName });
     if (hour < 18) return t('dashboard.goodAfternoon', { name: firstName });
     return t('dashboard.goodEvening', { name: firstName });

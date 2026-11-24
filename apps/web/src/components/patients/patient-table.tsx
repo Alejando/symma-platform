@@ -7,15 +7,12 @@ import type { Patient } from '@symma/shared-types';
 import { formatPhoneNumber } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useDateFormatter } from '@/hooks/use-date-formatter';
+import { PatientAvatar } from './patient-avatar';
 
 interface PatientTableProps {
   patients: Patient[];
   onEdit: (patient: Patient) => void;
   onDelete: (patient: Patient) => void;
-}
-
-function getInitials(firstName: string, lastName: string): string {
-  return `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase();
 }
 
 function getStatusBadge(status: string) {
@@ -74,11 +71,11 @@ export function PatientTable({ patients, onEdit, onDelete }: PatientTableProps) 
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
                     <Link href={`/dashboard/patients/${patient.id}`} className="group flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-brand/20 flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105">
-                        <span className="text-brand font-bold text-sm">
-                          {getInitials(patient.firstName, patient.lastName)}
-                        </span>
-                      </div>
+                      <PatientAvatar
+                        name={`${patient.firstName} ${patient.lastName}`}
+                        photoUrl={patient.photoUrl}
+                        className="h-10 w-10 bg-brand/20 text-sm transition-transform group-hover:scale-105"
+                      />
                       <div>
                         <p className="font-medium text-gray-900 group-hover:text-brand transition-colors">
                           {patient.firstName} {patient.lastName}
@@ -94,7 +91,7 @@ export function PatientTable({ patients, onEdit, onDelete }: PatientTableProps) 
                   <span className="text-sm text-gray-600">{patient.email}</span>
                 </td>
                 <td className="px-6 py-4">
-                  <span className="text-sm text-gray-600">{patient.dateOfBirth ? formatDate.mediumDate(patient.dateOfBirth) : t('labels.notAvailable')}</span>
+                  <span className="text-sm text-gray-600">{patient.dateOfBirth ? formatDate.calendarDate(patient.dateOfBirth) : t('labels.notAvailable')}</span>
                 </td>
                 <td className="px-6 py-4">
                   <span
@@ -150,11 +147,11 @@ export function PatientTable({ patients, onEdit, onDelete }: PatientTableProps) 
             className="bg-white rounded-xl border border-[#e7f3f2] p-4"
           >
             <div className="flex items-start gap-3">
-              <div className="h-12 w-12 rounded-full bg-brand/20 flex items-center justify-center flex-shrink-0">
-                <span className="text-brand font-bold">
-                  {getInitials(patient.firstName, patient.lastName)}
-                </span>
-              </div>
+              <PatientAvatar
+                name={`${patient.firstName} ${patient.lastName}`}
+                photoUrl={patient.photoUrl}
+                className="h-12 w-12 bg-brand/20"
+              />
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -174,7 +171,7 @@ export function PatientTable({ patients, onEdit, onDelete }: PatientTableProps) 
                   </span>
                 </div>
                 <div className="mt-2 flex items-center gap-4 text-xs text-gray-500">
-                  <span>{patient.dateOfBirth ? formatDate.mediumDate(patient.dateOfBirth) : t('labels.notAvailable')}</span>
+                  <span>{patient.dateOfBirth ? formatDate.calendarDate(patient.dateOfBirth) : t('labels.notAvailable')}</span>
                   {patient.diagnosis && (
                     <span className="truncate">{patient.diagnosis}</span>
                   )}

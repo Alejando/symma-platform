@@ -1,116 +1,39 @@
-'use client';
-
-import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { getPatientRoutines, cloneRoutine, deleteRoutine, activateRoutine } from '@/lib/api';
 import type { Routine } from '@symma/shared-types';
-import { Button } from '@/components/ui/button';
+import { getPatientRoutines } from '@/lib/server/api';
+import { loadPageData } from '@/lib/server/page-data';
 import { EnumLabel } from '@/components/ui/enum-label';
-import { ErrorAlert } from '@/components/ui/error-alert';
-import { ActivateRoutineDialog } from '@/components/routines/activate-routine-dialog';
-import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
+import { LoadFailure } from '@/components/ui/load-failure';
+import { ActiveRoutineActions, DraftRoutineActions } from '@/components/routines/routine-actions';
+import { RoutinePeriod } from '@/components/routines/routine-period';
 import { useDateFormatter } from '@/hooks/use-date-formatter';
+import { storedCalendarDay, todayInAppTimeZone } from '@/lib/calendar-day';
 
-export default function PatientRoutinesPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
-  const router = useRouter();
-  const t = useTranslations('common');
-  const [routines, setRoutines] = useState<Routine[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [draftToActivate, setDraftToActivate] = useState<Routine | null>(null);
-  const [activationError, setActivationError] = useState<string | null>(null);
-  const handleApiError = useApiErrorHandler();
-  const formatDate = useDateFormatter();
+export default async function PatientRoutinesPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const result = await loadPageData(() => getPatientRoutines(id));
 
-  const loadRoutines = useCallback(async () => {
-    try {
-      setRoutines(await getPatientRoutines(id));
-    } catch (loadError) {
-      setError(handleApiError(loadError));
-    } finally {
-      setLoading(false);
-    }
-  }, [id, handleApiError]);
-
-  useEffect(() => {
-    loadRoutines();
-  }, [loadRoutines]);
-
-  const handleClone = async (routineId: string) => {
-    setActionLoading(routineId);
-    setError(null);
-    try {
-      const cloned = await cloneRoutine(routineId);
-      router.push(`/dashboard/patients/${id}/routines/${cloned.id}/edit`);
-    } catch (cloneError) {
-      setError(handleApiError(cloneError));
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleDelete = async (routineId: string, routineName: string) => {
-    if (!confirm(t('routineDetail.confirmDeleteRoutine', { name: routineName }))) return;
-
-    setActionLoading(routineId);
-    setError(null);
-    try {
-      await deleteRoutine(routineId);
-      await loadRoutines();
-    } catch (deleteError) {
-      setError(handleApiError(deleteError));
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const openActivation = (draft: Routine) => {
-    setActivationError(null);
-    setDraftToActivate(draft);
-  };
-
-  const confirmActivation = async () => {
-    if (!draftToActivate) return;
-    setActionLoading(draftToActivate.id);
-    setActivationError(null);
-    try {
-      await activateRoutine(draftToActivate.id);
-      setDraftToActivate(null);
-      await loadRoutines();
-    } catch (activateError) {
-      setActivationError(handleApiError(activateError));
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
-      </div>
-    );
+  if (result.status === 'failed') {
+    return <LoadFailure error={result.error} />;
   }
+
+  return <PatientRoutines patientId={id} routines={result.data} />;
+}
+
+function PatientRoutines({ patientId: id, routines }: { patientId: string; routines: Routine[] }) {
+  const t = useTranslations('common');
+  const formatDate = useDateFormatter();
 
   const currentActiveRoutine = routines.find((r) => r.status === 'ACTIVE') ?? null;
   const draftRoutines = routines.filter((r) => r.status === 'DRAFT');
-  const activeRoutines = routines.filter((r) => r.status === 'ACTIVE' && (!r.endDate || new Date(r.endDate) > new Date()));
-  const historyRoutines = routines.filter(
-    (r) => r.status === 'ARCHIVED' || (r.status === 'ACTIVE' && r.endDate && new Date(r.endDate) <= new Date()),
-  );
+  const today = todayInAppTimeZone();
+  const hasEnded = (routine: Routine) => !!routine.endDate && storedCalendarDay(routine.endDate) < today;
+  const activeRoutines = routines.filter((r) => r.status === 'ACTIVE' && !hasEnded(r));
+  const historyRoutines = routines.filter((r) => r.status === 'ARCHIVED' || (r.status === 'ACTIVE' && hasEnded(r)));
 
   return (
     <div className="space-y-6 md:space-y-8 max-w-5xl mx-auto">
-      <ErrorAlert message={error} />
-
       {/* Active Routine Section */}
       <section>
         <h2 className="text-base md:text-lg font-semibold text-[#0d1b1a] mb-3 md:mb-4">{t('routineDetail.activeRoutine')}</h2>
@@ -165,36 +88,7 @@ export default function PatientRoutinesPage({
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="border-t border-[#e7f3f2] pt-3 md:pt-4 mt-3 md:mt-4 flex flex-wrap items-center gap-2 md:gap-3">
-                  <Link
-                    href={`/dashboard/patients/${id}/routines/${routine.id}/edit`}
-                    className="inline-flex items-center gap-1 px-2 md:px-3 py-1.5 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">edit</span>
-                    <span className="hidden sm:inline">{t('buttons.edit')}</span>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleClone(routine.id)}
-                    disabled={actionLoading === routine.id}
-                    className="text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">content_copy</span>
-                    <span className="hidden sm:inline">{t('routineDetail.clone')}</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(routine.id, routine.name)}
-                    disabled={actionLoading === routine.id}
-                    className="text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 ml-auto"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">delete</span>
-                    <span className="hidden sm:inline">{t('buttons.delete')}</span>
-                  </Button>
-                </div>
+                <ActiveRoutineActions routine={routine} />
               </div>
             ))}
           </div>
@@ -226,50 +120,12 @@ export default function PatientRoutinesPage({
                     </div>
                     <p className="text-sm text-gray-600">{t('routineDetail.draftExplanation')}</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Link
-                      href={`/dashboard/patients/${id}/routines/${routine.id}/edit`}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">edit</span>
-                      {t('buttons.edit')}
-                    </Link>
-                    <Button
-                      size="sm"
-                      onClick={() => openActivation(routine)}
-                      disabled={actionLoading === routine.id}
-                      className="bg-brand hover:bg-brand-hover text-white text-sm font-semibold"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">play_circle</span>
-                      {t('routineDetail.activate')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDelete(routine.id, routine.name)}
-                      disabled={actionLoading === routine.id}
-                      className="text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">delete</span>
-                      <span className="hidden sm:inline">{t('buttons.delete')}</span>
-                    </Button>
-                  </div>
+                  <DraftRoutineActions draft={routine} currentActive={currentActiveRoutine} />
                 </div>
               </div>
             ))}
           </div>
         </section>
-      )}
-
-      {draftToActivate && (
-        <ActivateRoutineDialog
-          draft={draftToActivate}
-          currentActive={currentActiveRoutine}
-          pending={actionLoading === draftToActivate.id}
-          error={activationError}
-          onConfirm={confirmActivation}
-          onCancel={() => setDraftToActivate(null)}
-        />
       )}
 
       {/* History Section */}
@@ -308,8 +164,7 @@ export default function PatientRoutinesPage({
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-500">
-                        {formatDate.calendarDate(routine.startDate)} -{' '}
-                        {routine.endDate ? formatDate.calendarDate(routine.endDate) : t('routineDetail.present')}
+                        <RoutinePeriod routine={routine} />
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -353,7 +208,7 @@ export default function PatientRoutinesPage({
                       {routine.name}
                     </Link>
                     <p className="text-xs text-gray-500 mt-1">
-                      {formatDate.calendarDate(routine.startDate)} - {routine.endDate ? formatDate.calendarDate(routine.endDate) : t('routineDetail.present')}
+                      <RoutinePeriod routine={routine} />
                     </p>
                   </div>
                   <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-gray-100 text-gray-800 shrink-0">
