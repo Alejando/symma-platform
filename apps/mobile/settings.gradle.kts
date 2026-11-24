@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Symma"
-include(":app")
+include(":presentation", ":domain", ":data", ":core")
