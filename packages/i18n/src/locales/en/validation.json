@@ -14,7 +14,6 @@
   "pastDate": "Date must be in the past",
   "firstNameRequired": "First name is required",
   "lastNameRequired": "Last name is required",
-  "emailRequired": "Email is required",
   "dateOfBirthRequired": "Date of birth is required",
   "phoneDigits": "Phone number must have 10 digits",
   "keyNameRequired": "Key name is required",

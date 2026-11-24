@@ -14,6 +14,9 @@ export default async function PrivacyNoticePage() {
   return (
     <main className="min-h-screen bg-[#f6f8f8] px-4 py-10">
       <article className="mx-auto max-w-3xl rounded-xl border border-slate-100 bg-white p-8 shadow-sm space-y-6">
+        <p role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          {t('demoNotice')}
+        </p>
         <h1 className="text-3xl font-bold text-[#0d1b1a]">{t('title')}</h1>
         <p className="text-gray-700">{t('intro')}</p>
         {SECTIONS.map((section) => (

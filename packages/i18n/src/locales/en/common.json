@@ -78,6 +78,7 @@
     "error": "An error occurred",
     "confirmDelete": "Are you sure you want to delete this item?",
     "invalidCredentials": "Invalid email or password",
+    "tooManyLoginAttempts": "Too many failed attempts. Try again in 15 minutes.",
     "errorOccurred": "An error occurred. Please try again.",
     "noExercisesFound": "No exercises match the selected filters.",
     "noPatientsYet": "No patients yet",
@@ -149,6 +150,7 @@
     "firstNamePlaceholder": "E.g., Anna",
     "lastNamePlaceholder": "E.g., Lopez",
     "emailPlaceholder": "patient@email.com",
+    "noEmail": "No email",
     "phonePlaceholder": "xxx-xxx-xxxx"
   },
   "exercises": {
@@ -340,6 +342,7 @@
   },
   "privacy": {
     "title": "Privacy notice",
+    "demoNotice": "Demo version: this notice is illustrative text for an academic demonstration prototype and has no legal validity.",
     "intro": "Symma is a facial paralysis rehabilitation platform. This notice describes how the personal data of the patients and specialists who use it is processed, in accordance with the Mexican Federal Law on the Protection of Personal Data Held by Private Parties (LFPDPPP).",
     "controllerTitle": "Data controller",
     "controller": "The specialist or clinic that registers the patient in Symma is the controller of their personal data.",
@@ -353,7 +356,7 @@
     "rights": "The data subject may request access, rectification, cancellation or opposition to the processing of their data, and may revoke their consent, by contacting the responsible specialist or clinic.",
     "changesTitle": "Changes to this notice",
     "changes": "Any change to this notice will be published on this page.",
-    "link": "Privacy notice",
+    "link": "Privacy notice (demo)",
     "back": "Back"
   },
   "patientPhoto": {

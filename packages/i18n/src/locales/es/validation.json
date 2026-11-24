@@ -14,7 +14,6 @@
   "pastDate": "La fecha debe estar en el pasado",
   "firstNameRequired": "El nombre es obligatorio",
   "lastNameRequired": "El apellido es obligatorio",
-  "emailRequired": "El correo es obligatorio",
   "dateOfBirthRequired": "La fecha de nacimiento es obligatoria",
   "phoneDigits": "El teléfono debe tener 10 dígitos",
   "keyNameRequired": "El nombre clave es obligatorio",

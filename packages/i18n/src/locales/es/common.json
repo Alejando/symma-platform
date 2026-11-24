@@ -78,6 +78,7 @@
     "error": "Ha ocurrido un error",
     "confirmDelete": "¿Estás seguro de que deseas eliminar este elemento?",
     "invalidCredentials": "Correo o contraseña inválidos",
+    "tooManyLoginAttempts": "Demasiados intentos fallidos. Intenta de nuevo en 15 minutos.",
     "errorOccurred": "Ha ocurrido un error. Por favor intenta de nuevo.",
     "noExercisesFound": "No se encontraron ejercicios con los filtros aplicados.",
     "noPatientsYet": "Aún no hay pacientes",
@@ -149,6 +150,7 @@
     "firstNamePlaceholder": "Ej., Ana",
     "lastNamePlaceholder": "Ej., López",
     "emailPlaceholder": "paciente@correo.com",
+    "noEmail": "Sin correo",
     "phonePlaceholder": "xxx-xxx-xxxx"
   },
   "exercises": {
@@ -340,6 +342,7 @@
   },
   "privacy": {
     "title": "Aviso de privacidad",
+    "demoNotice": "Versión de demostración: este aviso es un texto ilustrativo de un prototipo académico de demostración y no tiene validez legal.",
     "intro": "Symma es una plataforma de rehabilitación de parálisis facial. Este aviso describe cómo se tratan los datos personales de los pacientes y especialistas que la utilizan, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).",
     "controllerTitle": "Responsable del tratamiento",
     "controller": "El especialista o la clínica que registra al paciente en Symma es el responsable del tratamiento de sus datos personales.",
@@ -353,7 +356,7 @@
     "rights": "El titular puede solicitar el acceso, rectificación, cancelación u oposición al tratamiento de sus datos, así como revocar su consentimiento, dirigiéndose al especialista o a la clínica responsable.",
     "changesTitle": "Cambios a este aviso",
     "changes": "Cualquier modificación a este aviso se publicará en esta misma página.",
-    "link": "Aviso de privacidad",
+    "link": "Aviso de privacidad (demo)",
     "back": "Volver"
   },
   "patientPhoto": {

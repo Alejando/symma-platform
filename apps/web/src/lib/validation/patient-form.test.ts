@@ -31,9 +31,13 @@ describe('patientFormSchema', () => {
     expect(fieldErrorsOf({ ...validPatient, firstName: '', lastName: ' ', email: '', dateOfBirth: '' })).toEqual({
       firstName: 'firstNameRequired',
       lastName: 'lastNameRequired',
-      email: 'emailRequired',
       dateOfBirth: 'dateOfBirthRequired',
     });
+  });
+
+  it('accepts a patient without email, blank or only spaces, as an empty email', () => {
+    const result = patientFormSchema.safeParse({ ...validPatient, email: '   ' });
+    expect(result.success && result.data.email).toBe('');
   });
 
   it('rejects malformed emails, incomplete phones and future birth dates', () => {

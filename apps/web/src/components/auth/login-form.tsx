@@ -6,6 +6,7 @@ import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { TOO_MANY_LOGIN_ATTEMPTS } from '@/lib/login-errors';
 
 export function LoginForm() {
   const router = useRouter();
@@ -28,7 +29,9 @@ export function LoginForm() {
         redirect: false,
       });
 
-      if (result?.error) {
+      if (result?.code === TOO_MANY_LOGIN_ATTEMPTS) {
+        setError(t('messages.tooManyLoginAttempts'));
+      } else if (result?.error) {
         setError(t('messages.invalidCredentials'));
       } else {
         router.push('/dashboard');
@@ -45,7 +48,7 @@ export function LoginForm() {
     <form onSubmit={handleSubmit} className="px-8 pb-10 flex flex-col gap-5">
       {/* Error Message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-lg">
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-lg">
           {error}
         </div>
       )}

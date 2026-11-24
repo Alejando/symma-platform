@@ -47,6 +47,22 @@ describe('proxyToBackend', () => {
     expect(new TextDecoder().decode(init.body)).toBe('{"firstName":"Ana"}');
   });
 
+  it('forwards the end user address the portal received, and none when there is none', async () => {
+    const fetchMock = vi.fn<(url: string, init: RequestInit & { headers: Headers }) => Promise<Response>>(() =>
+      Promise.resolve(Response.json([])),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await proxyToBackend(
+      new Request(`${PORTAL_URL}/patients`, { headers: { 'X-Forwarded-For': '203.0.113.7' } }),
+      ['patients'],
+    );
+    await proxyToBackend(new Request(`${PORTAL_URL}/patients`), ['patients']);
+
+    const forwardedFor = fetchMock.mock.calls.map(([, init]) => init.headers.get('X-Forwarded-For'));
+    expect(forwardedFor).toEqual(['203.0.113.7', null]);
+  });
+
   it('forwards a multipart upload byte for byte with its boundary', async () => {
     const fetchMock = upstreamReturns(Response.json({ photoUrl: 'https://storage.test/p.png' }));
     const form = new FormData();

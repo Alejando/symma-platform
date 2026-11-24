@@ -10,7 +10,10 @@ const optionalPhone = z
 export const patientFormSchema = z.object({
   firstName: z.string().trim().min(1, 'firstNameRequired'),
   lastName: z.string().trim().min(1, 'lastNameRequired'),
-  email: z.string().trim().min(1, 'emailRequired').pipe(z.email('invalidEmail')),
+  email: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || z.email().safeParse(value).success, 'invalidEmail'),
   dateOfBirth: z
     .string()
     .min(1, 'dateOfBirthRequired')

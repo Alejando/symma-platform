@@ -32,7 +32,7 @@
     "accessCodeExhausted": "No se pudo generar un código de acceso único, intenta de nuevo",
     "photoRequired": "Selecciona una imagen para la foto",
     "photoInvalidType": "La foto debe ser una imagen JPEG, PNG o WebP",
-    "emailInUse": "Este correo electrónico ya está registrado para otro paciente"
+    "emailInUse": "Ya tienes otro paciente con este correo electrónico"
   },
   "routines": {
     "notFound": "Rutina no encontrada",

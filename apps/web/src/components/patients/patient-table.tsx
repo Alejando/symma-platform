@@ -88,7 +88,9 @@ export function PatientTable({ patients, onEdit, onDelete }: PatientTableProps) 
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <span className="text-sm text-gray-600">{patient.email}</span>
+                  <span className={`text-sm ${patient.email ? 'text-gray-600' : 'text-gray-400 italic'}`}>
+                    {patient.email ?? t('patients.noEmail')}
+                  </span>
                 </td>
                 <td className="px-6 py-4">
                   <span className="text-sm text-gray-600">{patient.dateOfBirth ? formatDate.calendarDate(patient.dateOfBirth) : t('labels.notAvailable')}</span>
@@ -160,7 +162,9 @@ export function PatientTable({ patients, onEdit, onDelete }: PatientTableProps) 
                         {patient.firstName} {patient.lastName}
                       </h3>
                     </Link>
-                    <p className="text-sm text-gray-500 truncate">{patient.email}</p>
+                    <p className={`text-sm truncate ${patient.email ? 'text-gray-500' : 'text-gray-400 italic'}`}>
+                      {patient.email ?? t('patients.noEmail')}
+                    </p>
                   </div>
                   <span
                     className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(

@@ -32,7 +32,7 @@
     "accessCodeExhausted": "Could not generate a unique access code, please try again",
     "photoRequired": "Select an image for the photo",
     "photoInvalidType": "The photo must be a JPEG, PNG or WebP image",
-    "emailInUse": "This email is already registered to another patient"
+    "emailInUse": "You already have another patient with this email"
   },
   "routines": {
     "notFound": "Routine not found",

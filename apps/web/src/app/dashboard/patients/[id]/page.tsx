@@ -83,7 +83,7 @@ function PatientOverview({ patient, stats, hasAccessCode, accessStatusError }: P
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
           <LabelValue label={t('labels.firstName')} value={patient.firstName} />
           <LabelValue label={t('labels.lastName')} value={patient.lastName} />
-          <LabelValue label={t('labels.email')} value={patient.email} />
+          <LabelValue label={t('labels.email')} value={patient.email ?? t('patients.noEmail')} />
           <LabelValue label={t('patientDetail.phone')} value={formatPhoneNumber(patient.phoneNumber)} />
           <LabelValue
             label={t('labels.dateOfBirth')}

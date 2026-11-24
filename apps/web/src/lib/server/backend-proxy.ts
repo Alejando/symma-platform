@@ -1,5 +1,5 @@
 import { readApiAccessToken } from './api-access-token';
-import { backendRequestHeaders, backendUrl } from './backend';
+import { backendRequestHeaders, backendUrl, forwardClientAddress } from './backend';
 
 const METHODS_WITHOUT_BODY = new Set(['GET', 'HEAD']);
 const STATUSES_WITHOUT_BODY = new Set([204, 205, 304]);
@@ -48,7 +48,10 @@ export async function proxyToBackend(request: Request, pathSegments: string[]): 
     return emptyResponse(401);
   }
 
-  const headers = backendRequestHeaders(accessToken, request.headers.get('accept-language'));
+  const headers = forwardClientAddress(
+    request.headers,
+    backendRequestHeaders(accessToken, request.headers.get('accept-language')),
+  );
   const contentType = request.headers.get('content-type');
   if (contentType) {
     headers.set('Content-Type', contentType);

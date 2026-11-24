@@ -12,3 +12,15 @@ export function backendRequestHeaders(accessToken: string, acceptLanguage: strin
   }
   return headers;
 }
+
+/**
+ * The API limits logins per client address and only sees this server's, so the end user's address
+ * travels in X-Forwarded-For. The API honours it only from proxies listed in its TRUST_PROXY.
+ */
+export function forwardClientAddress(incoming: Headers, outgoing: Headers): Headers {
+  const forwardedFor = incoming.get('x-forwarded-for');
+  if (forwardedFor) {
+    outgoing.set('X-Forwarded-For', forwardedFor);
+  }
+  return outgoing;
+}

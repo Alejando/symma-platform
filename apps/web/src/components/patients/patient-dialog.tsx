@@ -123,7 +123,7 @@ function PatientForm({ onClose, patient, onSubmit }: Omit<PatientDialogProps, 'i
     const data: CreatePatientDto = {
       firstName: values.firstName,
       lastName: values.lastName,
-      email: values.email,
+      email: values.email || null,
       dateOfBirth: values.dateOfBirth,
       ...(values.gender && { gender: values.gender as Gender }),
       ...(values.phoneNumber && { phoneNumber: toStoredPhone(values.phoneNumber) }),
@@ -222,7 +222,7 @@ function PatientForm({ onClose, patient, onSubmit }: Omit<PatientDialogProps, 'i
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="patient-email">
-                  {t('labels.email')} <span className="text-red-600">*</span>
+                  {t('labels.email')}
                 </label>
                 <input
                   id="patient-email"

@@ -47,7 +47,7 @@ describe('PatientDialog', () => {
 
   it('shows a taken email under the email field and keeps the form open', async () => {
     const onClose = vi.fn();
-    const message = 'Este correo electrónico ya está registrado para otro paciente';
+    const message = 'Ya tienes otro paciente con este correo electrónico';
     const onSubmit = vi.fn().mockRejectedValue(new ApiError(409, message, 'PATIENT_EMAIL_IN_USE'));
 
     renderWithIntl(<PatientDialog isOpen onClose={onClose} onSubmit={onSubmit} />);
@@ -60,6 +60,49 @@ describe('PatientDialog', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(emailInput).toHaveValue('ana@example.com');
     expect(screen.getByLabelText(/^Nombre \*/)).toHaveValue('Ana');
+  });
+
+  it('creates a patient without email, sending null, and does not mark the email as required', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+    renderWithIntl(<PatientDialog isOpen onClose={vi.fn()} onSubmit={onSubmit} />);
+    fillRequiredFields();
+    fireEvent.change(screen.getByLabelText(/^Correo electrónico/), { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar paciente' }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ firstName: 'Ana', email: null });
+    expect(screen.getByText('Correo electrónico', { selector: 'label' })).not.toHaveTextContent('*');
+  });
+
+  it('clears the email of an existing patient by sending null', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const patient = {
+      id: 'patient-1',
+      therapistId: 'therapist-1',
+      firstName: 'Ana',
+      lastName: 'López',
+      email: 'ana@example.com',
+      dateOfBirth: '1990-05-01',
+      gender: null,
+      phoneNumber: null,
+      status: 'ACTIVE' as const,
+      diagnosis: null,
+      initialParalysisDegree: null,
+      clinicalNotes: null,
+      emergencyContactName: null,
+      emergencyContactPhone: null,
+      photoUrl: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    renderWithIntl(<PatientDialog isOpen patient={patient} onClose={vi.fn()} onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByLabelText(/^Correo electrónico/), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ email: null });
   });
 
   it('closes on Escape', () => {
