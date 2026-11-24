@@ -106,4 +106,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-test-reports
-          path: apps/mobile/app/build/reports/tests/
+          path: apps/mobile/*/build/reports/tests/

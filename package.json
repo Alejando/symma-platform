@@ -9,7 +9,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
     "generate:openapi": "pnpm --filter api run generate:openapi",
-    "generate:kotlin": "openapi-generator-cli generate -i apps/api/openapi.json -g kotlin -o apps/mobile/app/src/main/java --global-property models --additional-properties=packageName=com.symma.app.data.remote.model,serializationLibrary=gson,dateLibrary=string"
+    "generate:kotlin": "openapi-generator-cli generate -i apps/api/openapi.json -g kotlin -o apps/mobile/data/src/main/java --global-property models --additional-properties=packageName=com.symma.app.data.remote.model,serializationLibrary=gson,dateLibrary=string"
   },
   "devDependencies": {
     "@openapitools/openapi-generator-cli": "^2.29.0",

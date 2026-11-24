@@ -133,7 +133,7 @@ generate-openapi:
 
 generate-kotlin: generate-openapi
 	pnpm run generate:kotlin
-	@echo "Kotlin models generated at apps/mobile/app/src/main/java/com/symma/app/data/remote/model"
+	@echo "Kotlin models generated at apps/mobile/data/src/main/java/com/symma/app/data/remote/model"
 
 # ============================================
 # Utility Commands

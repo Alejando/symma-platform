@@ -7,7 +7,7 @@
       "kotlin-models": {
         "generatorName": "kotlin",
         "inputSpec": "apps/api/openapi.json",
-        "output": "apps/mobile/app/src/main/java",
+        "output": "apps/mobile/data/src/main/java",
         "globalProperty": "models",
         "additionalProperties": {
           "packageName": "com.symma.app.data.remote.model",

@@ -50,7 +50,7 @@ services:
       PIN_HMAC_SECRET: ${PIN_HMAC_SECRET:?PIN_HMAC_SECRET is required, see .env.example}
       JWT_THERAPIST_EXPIRES_IN: ${JWT_THERAPIST_EXPIRES_IN:-8h}
       JWT_PATIENT_EXPIRES_IN: ${JWT_PATIENT_EXPIRES_IN:-7d}
-      ANALYTICS_TIME_ZONE: ${ANALYTICS_TIME_ZONE:-UTC}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-America/Mexico_City}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://localhost:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-symma-snapshots}
@@ -80,8 +80,10 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: http://api:4001
+        NEXT_PUBLIC_APP_TIME_ZONE: ${APP_TIME_ZONE:-America/Mexico_City}
     environment:
       NEXT_PUBLIC_API_URL: http://api:4001
+      NEXT_PUBLIC_APP_TIME_ZONE: ${APP_TIME_ZONE:-America/Mexico_City}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required, see .env.example}
       AUTH_URL: ${AUTH_URL:-http://localhost:4000}
     ports:
