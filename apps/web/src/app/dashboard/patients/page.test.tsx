@@ -124,6 +124,17 @@ describe('PatientsPage', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/dashboard/patients?search=Ana', { scroll: false }));
   });
 
+  it.each([
+    [1, /^1 paciente$/],
+    [21, /^21 pacientes$/],
+  ])('agrees the patient count noun with %i', async (total, expected) => {
+    mockGetPatients.mockResolvedValue({ data: [patient(0)], total, page: 1, limit: 20 });
+
+    await renderPage();
+
+    expect(screen.getByText(String(total), { selector: 'strong' }).parentElement).toHaveTextContent(expected);
+  });
+
   it('opens the new patient form when arriving from the dashboard quick action', async () => {
     await renderPage({ action: 'new' });
 

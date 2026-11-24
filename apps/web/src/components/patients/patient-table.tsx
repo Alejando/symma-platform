@@ -154,16 +154,16 @@ export function PatientTable({ patients, onEdit, onDelete }: PatientTableProps) 
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <Link href={`/dashboard/patients/${patient.id}`}>
-                      <h3 className="font-medium text-gray-900 hover:text-brand transition-colors">
+                      <h3 className="font-medium text-gray-900 hover:text-brand transition-colors break-words">
                         {patient.firstName} {patient.lastName}
                       </h3>
                     </Link>
                     <p className="text-sm text-gray-500 truncate">{patient.email}</p>
                   </div>
                   <span
-                    className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(
+                    className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(
                       patient.status
                     )}`}
                   >

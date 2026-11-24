@@ -44,7 +44,7 @@
     "search": "Search...",
     "searchByNameOrEmail": "Search by name or email...",
     "patient": "Patient",
-    "patients": "patients",
+    "patientCount": "{count, plural, one {<number>#</number> <unit>patient</unit>} other {<number>#</number> <unit>patients</unit>}}",
     "diagnosis": "Diagnosis",
     "gender": "Gender",
     "phoneNumber": "Phone",
@@ -91,7 +91,7 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {current} of {total}",
-    "showing": "Showing {start} to {end} of {total} results"
+    "showing": "Showing {start} to {end} of {total, plural, one {# result} other {# results}}"
   },
   "time": {
     "today": "Today",
@@ -170,7 +170,7 @@
     "routineName": "Routine name",
     "draft": "Draft",
     "locked": "Locked",
-    "estDuration": "Est. duration: ~{minutes} mins",
+    "estDuration": "Est. duration: ~{minutes, plural, one {# min} other {# mins}}",
     "startBuilding": "Start building",
     "addExercisesFromCatalog": "Add exercises from the catalog on the left",
     "routineHasSessions": "This routine has sessions",
@@ -261,7 +261,7 @@
     "notFound": "Patient not found",
     "overview": "Overview",
     "assignRoutine": "Assign routine",
-    "yrs": "{age} yrs"
+    "yrs": "{age, plural, one {# yr} other {# yrs}}"
   },
   "analytics": {
     "routineAnalytics": "Routine analytics",
@@ -273,7 +273,7 @@
     "score": "Gesture accuracy",
     "viewDetails": "View details",
     "min": "{minutes} min",
-    "reps": "{count} Reps",
+    "reps": "{count, plural, one {# Rep} other {# Reps}}",
     "totalSessions": "Total sessions",
     "lifetimeSessions": "Sessions completed overall",
     "averageAccuracy": "Average gesture accuracy",
@@ -286,7 +286,7 @@
     "time": "Time",
     "selectExercise": "Select exercise",
     "allExercisesAvg": "All exercises (Avg)",
-    "setsByReps": "{sets} sets × {reps} reps",
+    "setsByReps": "{sets, plural, one {# set} other {# sets}} × {reps, plural, one {# rep} other {# reps}}",
     "metricValue": {
       "score": "{value}%",
       "reps": "{value} reps",

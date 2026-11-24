@@ -37,7 +37,11 @@ export function DashboardKPIs({ metrics }: { metrics: DashboardMetrics }) {
           <div>
             <p className="text-sm font-medium text-gray-500">{t('dashboard.complianceAlerts')}</p>
             <h3 className={`text-3xl font-bold mt-2 ${hasAlerts ? 'text-[#E11D48]' : 'text-[#0d1b1a]'}`}>
-              {metrics.complianceAlerts.value} <span className="text-base font-normal text-gray-500">{t('labels.patients')}</span>
+              {t.rich('labels.patientCount', {
+                count: metrics.complianceAlerts.value,
+                number: (chunks) => chunks,
+                unit: (chunks) => <span className="text-base font-normal text-gray-500">{chunks}</span>,
+              })}
             </h3>
           </div>
           {hasAlerts ? (

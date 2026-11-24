@@ -5,10 +5,10 @@ import type { Exercise, PaginatedResponse } from '@symma/shared-types';
 import { auth } from '@/auth';
 import { getExercises } from '@/lib/server/api';
 import { loadPageData } from '@/lib/server/page-data';
-import { hrefWithParams, pageParam, type SearchParamsRecord } from '@/lib/search-params';
+import { CREATE_DIALOG_ACTION, hrefWithParams, pageParam, type SearchParamsRecord } from '@/lib/search-params';
 import { LoadFailure } from '@/components/ui/load-failure';
 import { Pagination, lastPage } from '@/components/ui/pagination';
-import { ExerciseLibrary, NEW_EXERCISE_ACTION } from './components/exercise-library';
+import { ExerciseLibrary } from './components/exercise-library';
 
 const PAGE_SIZE = 20;
 const EXERCISES_PATH = '/dashboard/exercises';
@@ -53,7 +53,7 @@ function ExercisesView({ query, page, canEditCatalog, exercises, loadError }: Ex
         </div>
         {canEditCatalog && (
           <Link
-            href={hrefWithParams(EXERCISES_PATH, query, { action: NEW_EXERCISE_ACTION })}
+            href={hrefWithParams(EXERCISES_PATH, query, { action: CREATE_DIALOG_ACTION })}
             scroll={false}
             className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md text-sm bg-brand text-white hover:bg-brand-hover font-medium shadow-sm"
           >

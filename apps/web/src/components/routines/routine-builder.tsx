@@ -138,14 +138,18 @@ function ThresholdFields({ item, errors, disabled, onChange }: ThresholdFieldsPr
   const t = useTranslations('common');
   const tValidation = useTranslations('validation');
   const formatPercent = usePercentFormatter();
-  const hasCustomValues = item.engagePercent !== '' || item.releasePercent !== '';
+  const [expanded, setExpanded] = useState(() => item.engagePercent !== '' || item.releasePercent !== '');
   const fields = [
     { field: 'engagePercent', label: t('routines.engageThreshold'), placeholder: DEFAULT_ENGAGE_THRESHOLD },
     { field: 'releasePercent', label: t('routines.releaseThreshold'), placeholder: DEFAULT_RELEASE_THRESHOLD },
   ] as const;
 
   return (
-    <details open={hasCustomValues || !!errors} className="mt-3 pt-2 border-t border-slate-100">
+    <details
+      open={expanded || !!errors}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      className="mt-3 pt-2 border-t border-slate-100"
+    >
       <summary className="cursor-pointer text-xs font-medium text-slate-600 uppercase tracking-wide">
         {t('routines.advanced')}
       </summary>

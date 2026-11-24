@@ -6,12 +6,12 @@ import { useTranslations } from 'next-intl';
 import type { CreatePatientDto, Patient, UpdatePatientDto } from '@symma/shared-types';
 import { createPatient, deletePatient, updatePatient } from '@/lib/api';
 import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
+import { useCloseOnEscape } from '@/hooks/use-close-on-escape';
+import { CREATE_DIALOG_ACTION } from '@/lib/search-params';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { PatientDialog } from './patient-dialog';
 import { PatientTable } from './patient-table';
-
-export const NEW_PATIENT_ACTION = 'new';
 
 export function PatientDirectory({ patients }: { patients: Patient[] }) {
   const t = useTranslations('common');
@@ -22,7 +22,9 @@ export function PatientDirectory({ patients }: { patients: Patient[] }) {
   const [editing, setEditing] = useState<Patient | null>(null);
   const [archiving, setArchiving] = useState<Patient | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
-  const creating = searchParams.get('action') === NEW_PATIENT_ACTION;
+  const [archiveInFlight, setArchiveInFlight] = useState(false);
+  useCloseOnEscape(() => setArchiving(null), !!archiving && !archiveInFlight);
+  const creating = searchParams.get('action') === CREATE_DIALOG_ACTION;
 
   const closeDialog = () => {
     setEditing(null);
@@ -49,12 +51,15 @@ export function PatientDirectory({ patients }: { patients: Patient[] }) {
 
   const confirmArchive = async () => {
     if (!archiving) return;
+    setArchiveInFlight(true);
     try {
       await deletePatient(archiving.id);
       setArchiving(null);
       router.refresh();
     } catch (error) {
       setArchiveError(handleApiError(error));
+    } finally {
+      setArchiveInFlight(false);
     }
   };
 
@@ -85,7 +90,7 @@ export function PatientDirectory({ patients }: { patients: Patient[] }) {
               <Button variant="ghost" onClick={() => setArchiving(null)} className="text-sm font-medium text-gray-700">
                 {t('buttons.cancel')}
               </Button>
-              <Button variant="destructive" onClick={confirmArchive} className="text-sm font-bold">
+              <Button variant="destructive" onClick={confirmArchive} disabled={archiveInFlight} className="text-sm font-bold">
                 {t('buttons.archivePatient')}
               </Button>
             </div>

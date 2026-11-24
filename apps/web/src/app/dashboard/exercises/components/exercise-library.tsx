@@ -6,12 +6,11 @@ import { useTranslations } from 'next-intl';
 import type { CreateExerciseRequest, Exercise, UpdateExerciseRequest } from '@symma/shared-types';
 import { createExercise, deleteExercise, updateExercise } from '@/lib/api';
 import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
+import { CREATE_DIALOG_ACTION } from '@/lib/search-params';
 import { Button } from '@/components/ui/button';
 import { EnumLabel } from '@/components/ui/enum-label';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { ExerciseDialog } from './exercise-dialog';
-
-export const NEW_EXERCISE_ACTION = 'new';
 
 interface ExerciseLibraryProps {
   exercises: Exercise[];
@@ -26,7 +25,7 @@ export function ExerciseLibrary({ exercises, canEditCatalog }: ExerciseLibraryPr
   const handleApiError = useApiErrorHandler();
   const [editing, setEditing] = useState<Exercise | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const creating = canEditCatalog && searchParams.get('action') === NEW_EXERCISE_ACTION;
+  const creating = canEditCatalog && searchParams.get('action') === CREATE_DIALOG_ACTION;
 
   const closeDialog = () => {
     setEditing(null);

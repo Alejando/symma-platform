@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type {
   CreateExerciseRequest,
@@ -13,6 +13,7 @@ import type {
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
+import { useCloseOnEscape } from '@/hooks/use-close-on-escape';
 import { exerciseFormSchema, type ExerciseFormValues } from '@/lib/validation/exercise-form';
 import { toFieldErrors } from '@/lib/validation/field-errors';
 
@@ -34,40 +35,31 @@ interface ExerciseDialogProps {
   onSubmit: (data: CreateExerciseRequest | UpdateExerciseRequest) => Promise<void>;
 }
 
-export function ExerciseDialog({ isOpen, onClose, exercise, onSubmit }: ExerciseDialogProps) {
+export function ExerciseDialog({ isOpen, exercise, ...props }: ExerciseDialogProps) {
+  if (!isOpen) return null;
+
+  return <ExerciseForm key={exercise?.id ?? 'new'} exercise={exercise} {...props} />;
+}
+
+function ExerciseForm({ onClose, exercise, onSubmit }: Omit<ExerciseDialogProps, 'isOpen'>) {
   const t = useTranslations('common');
   const tVal = useTranslations('validation');
   const tEnums = useTranslations('enums');
   const handleApiError = useApiErrorHandler();
   const [loading, setLoading] = useState(false);
+  useCloseOnEscape(onClose, !loading);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [formData, setFormData] = useState<ExerciseFormValues>({
-    keyName: '',
-    name: '',
-    description: '',
-    type: 'ISOMETRIC',
-    category: 'CORE',
-    mobileModule: 'EYES',
-    assetAnimationUrl: '',
-    assetTutorialVideoUrl: '',
-  });
-
-  useEffect(() => {
-    if (isOpen) {
-      setFormData({
-        keyName: exercise?.keyName || '',
-        name: exercise?.name || '',
-        description: exercise?.description || '',
-        type: exercise?.type || 'ISOMETRIC',
-        category: exercise?.category || 'CORE',
-        mobileModule: exercise?.mobileModule || 'EYES',
-        assetAnimationUrl: exercise?.assetAnimationUrl || '',
-        assetTutorialVideoUrl: exercise?.assetTutorialVideoUrl || '',
-      });
-      setErrors({});
-    }
-  }, [exercise, isOpen]);
+  const [formData, setFormData] = useState<ExerciseFormValues>(() => ({
+    keyName: exercise?.keyName || '',
+    name: exercise?.name || '',
+    description: exercise?.description || '',
+    type: exercise?.type || 'ISOMETRIC',
+    category: exercise?.category || 'CORE',
+    mobileModule: exercise?.mobileModule || 'EYES',
+    assetAnimationUrl: exercise?.assetAnimationUrl || '',
+    assetTutorialVideoUrl: exercise?.assetTutorialVideoUrl || '',
+  }));
 
   const isMobileModuleEnabled = MOBILE_SUPPORTED_TYPES.includes(formData.type as ExerciseType);
 
@@ -110,8 +102,6 @@ export function ExerciseDialog({ isOpen, onClose, exercise, onSubmit }: Exercise
       setLoading(false);
     }
   };
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">

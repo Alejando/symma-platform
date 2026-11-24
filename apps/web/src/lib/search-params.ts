@@ -1,3 +1,5 @@
+export const CREATE_DIALOG_ACTION = 'new';
+
 export type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
 export function firstParam(value: string | string[] | undefined): string | undefined {

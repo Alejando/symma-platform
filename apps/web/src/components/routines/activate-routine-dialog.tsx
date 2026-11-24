@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { Routine } from '@symma/shared-types';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
+import { useCloseOnEscape } from '@/hooks/use-close-on-escape';
 
 interface ActivateRoutineDialogProps {
   draft: Routine;
@@ -23,6 +24,7 @@ export function ActivateRoutineDialog({
   onCancel,
 }: ActivateRoutineDialogProps) {
   const t = useTranslations('common');
+  useCloseOnEscape(onCancel, !pending);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">

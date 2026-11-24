@@ -44,7 +44,7 @@
     "search": "Buscar...",
     "searchByNameOrEmail": "Buscar por nombre o correo...",
     "patient": "Paciente",
-    "patients": "pacientes",
+    "patientCount": "{count, plural, one {<number>#</number> <unit>paciente</unit>} other {<number>#</number> <unit>pacientes</unit>}}",
     "diagnosis": "Diagnóstico",
     "gender": "Género",
     "phoneNumber": "Teléfono",
@@ -91,7 +91,7 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "page": "Página {current} de {total}",
-    "showing": "Mostrando {start} a {end} de {total} resultados"
+    "showing": "Mostrando {start} a {end} de {total, plural, one {# resultado} other {# resultados}}"
   },
   "time": {
     "today": "Hoy",
@@ -170,7 +170,7 @@
     "routineName": "Nombre de la rutina",
     "draft": "Borrador",
     "locked": "Bloqueada",
-    "estDuration": "Duración est.: ~{minutes} mins",
+    "estDuration": "Duración est.: ~{minutes, plural, one {# min} other {# mins}}",
     "startBuilding": "Comienza a construir",
     "addExercisesFromCatalog": "Agrega ejercicios del catálogo de la izquierda",
     "routineHasSessions": "La rutina tiene sesiones",
@@ -261,7 +261,7 @@
     "notFound": "Paciente no encontrado",
     "overview": "Resumen",
     "assignRoutine": "Asignar rutina",
-    "yrs": "{age} años"
+    "yrs": "{age, plural, one {# año} other {# años}}"
   },
   "analytics": {
     "routineAnalytics": "Analíticas de rutina",
@@ -273,7 +273,7 @@
     "score": "Precisión del gesto",
     "viewDetails": "Ver detalles",
     "min": "{minutes} min",
-    "reps": "{count} Reps",
+    "reps": "{count, plural, one {# Rep} other {# Reps}}",
     "totalSessions": "Sesiones totales",
     "lifetimeSessions": "Sesiones completadas en total",
     "averageAccuracy": "Precisión promedio del gesto",
@@ -286,7 +286,7 @@
     "time": "Tiempo",
     "selectExercise": "Seleccionar ejercicio",
     "allExercisesAvg": "Todos los ejercicios (Prom)",
-    "setsByReps": "{sets} series × {reps} repeticiones",
+    "setsByReps": "{sets, plural, one {# serie} other {# series}} × {reps, plural, one {# repetición} other {# repeticiones}}",
     "metricValue": {
       "score": "{value}%",
       "reps": "{value} reps",

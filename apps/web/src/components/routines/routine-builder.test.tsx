@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { RoutineBuilder, toBuilderItem, type BuilderItem } from './routine-builder';
 import type { ExerciseResponse, Patient, Routine } from '@symma/shared-types';
@@ -236,6 +237,21 @@ describe('RoutineBuilder', () => {
       fireEvent.change(screen.getByLabelText('Umbral de activación (%)'), { target: { value: '95' } });
 
       expect(onItemsChange).toHaveBeenCalledWith([expect.objectContaining({ engagePercent: '95' })]);
+    });
+
+    it('keeps the advanced section open while a threshold is cleared', () => {
+      function StatefulBuilder() {
+        const [items, setItems] = useState([builderItem({ engagePercent: '95' })]);
+        return (
+          <RoutineBuilder patients={[mockPatient]} preSelectedPatientId="p-1" items={items} onItemsChange={setItems} onSubmit={vi.fn()} />
+        );
+      }
+      renderWithIntl(<StatefulBuilder />);
+      const engage = screen.getByLabelText('Umbral de activación (%)');
+
+      fireEvent.change(engage, { target: { value: '' } });
+
+      expect(engage.closest('details')).toHaveAttribute('open');
     });
 
     it('resends the stored thresholds when editing so they are not cleared', () => {

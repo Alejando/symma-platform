@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Patient, CreatePatientDto, UpdatePatientDto, Gender } from '@symma/shared-types';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
+import { useCloseOnEscape } from '@/hooks/use-close-on-escape';
 import { patientFormSchema, type PatientFormValues } from '@/lib/validation/patient-form';
 import { toFieldErrors } from '@/lib/validation/field-errors';
 import { storedCalendarDay } from '@/lib/calendar-day';
@@ -74,12 +75,19 @@ function toFormValues(patient?: Patient | null): PatientFormValues {
   };
 }
 
-export function PatientDialog({ isOpen, onClose, patient, onSubmit }: PatientDialogProps) {
+export function PatientDialog({ isOpen, patient, ...props }: PatientDialogProps) {
+  if (!isOpen) return null;
+
+  return <PatientForm key={patient?.id ?? 'new'} patient={patient} {...props} />;
+}
+
+function PatientForm({ onClose, patient, onSubmit }: Omit<PatientDialogProps, 'isOpen'>) {
   const router = useRouter();
   const t = useTranslations('common');
   const tVal = useTranslations('validation');
   const handleApiError = useApiErrorHandler();
   const [loading, setLoading] = useState(false);
+  useCloseOnEscape(onClose, !loading);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const genderOptions = getGenderOptions(t);
@@ -94,13 +102,6 @@ export function PatientDialog({ isOpen, onClose, patient, onSubmit }: PatientDia
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
   };
-
-  useEffect(() => {
-    if (isOpen) {
-      setFormData(toFormValues(patient));
-      setErrors({});
-    }
-  }, [patient, isOpen]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -152,8 +153,6 @@ export function PatientDialog({ isOpen, onClose, patient, onSubmit }: PatientDia
     }
   };
 
-  if (!isOpen) return null;
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
@@ -174,7 +173,7 @@ export function PatientDialog({ isOpen, onClose, patient, onSubmit }: PatientDia
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} noValidate className="p-6 space-y-6">
           <ErrorAlert message={errors.submit ?? null} />
 
           {/* Personal Information */}

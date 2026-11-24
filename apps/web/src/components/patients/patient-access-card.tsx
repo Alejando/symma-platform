@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { useApiErrorHandler } from '@/hooks/use-api-error-handler';
+import { useCloseOnEscape } from '@/hooks/use-close-on-escape';
 
 interface PatientAccessCardProps {
   patientId: string;
@@ -25,6 +26,12 @@ export function PatientAccessCard({ patientId, hasAccessCode, statusError = null
   const [revoking, setRevoking] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
   const [generatedPin, setGeneratedPin] = useState<string | null>(null);
+
+  const closePinModal = () => {
+    setShowPinModal(false);
+    setGeneratedPin(null);
+  };
+  useCloseOnEscape(closePinModal, showPinModal);
 
   const handleGenerate = async () => {
     setGenerating(true);
@@ -145,10 +152,7 @@ export function PatientAccessCard({ patientId, hasAccessCode, statusError = null
             </div>
 
             <Button
-              onClick={() => {
-                setShowPinModal(false);
-                setGeneratedPin(null);
-              }}
+              onClick={closePinModal}
               className="w-full bg-brand text-white font-medium hover:bg-brand-hover"
             >
               {t('mobileAccess.done')}

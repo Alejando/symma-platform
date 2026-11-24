@@ -4,8 +4,14 @@ import { useTranslations } from 'next-intl';
 import type { PaginatedResponse, Patient } from '@symma/shared-types';
 import { getPatients } from '@/lib/server/api';
 import { loadPageData } from '@/lib/server/page-data';
-import { firstParam, hrefWithParams, pageParam, type SearchParamsRecord } from '@/lib/search-params';
-import { NEW_PATIENT_ACTION, PatientDirectory } from '@/components/patients/patient-directory';
+import {
+  CREATE_DIALOG_ACTION,
+  firstParam,
+  hrefWithParams,
+  pageParam,
+  type SearchParamsRecord,
+} from '@/lib/search-params';
+import { PatientDirectory } from '@/components/patients/patient-directory';
 import { PatientSearchField } from '@/components/patients/patient-search-field';
 import { LoadFailure } from '@/components/ui/load-failure';
 import { Pagination, lastPage } from '@/components/ui/pagination';
@@ -58,7 +64,7 @@ function PatientsView({ query, page, search, patients, loadError }: PatientsView
           </p>
         </div>
         <Link
-          href={hrefWithParams(PATIENTS_PATH, query, { action: NEW_PATIENT_ACTION })}
+          href={hrefWithParams(PATIENTS_PATH, query, { action: CREATE_DIALOG_ACTION })}
           scroll={false}
           className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md text-sm bg-brand hover:bg-brand-hover text-white font-semibold shadow-sm shrink-0"
         >
@@ -72,7 +78,11 @@ function PatientsView({ query, page, search, patients, loadError }: PatientsView
         <div className="flex items-center gap-2 text-sm text-gray-500 bg-white px-4 py-2 rounded-lg border border-gray-200">
           <span className="material-symbols-outlined text-lg">group</span>
           <span>
-            <strong className="text-gray-900">{patients?.total ?? 0}</strong> {t('labels.patients')}
+            {t.rich('labels.patientCount', {
+              count: patients?.total ?? 0,
+              number: (chunks) => <strong className="text-gray-900">{chunks}</strong>,
+              unit: (chunks) => chunks,
+            })}
           </span>
         </div>
       </div>
