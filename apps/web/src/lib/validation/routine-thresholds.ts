@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-export const DEFAULT_ENGAGE_THRESHOLD = 1.0;
-export const DEFAULT_RELEASE_THRESHOLD = 0.75;
+export const DEFAULT_ENGAGE_THRESHOLD = 0.8;
+export const DEFAULT_RELEASE_THRESHOLD = 0.6;
 
 const ENGAGE_RANGE = { min: 0.5, max: 1.0 };
 const RELEASE_RANGE = { min: 0.1, max: 0.95 };

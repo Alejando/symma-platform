@@ -22,7 +22,7 @@ type Exercise = ExerciseResponse;
 const MOBILE_SUPPORTED_TYPES: ExerciseType[] = ['ISOTONIC', 'ISOMETRIC'];
 
 const EXERCISE_TYPES: ExerciseType[] = ['ISOTONIC', 'ISOMETRIC', 'MANUAL', 'RELAXATION'];
-const MOBILE_MODULES: MobileModule[] = ['SMILE', 'BROWS', 'JAW', 'KISS', 'EYES', 'EYES_INVERSE'];
+const MOBILE_MODULES: MobileModule[] = ['SMILE', 'SMILE_TEETH', 'BROWS', 'JAW', 'KISS', 'EYES', 'EYES_INVERSE'];
 
 
 

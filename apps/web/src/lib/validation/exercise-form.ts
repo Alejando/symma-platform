@@ -8,7 +8,7 @@ export const exerciseFormSchema = z.object({
   description: z.string(),
   type: z.enum(['ISOTONIC', 'ISOMETRIC', 'MANUAL', 'RELAXATION']),
   category: z.enum(['WARMUP', 'CORE', 'COOLDOWN']),
-  mobileModule: z.enum(['EYES', 'EYES_INVERSE', 'BROWS', 'JAW', 'SMILE', 'KISS']).optional(),
+  mobileModule: z.enum(['EYES', 'EYES_INVERSE', 'BROWS', 'JAW', 'SMILE', 'SMILE_TEETH', 'KISS']).optional(),
   assetAnimationUrl: optionalUrl,
   assetTutorialVideoUrl: optionalUrl,
 });

@@ -197,8 +197,8 @@ describe('RoutineBuilder', () => {
     it('shows the defaults as placeholders and sends null when left empty', () => {
       const { onSubmit } = renderBuilder(builderItem());
 
-      expect(screen.getByLabelText('Umbral de activación (%)')).toHaveAttribute('placeholder', '100');
-      expect(screen.getByLabelText('Umbral de liberación (%)')).toHaveAttribute('placeholder', '75');
+      expect(screen.getByLabelText('Umbral de activación (%)')).toHaveAttribute('placeholder', '80');
+      expect(screen.getByLabelText('Umbral de liberación (%)')).toHaveAttribute('placeholder', '60');
       fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
       expect(onSubmit.mock.calls[0][0].items[0]).toMatchObject({ engageThreshold: null, releaseThreshold: null });

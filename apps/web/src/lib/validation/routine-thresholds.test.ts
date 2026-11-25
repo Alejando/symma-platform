@@ -42,10 +42,11 @@ describe('validateThresholds', () => {
   });
 
   it('compares a single threshold against the default of the other', () => {
-    expect(validateThresholds({ engagePercent: '70', releasePercent: '' }).success).toBe(false);
-    expect(validateThresholds({ engagePercent: '75', releasePercent: '' }).success).toBe(false);
-    expect(validateThresholds({ engagePercent: '76', releasePercent: '' }).success).toBe(true);
-    expect(validateThresholds({ engagePercent: '', releasePercent: '90' }).success).toBe(true);
+    expect(validateThresholds({ engagePercent: '55', releasePercent: '' }).success).toBe(false);
+    expect(validateThresholds({ engagePercent: '60', releasePercent: '' }).success).toBe(false);
+    expect(validateThresholds({ engagePercent: '61', releasePercent: '' }).success).toBe(true);
+    expect(validateThresholds({ engagePercent: '', releasePercent: '80' }).success).toBe(false);
+    expect(validateThresholds({ engagePercent: '', releasePercent: '79' }).success).toBe(true);
   });
 });
 
