@@ -211,7 +211,7 @@ class SessionMapperTest {
         assertEquals(0.6f, sent.values.getValue("smileMax"))
         assertEquals(0.05f, sent.values.getValue("smileNeutralOffset"))
         assertEquals(
-            setOf("jawOpenMax", "smileMax", "browRaiseMax", "kissMax", "eyesClosedMax", "eyesWideMax", "smileNeutralOffset"),
+            setOf("jawOpenMax", "smileMax", "browRaiseMax", "kissMax", "eyesClosedMax", "eyesOpenMax", "smileNeutralOffset"),
             sent.values.keys
         )
     }

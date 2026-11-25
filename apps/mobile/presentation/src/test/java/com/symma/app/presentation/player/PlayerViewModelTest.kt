@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.google.mediapipe.tasks.components.containers.Category
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import com.symma.app.MainDispatcherRule
+import com.symma.app.domain.logic.HeadRotationMatrices
 import com.symma.app.presentation.components.camera.FaceLandmarkerHelper
 import com.symma.app.domain.model.CalibrationBaseline
 import com.symma.app.domain.model.Exercise
@@ -452,6 +453,7 @@ class PlayerViewModelTest {
         val result = mockk<FaceLandmarkerResult> {
             every { faceBlendshapes() } returns Optional.of(listOf(blendshapes))
             every { faceLandmarks() } returns emptyList()
+            every { facialTransformationMatrixes() } returns Optional.empty()
         }
         return FaceLandmarkerHelper.ResultBundle(result, inferenceTime = 10, inputImageHeight = 480, inputImageWidth = 640)
     }
@@ -481,7 +483,8 @@ class PlayerViewModelTest {
     private fun smileFrame(
         smileBlendshape: Float,
         leftCornerExtraPx: Float = 0f,
-        frame: android.graphics.Bitmap? = null
+        frame: android.graphics.Bitmap? = null,
+        headPitchDegrees: Float = 0f
     ): FaceLandmarkerHelper.ResultBundle {
         val width = 640f
         val height = 480f
@@ -501,6 +504,7 @@ class PlayerViewModelTest {
         val result = mockk<FaceLandmarkerResult> {
             every { faceBlendshapes() } returns Optional.of(listOf(blendshapes))
             every { faceLandmarks() } returns listOf(landmarks)
+            every { facialTransformationMatrixes() } returns Optional.of(listOf(HeadRotationMatrices.rotation(pitchDegrees = headPitchDegrees)))
         }
         return FaceLandmarkerHelper.ResultBundle(result, inferenceTime = 10, inputImageHeight = 480, inputImageWidth = 640, frame = frame)
     }
@@ -823,6 +827,185 @@ class PlayerViewModelTest {
         )
     }
 
+    // ==================== Facing the camera ====================
+
+    @Test
+    fun `a tilted face is not scored and is asked to face the camera`() = runTest(testDispatcher) {
+        startSmileHold()
+
+        showFrame(smileFrame(smileBlendshape = 0.9f, headPitchDegrees = -15f))
+
+        assertTrue(currentExercise().isHeadTurnedAway)
+        assertFalse(currentExercise().isTargetReached)
+        assertEquals(0f, viewModel.gestureProgress.value, 0f)
+        assertEquals(null, viewModel.liveSymmetry.value)
+    }
+
+    @Test
+    fun `facing the camera again clears the warning`() = runTest(testDispatcher) {
+        startSmileHold()
+        showFrame(smileFrame(smileBlendshape = 0.9f, headPitchDegrees = -15f))
+
+        showFrame(smileFrame(smileBlendshape = 0.9f, headPitchDegrees = 5f))
+
+        assertFalse(currentExercise().isHeadTurnedAway)
+        assertTrue(currentExercise().isTargetReached)
+    }
+
+    @Test
+    fun `the hold pauses while the head is turned away and is not credited afterwards`() = runTest(testDispatcher) {
+        startPlayer(createIsometricRoutine(reps = 2, holdSeconds = 3))
+        var ts = 1_000L
+        repeat(21) { ts += 60; viewModel.processFrame(1.0f, ts) }
+        val heldBefore = currentExercise().holdTimeLeft
+
+        repeat(40) { ts += 60; viewModel.onHeadTurnedAway(ts) }
+        ts += 60; viewModel.processFrame(1.0f, ts)
+
+        assertEquals(heldBefore, currentExercise().holdTimeLeft)
+        assertEquals(1, currentExercise().currentRep)
+    }
+
+    // ==================== Timed exercises (MANUAL, RELAXATION) ====================
+
+    private fun timedRoutine(type: String = "MANUAL", reps: Int = 2, holdSeconds: Int = 3) = Routine(
+        id = "routine-timed",
+        name = "Timed",
+        startDate = "2024-01-01",
+        endDate = null,
+        status = "ACTIVE",
+        items = listOf(
+            RoutineItem(
+                id = "item-timed",
+                orderIndex = 0,
+                targetRepetitions = reps,
+                targetSets = 1,
+                holdTimeSeconds = holdSeconds,
+                restBetweenSetsSeconds = 0,
+                exercise = Exercise("ex-timed", "Eye Massage", "eye_massage", "Massage around the eyes", type, "COOLDOWN", "EYES", null, null)
+            )
+        )
+    )
+
+    @Test
+    fun `a manual exercise counts each rep when its countdown ends`() = runTest(testDispatcher) {
+        startPlayer(timedRoutine(reps = 2, holdSeconds = 3))
+
+        val firstRep = currentExercise()
+        assertTrue(firstRep.isTimed)
+        assertEquals(3, firstRep.holdTimeLeft)
+        assertEquals(0, firstRep.completedReps)
+
+        advanceTimeBy(3_100)
+
+        assertEquals(1, currentExercise().completedReps)
+        assertEquals(2, currentExercise().currentRep)
+    }
+
+    @Test
+    fun `a relaxation exercise finishes by time and reports no accuracy`() = runTest(testDispatcher) {
+        startPlayer(timedRoutine(type = "RELAXATION", reps = 2, holdSeconds = 2))
+
+        advanceTimeBy(4_100)
+
+        val items = io.mockk.slot<List<ExerciseResult>>()
+        coVerify { saveAndSyncSessionUseCase(any(), "routine-timed", any(), any(), any(), any(), capture(items), any()) }
+        val result = items.captured.single()
+        assertEquals(2, result.repsCompleted)
+        assertEquals(null, result.averageAccuracy)
+    }
+
+    @Test
+    fun `camera frames do not drive a timed exercise`() = runTest(testDispatcher) {
+        startPlayer(timedRoutine(reps = 2, holdSeconds = 3))
+
+        showFrame(eyesClosedResult())
+        advanceTimeBy(1_000)
+
+        assertEquals(0, currentExercise().completedReps)
+        assertEquals(0f, viewModel.gestureProgress.value, 0f)
+    }
+
+    @Test
+    fun `a paused timed exercise holds its countdown`() = runTest(testDispatcher) {
+        startPlayer(timedRoutine(reps = 1, holdSeconds = 3))
+
+        viewModel.pause()
+        advanceTimeBy(10_000)
+
+        assertEquals(0, currentExercise().completedReps)
+        assertTrue(currentExercise().isPaused)
+
+        viewModel.resume()
+        advanceTimeBy(3_100)
+
+        assertTrue(viewModel.uiState.value is PlayerUiState.Completed)
+    }
+
+    private fun timedItem(id: String, name: String, sets: Int = 1, restSeconds: Int = 5) = RoutineItem(
+        id = id,
+        orderIndex = 0,
+        targetRepetitions = 1,
+        targetSets = sets,
+        holdTimeSeconds = 2,
+        restBetweenSetsSeconds = restSeconds,
+        exercise = Exercise("ex-$id", name, id, "Follow the instruction", "MANUAL", "CORE", "EYES", null, null)
+    )
+
+    private fun routineOf(vararg items: RoutineItem) = Routine(
+        id = "routine-rest",
+        name = "Rest",
+        startDate = "2024-01-01",
+        endDate = null,
+        status = "ACTIVE",
+        items = items.toList()
+    )
+
+    @Test
+    fun `skipping the rest between exercises starts the next exercise`() = runTest(testDispatcher) {
+        startPlayer(routineOf(timedItem("first", "Eye Massage"), timedItem("second", "Cheek Massage")))
+        advanceTimeBy(2_100)
+        assertTrue(viewModel.uiState.value is PlayerUiState.Rest)
+
+        viewModel.skip()
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals("Cheek Massage", currentExercise().exerciseName)
+    }
+
+    @Test
+    fun `skipping the rest between exercises keeps the next exercise's result`() = runTest(testDispatcher) {
+        startPlayer(routineOf(timedItem("first", "Eye Massage"), timedItem("second", "Cheek Massage", restSeconds = 0)))
+        advanceTimeBy(2_100)
+
+        viewModel.skip()
+        advanceTimeBy(2_100)
+
+        val items = io.mockk.slot<List<ExerciseResult>>()
+        coVerify { saveAndSyncSessionUseCase(any(), "routine-rest", any(), any(), any(), any(), capture(items), any()) }
+        assertEquals(listOf(1, 1), items.captured.map { it.repsCompleted })
+    }
+
+    @Test
+    fun `skipping the rest between sets starts the next set of the same exercise`() = runTest(testDispatcher) {
+        startPlayer(routineOf(timedItem("first", "Eye Massage", sets = 2), timedItem("second", "Cheek Massage")))
+        advanceTimeBy(2_100)
+        assertTrue((viewModel.uiState.value as PlayerUiState.Rest).isSetRest)
+
+        viewModel.skip()
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals("Eye Massage", currentExercise().exerciseName)
+        assertEquals(2, currentExercise().currentSet)
+    }
+
+    @Test
+    fun `a timed rep without hold time runs for the default duration`() = runTest(testDispatcher) {
+        startPlayer(timedRoutine(reps = 2, holdSeconds = 0))
+
+        assertEquals(5, currentExercise().holdTimeLeft)
+    }
+
     // ==================== SYM-039: Per-item thresholds ====================
 
     private fun startPlayer(routine: Routine) {
@@ -851,7 +1034,7 @@ class PlayerViewModelTest {
         startPlayer(createIsotonicRoutine(reps = 2))
 
         viewModel.processFrame(0.2f, 1_000L)
-        viewModel.processFrame(0.9f, 1_060L)
+        viewModel.processFrame(0.75f, 1_060L)
 
         assertEquals(1, currentExercise().currentRep)
         assertFalse(currentExercise().isTargetReached)
@@ -888,7 +1071,7 @@ class PlayerViewModelTest {
         startPlayer(createIsometricRoutine(reps = 2, holdSeconds = 1))
 
         var timestamp = 1_000L
-        repeat(20) { timestamp += 60; viewModel.processFrame(0.85f, timestamp) }
+        repeat(20) { timestamp += 60; viewModel.processFrame(0.75f, timestamp) }
 
         assertEquals(1, currentExercise().currentRep)
         assertEquals(1, currentExercise().holdTimeLeft)
@@ -1032,6 +1215,7 @@ class PlayerViewModelTest {
         val result = mockk<FaceLandmarkerResult> {
             every { faceBlendshapes() } returns blendshapes
             every { faceLandmarks() } returns emptyList()
+            every { facialTransformationMatrixes() } returns Optional.empty()
         }
         return FaceLandmarkerHelper.ResultBundle(result, inferenceTime = 10, inputImageHeight = 480, inputImageWidth = 640)
     }

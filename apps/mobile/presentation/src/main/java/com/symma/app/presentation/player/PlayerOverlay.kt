@@ -1,5 +1,6 @@
 package com.symma.app.presentation.player
 
+import com.symma.app.domain.logic.GestureCorrection
 import com.symma.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,6 +57,7 @@ fun PlayerOverlay(
     state: PlayerUiState,
     gestureProgress: Float,
     liveSymmetry: Float?,
+    gestureCorrection: GestureCorrection?,
     isMeshVisible: Boolean,
     showMeshPoints: Boolean,
     onToggleMesh: () -> Unit,
@@ -63,6 +66,7 @@ fun PlayerOverlay(
     onResume: () -> Unit,
     onSkip: () -> Unit,
     onClose: () -> Unit,
+    onShowSummary: (PlayerUiState.Completed) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -98,6 +102,7 @@ fun PlayerOverlay(
                         state = targetState,
                         gestureProgress = gestureProgress,
                         liveSymmetry = liveSymmetry,
+                        gestureCorrection = gestureCorrection,
                         onPause = onPause,
                         onResume = onResume,
                         onSkip = onSkip
@@ -110,7 +115,7 @@ fun PlayerOverlay(
                     )
                 }
                 is PlayerUiState.Completed -> {
-                    CompletedView(state = targetState, onClose = onClose)
+                    CompletedView(state = targetState, onShowSummary = { onShowSummary(targetState) })
                 }
             }
         }
@@ -123,12 +128,13 @@ private fun ExerciseView(
     state: PlayerUiState.Exercise,
     gestureProgress: Float,
     liveSymmetry: Float?,
+    gestureCorrection: GestureCorrection?,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onSkip: () -> Unit
 ) {
-    val feedbackText = stringResource(exerciseFeedbackRes(state, gestureProgress, liveSymmetry))
-    val feedbackColor = exerciseFeedbackColor(state, gestureProgress, liveSymmetry)
+    val feedbackText = stringResource(exerciseFeedbackRes(state, gestureProgress, liveSymmetry, gestureCorrection))
+    val feedbackColor = exerciseFeedbackColor(state, gestureProgress, liveSymmetry, gestureCorrection)
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -165,11 +171,13 @@ private fun ExerciseView(
             
             Spacer(modifier = Modifier.height(8.dp))
             
-            GestureProgressBar(
-                progressPercent = gestureProgress * 100f,
-                symmetryPercent = liveSymmetry,
-                modifier = Modifier.padding(horizontal = 32.dp)
-            )
+            if (!state.isTimed) {
+                GestureProgressBar(
+                    progressPercent = gestureProgress * 100f,
+                    symmetryPercent = liveSymmetry,
+                    modifier = Modifier.padding(horizontal = 32.dp)
+                )
+            }
             
             Spacer(modifier = Modifier.height(16.dp))
             
@@ -216,7 +224,7 @@ private fun ExerciseView(
                 }
 
                 // Center: Hold Timer (Isometric) or Rep indicator
-                if (state.isIsometric && state.holdTimeTotal > 0) {
+                if ((state.isIsometric || state.isTimed) && state.holdTimeTotal > 0) {
                     // Circular hold timer for Isometric exercises
                     Box(contentAlignment = Alignment.Center) {
                         val progress = if (state.holdTimeTotal > 0) {
@@ -521,9 +529,9 @@ private fun RestView(
                     containerColor = Color.White,
                     contentColor = Color(0xFFFF9800)
                 ),
-                modifier = Modifier.fillMaxWidth(0.5f)
+                modifier = Modifier.widthIn(min = 180.dp)
             ) {
-                Text(stringResource(R.string.player_skip_rest))
+                Text(stringResource(R.string.player_skip_rest), maxLines = 1, softWrap = false)
             }
         }
     }
@@ -532,7 +540,7 @@ private fun RestView(
 @Composable
 private fun CompletedView(
     state: PlayerUiState.Completed,
-    onClose: () -> Unit
+    onShowSummary: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -563,7 +571,7 @@ private fun CompletedView(
             Spacer(modifier = Modifier.height(32.dp))
             
             Button(
-                onClick = onClose,
+                onClick = onShowSummary,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.Green,
                     contentColor = Color.White
@@ -571,7 +579,7 @@ private fun CompletedView(
                 modifier = Modifier.fillMaxWidth(0.6f)
             ) {
                 Text(
-                    text = stringResource(R.string.player_done),
+                    text = stringResource(R.string.player_view_summary),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

@@ -14,6 +14,7 @@ object ExerciseStrategyFactory {
             MobileModule.BROWS -> BrowsStrategy()
             MobileModule.JAW -> JawStrategy()
             MobileModule.SMILE -> SmileStrategy()
+            MobileModule.SMILE_TEETH -> TeethSmileStrategy()
             MobileModule.KISS -> KissStrategy()
             MobileModule.UNKNOWN -> null
         }

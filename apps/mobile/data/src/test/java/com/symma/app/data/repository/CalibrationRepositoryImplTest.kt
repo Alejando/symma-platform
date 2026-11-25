@@ -52,7 +52,7 @@ class CalibrationRepositoryImplTest {
 
         assertEquals(0.61f, baseline.mouthSmileMax, 0.0001f)
         assertEquals(0.32f, baseline.browRaiseMax, 0.0001f)
-        assertEquals(0.27f, baseline.eyesWideMax, 0.0001f)
+        assertEquals(CalibrationBaseline().eyesOpenMax, baseline.eyesOpenMax, 0f)
         assertEquals(mapOf("smile" to 0.04f, "browRaise" to 0.02f), baseline.neutralOffsets)
         assertEquals(LEGACY_MODIFIED_AT, baseline.capturedAtMillis)
         assertEquals(baseline, calibrationFromStoredJson(encryptedStore.getString("calibration_baseline", null)))

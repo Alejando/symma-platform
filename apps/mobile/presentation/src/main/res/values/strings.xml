@@ -93,6 +93,7 @@
     <string name="calib_warn_too_close">⚠️ Muy cerca - Riesgo de distorsión</string>
     <string name="calib_warn_too_far">⚠️ Muy lejos - Baja resolución</string>
     <string name="calib_warn_ok">✓ Distancia correcta</string>
+    <string name="calib_skip_gesture">No puedo hacer este gesto</string>
     <string name="calib_warn_more_intensity">💪 ¡Hazlo con más intensidad!</string>
     <string name="calib_continue">Continuar</string>
 
@@ -112,6 +113,10 @@
     <string name="home_sync_error_desc">No pudimos actualizar tu rutina. Verifica tu conexión e intenta de nuevo.</string>
 
     <!-- Player -->
+    <string name="player_feedback_follow_instruction">Sigue la instrucción a tu ritmo</string>
+    <string name="player_feedback_show_teeth">Muestra los dientes al sonreír</string>
+    <string name="player_feedback_hide_teeth">Sonríe sin mostrar los dientes</string>
+    <string name="player_feedback_face_camera">Mira de frente a la cámara</string>
     <string name="player_feedback_release">Relaja y suelta</string>
     <string name="player_feedback_hold">¡Mantén!</string>
     <string name="player_feedback_almost_there">¡Ya casi!</string>
@@ -151,7 +156,7 @@
     <string name="player_skip_rest">Saltar descanso</string>
     <string name="player_great_job">¡Buen trabajo!</string>
     <string name="player_completed_summary">Completaste %1$d ejercicios en %2$d s</string>
-    <string name="player_done">Listo</string>
+    <string name="player_view_summary">Ver resumen</string>
 
     <!-- Summary -->
     <string name="summary_saving">Guardando tu progreso…</string>
@@ -191,6 +196,7 @@
     <string name="enum_mobile_module_brows">Cejas</string>
     <string name="enum_mobile_module_jaw">Mandíbula</string>
     <string name="enum_mobile_module_smile">Sonrisa</string>
+    <string name="enum_mobile_module_smile_teeth">Sonrisa mostrando dientes</string>
     <string name="enum_mobile_module_kiss">Beso</string>
     <string name="enum_mobile_module_unknown">Desconocido</string>
     <string name="unlock_title">Confirma que eres tú</string>

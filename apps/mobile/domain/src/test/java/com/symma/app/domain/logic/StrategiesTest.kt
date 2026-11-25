@@ -85,21 +85,21 @@ class StrategiesTest {
 
     // ==================== EyesInverseStrategy Tests ====================
 
-    private val eyesWideBaseline = CalibrationBaseline(
-        eyesWideMax = 0.4f,
-        neutralOffsets = mapOf(CalibrationBaseline.KEY_EYES_WIDE to 0.05f)
+    private val eyesOpenBaseline = CalibrationBaseline(
+        eyesOpenMax = 0.35f,
+        neutralOffsets = mapOf(CalibrationBaseline.KEY_EYES_OPEN to 0.60f)
     )
 
-    private fun restingEyes() = blendshapesOf(
-        "eyeBlinkLeft" to 0.05f,
-        "eyeBlinkRight" to 0.05f,
-        "eyeWideLeft" to 0.05f,
-        "eyeWideRight" to 0.05f
+    private fun eyesWithBlink(blink: Float) = blendshapesOf(
+        "eyeBlinkLeft" to blink,
+        "eyeBlinkRight" to blink
     )
+
+    private fun restingEyes() = eyesWithBlink(0.40f)
 
     @Test
     fun `EyesInverseStrategy - resting face stays below the engage threshold`() {
-        val score = EyesInverseStrategy().calculateScore(restingEyes(), eyesWideBaseline, 1.0f)
+        val score = EyesInverseStrategy().calculateScore(restingEyes(), eyesOpenBaseline, 1.0f)
 
         assertTrue("Resting face scored $score", score < REP_RELEASE_THRESHOLD)
         assertEquals(0.0f, score, 0.01f)
@@ -116,53 +116,150 @@ class StrategiesTest {
 
     @Test
     fun `EyesInverseStrategy - perfect score when eyes open as wide as calibrated`() {
-        val shapes = blendshapesOf(
-            "eyeWideLeft" to 0.45f,
-            "eyeWideRight" to 0.45f
-        )
-
-        val score = EyesInverseStrategy().calculateScore(shapes, eyesWideBaseline, 1.0f)
+        val score = EyesInverseStrategy().calculateScore(eyesWithBlink(0.05f), eyesOpenBaseline, 1.0f)
 
         assertEquals(1.0f, score, 0.01f)
     }
 
     @Test
     fun `EyesInverseStrategy - partial opening gives a proportional score after tare`() {
-        val shapes = blendshapesOf(
-            "eyeWideLeft" to 0.25f,
-            "eyeWideRight" to 0.25f
-        )
-
-        val score = EyesInverseStrategy().calculateScore(shapes, eyesWideBaseline, 1.0f)
+        val score = EyesInverseStrategy().calculateScore(eyesWithBlink(0.225f), eyesOpenBaseline, 1.0f)
 
         assertEquals(0.5f, score, 0.01f)
     }
 
     @Test
-    fun `EyesInverseStrategy - closed eyes score zero`() {
+    fun `EyesInverseStrategy - eyeWide alone does not count as opening the eyes`() {
         val shapes = blendshapesOf(
-            "eyeBlinkLeft" to 1.0f,
-            "eyeBlinkRight" to 1.0f,
-            "eyeWideLeft" to 0.0f,
-            "eyeWideRight" to 0.0f
+            "eyeBlinkLeft" to 0.40f,
+            "eyeBlinkRight" to 0.40f,
+            "eyeWideLeft" to 0.9f,
+            "eyeWideRight" to 0.9f
         )
 
-        val score = EyesInverseStrategy().calculateScore(shapes, eyesWideBaseline, 1.0f)
+        val score = EyesInverseStrategy().calculateScore(shapes, eyesOpenBaseline, 1.0f)
+
+        assertEquals(0.0f, score, 0.01f)
+    }
+
+    @Test
+    fun `EyesInverseStrategy - closed eyes score zero`() {
+        val score = EyesInverseStrategy().calculateScore(eyesWithBlink(1.0f), eyesOpenBaseline, 1.0f)
 
         assertEquals(0.0f, score, 0.01f)
     }
 
     @Test
     fun `EyesInverseStrategy - difficulty affects score`() {
-        val shapes = blendshapesOf(
-            "eyeWideLeft" to 0.25f,
-            "eyeWideRight" to 0.25f
-        )
+        val shapes = eyesWithBlink(0.225f)
 
-        val scoreEasy = EyesInverseStrategy().calculateScore(shapes, eyesWideBaseline, 1.0f)
-        val scoreHard = EyesInverseStrategy().calculateScore(shapes, eyesWideBaseline, 2.0f)
+        val scoreEasy = EyesInverseStrategy().calculateScore(shapes, eyesOpenBaseline, 1.0f)
+        val scoreHard = EyesInverseStrategy().calculateScore(shapes, eyesOpenBaseline, 2.0f)
 
         assertTrue("Harder difficulty should result in lower score", scoreHard < scoreEasy)
+    }
+
+    // ==================== TeethSmileStrategy Tests ====================
+
+    private val smileBaseline = CalibrationBaseline(mouthSmileMax = 0.9f)
+
+    private fun smileWith(corners: Float, upperLipRaise: Float) = blendshapesOf(
+        "mouthSmileLeft" to corners,
+        "mouthSmileRight" to corners,
+        "mouthUpperUpLeft" to upperLipRaise,
+        "mouthUpperUpRight" to upperLipRaise
+    )
+
+    @Test
+    fun `TeethSmileStrategy - a closed-lip smile does not count as showing the teeth`() {
+        val score = TeethSmileStrategy().calculateScore(smileWith(corners = 0.92f, upperLipRaise = 0.0f), smileBaseline, 1.0f)
+
+        assertEquals(0.0f, score, 0.01f)
+    }
+
+    @Test
+    fun `TeethSmileStrategy - a full smile showing the teeth scores fully`() {
+        val score = TeethSmileStrategy().calculateScore(smileWith(corners = 0.97f, upperLipRaise = 0.6f), smileBaseline, 1.0f)
+
+        assertEquals(1.0f, score, 0.01f)
+    }
+
+    @Test
+    fun `TeethSmileStrategy - bared teeth without smiling score only the smile`() {
+        val score = TeethSmileStrategy().calculateScore(smileWith(corners = 0.45f, upperLipRaise = 0.6f), smileBaseline, 1.0f)
+
+        assertEquals(0.5f, score, 0.01f)
+    }
+
+    @Test
+    fun `SmileStrategy - a closed-lip smile scores fully`() {
+        val score = SmileStrategy().calculateScore(smileWith(corners = 0.92f, upperLipRaise = 0.0f), smileBaseline, 1.0f)
+
+        assertEquals(1.0f, score, 0.01f)
+    }
+
+    @Test
+    fun `SmileStrategy - showing the teeth does not count as a closed-lip smile`() {
+        val score = SmileStrategy().calculateScore(smileWith(corners = 0.97f, upperLipRaise = 0.6f), smileBaseline, 1.0f)
+
+        assertEquals(0.0f, score, 0.01f)
+    }
+
+    @Test
+    fun `SmileStrategy - asks to hide the teeth when smiling with them`() {
+        val correction = SmileStrategy().correctionFor(smileWith(corners = 0.97f, upperLipRaise = 0.6f), smileBaseline, 1.0f)
+
+        assertEquals(GestureCorrection.HIDE_TEETH, correction)
+    }
+
+    @Test
+    fun `SmileStrategy - a closed-lip smile needs no correction`() {
+        val correction = SmileStrategy().correctionFor(smileWith(corners = 0.92f, upperLipRaise = 0.0f), smileBaseline, 1.0f)
+
+        assertEquals(null, correction)
+    }
+
+    @Test
+    fun `TeethSmileStrategy - asks to show the teeth when smiling with closed lips`() {
+        val correction = TeethSmileStrategy().correctionFor(smileWith(corners = 0.92f, upperLipRaise = 0.0f), smileBaseline, 1.0f)
+
+        assertEquals(GestureCorrection.SHOW_TEETH, correction)
+    }
+
+    @Test
+    fun `TeethSmileStrategy - a resting face is not corrected`() {
+        val correction = TeethSmileStrategy().correctionFor(smileWith(corners = 0.0f, upperLipRaise = 0.0f), smileBaseline, 1.0f)
+
+        assertEquals(null, correction)
+    }
+
+    @Test
+    fun `TeethSmileStrategy - a smile showing the teeth needs no correction`() {
+        val correction = TeethSmileStrategy().correctionFor(smileWith(corners = 0.97f, upperLipRaise = 0.6f), smileBaseline, 1.0f)
+
+        assertEquals(null, correction)
+    }
+
+    // ==================== JawStrategy Tests ====================
+
+    private val jawBaseline = CalibrationBaseline(mouthOpenMax = 0.5f)
+
+    @Test
+    fun `JawStrategy - dropping the jaw with sealed lips does not count as opening the mouth`() {
+        val shapes = blendshapesOf("jawOpen" to 0.47f, "mouthClose" to 0.47f)
+
+        val score = JawStrategy().calculateScore(shapes, jawBaseline, 1.0f)
+
+        assertEquals(0.0f, score, 0.01f)
+    }
+
+    @Test
+    fun `JawStrategy - an open mouth scores by how far the lips part`() {
+        val shapes = blendshapesOf("jawOpen" to 0.55f, "mouthClose" to 0.05f)
+
+        val score = JawStrategy().calculateScore(shapes, jawBaseline, 1.0f)
+
+        assertEquals(1.0f, score, 0.01f)
     }
 
     // ==================== Factory Tests ====================
@@ -202,6 +299,7 @@ class StrategiesTest {
     @Test
     fun `Factory returns correct strategies for all modules`() {
         assertTrue(ExerciseStrategyFactory.getStrategy(MobileModule.SMILE) is SmileStrategy)
+        assertTrue(ExerciseStrategyFactory.getStrategy(MobileModule.SMILE_TEETH) is TeethSmileStrategy)
         assertTrue(ExerciseStrategyFactory.getStrategy(MobileModule.BROWS) is BrowsStrategy)
         assertTrue(ExerciseStrategyFactory.getStrategy(MobileModule.JAW) is JawStrategy)
         assertTrue(ExerciseStrategyFactory.getStrategy(MobileModule.KISS) is KissStrategy)

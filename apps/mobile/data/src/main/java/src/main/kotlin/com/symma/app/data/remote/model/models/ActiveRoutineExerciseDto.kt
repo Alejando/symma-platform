@@ -27,7 +27,7 @@ import com.google.gson.annotations.SerializedName
  * @param type 
  * @param category 
  * @param description 
- * @param mobileModule Mobile module for strategy selection (SMILE, BROWS, JAW, KISS, EYES, EYES_INVERSE)
+ * @param mobileModule Mobile module for strategy selection (SMILE, SMILE_TEETH, BROWS, JAW, KISS, EYES, EYES_INVERSE)
  * @param assetAnimationUrl 
  * @param assetTutorialVideoUrl 
  */
@@ -53,7 +53,7 @@ data class ActiveRoutineExerciseDto (
     @SerializedName("description")
     val description: kotlin.Any? = null,
 
-    /* Mobile module for strategy selection (SMILE, BROWS, JAW, KISS, EYES, EYES_INVERSE) */
+    /* Mobile module for strategy selection (SMILE, SMILE_TEETH, BROWS, JAW, KISS, EYES, EYES_INVERSE) */
     @SerializedName("mobileModule")
     val mobileModule: kotlin.Any? = null,
 

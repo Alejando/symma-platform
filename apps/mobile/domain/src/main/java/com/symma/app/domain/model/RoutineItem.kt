@@ -57,6 +57,7 @@ data class RoutineItem(
             exercise.mobileModule?.let { moduleStr ->
                 return when (moduleStr.uppercase()) {
                     "SMILE" -> MobileModule.SMILE
+                    "SMILE_TEETH" -> MobileModule.SMILE_TEETH
                     "BROWS" -> MobileModule.BROWS
                     "JAW" -> MobileModule.JAW
                     "KISS" -> MobileModule.KISS
@@ -72,6 +73,7 @@ data class RoutineItem(
                 "brows", "eyebrows", "brow_raise" -> MobileModule.BROWS
                 "jaw", "jaw_open", "mouth_open" -> MobileModule.JAW
                 "smile", "mouth_smile" -> MobileModule.SMILE
+                "smile_teeth", "open_smile" -> MobileModule.SMILE_TEETH
                 "kiss", "pucker", "duck_face" -> MobileModule.KISS
                 else -> MobileModule.UNKNOWN
             }

@@ -14,15 +14,19 @@ enum class DistanceState {
     OK          // ratio 0.25-0.45 - Optimal distance
 }
 
-/** Default engage threshold: score must reach this to count as target reached. */
-const val REP_ENGAGE_THRESHOLD = 1.0f
+/**
+ * Default engage threshold, as a fraction of the calibrated P95 maximum. Holds are prescribed as a fraction of
+ * maximal effort, and facial retraining avoids maximal contractions; on device a full-effort hold sits near
+ * 0.88 of the peak, so 1.0 was only reached by tilting the head.
+ */
+const val REP_ENGAGE_THRESHOLD = 0.8f
 
 /**
  * Default release threshold: score must drop below this after a rep completes
  * before the next rep can start. Strictly lower than [REP_ENGAGE_THRESHOLD] to
  * provide hysteresis and avoid jitter-driven false transitions.
  */
-const val REP_RELEASE_THRESHOLD = 0.75f
+const val REP_RELEASE_THRESHOLD = 0.6f
 
 /** Exercise scores are capped at 1.0, so an engage threshold above it could never be reached. */
 val REP_ENGAGE_THRESHOLD_RANGE = 0.5f..1.0f
@@ -32,7 +36,7 @@ val REP_RELEASE_THRESHOLD_RANGE = 0.1f..0.95f
 const val CALIBRATION_THRESHOLD_DEFAULT = 0.15f
 const val CALIBRATION_THRESHOLD_BROW_RAISE = 0.10f
 const val CALIBRATION_THRESHOLD_EYES_CLOSED = 0.10f
-const val CALIBRATION_THRESHOLD_EYES_WIDE = 0.10f
+const val CALIBRATION_THRESHOLD_EYES_OPEN = 0.10f
 const val CALIBRATION_THRESHOLD_SMILE = 0.20f
 const val CALIBRATION_THRESHOLD_JAW_OPEN = 0.20f
 const val CALIBRATION_THRESHOLD_KISS = 0.20f

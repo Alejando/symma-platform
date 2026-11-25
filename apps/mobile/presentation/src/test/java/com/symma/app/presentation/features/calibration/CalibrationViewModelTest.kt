@@ -290,21 +290,17 @@ class CalibrationViewModelTest {
     }
 
     @Test
-    fun `a window with almost no valid frames is captured again instead of accepted`() {
+    fun `the gesture window does not advance while the gesture is not performed`() {
         holdFaceInPositionAndStart()
         completeNeutralCapture(resting = restingFace(smile = 0.10f))
         val weakSmile = smileFrame(0.10f + CALIBRATION_THRESHOLD_SMILE - 0.05f)
 
-        feed(smileFrame(0.70f), CALIBRATION_MIN_VALID_SAMPLES - 1)
-        feed(weakSmile, WINDOW_FRAMES - CALIBRATION_MIN_VALID_SAMPLES + 1)
+        feed(weakSmile, WINDOW_FRAMES * 3)
 
-        val retried = viewModel.uiState.value
-        assertTrue(retried.isRetryingStep)
-        assertFalse(retried.stepCompleted)
-        assertEquals(CalibrationStep.Smile, retried.currentStep)
-        assertEquals(0, retried.framesCaptured)
-        assertEquals(0f, retried.captureProgress, 0f)
-        assertEquals(CalibrationBaseline().mouthSmileMax, retried.currentBaseline.mouthSmileMax, 0f)
+        val waiting = viewModel.uiState.value
+        assertEquals(0f, waiting.captureProgress, 0f)
+        assertFalse(waiting.stepCompleted)
+        assertEquals(CalibrationStep.Smile, waiting.currentStep)
 
         feed(smileFrame(0.70f), WINDOW_FRAMES)
 
@@ -313,16 +309,110 @@ class CalibrationViewModelTest {
     }
 
     @Test
-    fun `only valid frames enter the P95 of the window`() {
+    fun `releasing the gesture pauses the window and holding it again resumes it`() {
         holdFaceInPositionAndStart()
         completeNeutralCapture(resting = restingFace(smile = 0.10f))
 
-        feed(smileFrame(0.50f), CALIBRATION_MIN_VALID_SAMPLES + 5)
-        feed(smileFrame(0.12f), WINDOW_FRAMES - CALIBRATION_MIN_VALID_SAMPLES - 5)
+        feed(smileFrame(0.70f), 30)
+        val heldHalf = viewModel.uiState.value.captureProgress
+        feed(restingFace(smile = 0.10f), 40)
+
+        assertEquals(heldHalf, viewModel.uiState.value.captureProgress, 0f)
+        assertFalse(viewModel.uiState.value.stepCompleted)
+
+        feed(smileFrame(0.70f), 31)
+
+        assertTrue(viewModel.uiState.value.stepCompleted)
+    }
+
+    @Test
+    fun `a brief smile does not complete the step`() {
+        holdFaceInPositionAndStart()
+        completeNeutralCapture(resting = restingFace(smile = 0.10f))
+
+        feed(smileFrame(0.70f), CALIBRATION_MIN_VALID_SAMPLES + 5)
+        feed(restingFace(smile = 0.10f), WINDOW_FRAMES)
+
+        assertFalse(viewModel.uiState.value.stepCompleted)
+        assertEquals(CalibrationStep.Smile, viewModel.uiState.value.currentStep)
+    }
+
+    @Test
+    fun `frames below the threshold stay out of the P95 of the window`() {
+        holdFaceInPositionAndStart()
+        completeNeutralCapture(resting = restingFace(smile = 0.10f))
+
+        feed(smileFrame(0.12f), 20)
+        feed(smileFrame(0.50f), WINDOW_FRAMES)
 
         val state = viewModel.uiState.value
         assertTrue(state.stepCompleted)
         assertEquals(0.40f, state.currentBaseline.mouthSmileMax, 0.0001f)
+    }
+
+    // ==================== Gestures the patient cannot perform ====================
+
+    @Test
+    fun `skipping is offered after ten seconds without completing the gesture`() {
+        holdFaceInPositionAndStart()
+        completeNeutralCapture(resting = restingFace(smile = 0.10f))
+
+        feed(restingFace(smile = 0.10f), FRAMES_TO_SKIP_OFFER)
+        assertFalse(viewModel.uiState.value.canSkipStep)
+
+        feed(restingFace(smile = 0.10f), 1)
+        assertTrue(viewModel.uiState.value.canSkipStep)
+    }
+
+    @Test
+    fun `skipping before the offer is ignored`() {
+        holdFaceInPositionAndStart()
+        completeNeutralCapture(resting = restingFace(smile = 0.10f))
+        feed(restingFace(smile = 0.10f), 10)
+
+        viewModel.skipCurrentStep()
+
+        assertEquals(CalibrationStep.Smile, viewModel.uiState.value.currentStep)
+    }
+
+    @Test
+    fun `a skipped gesture keeps its saved tare and max and the wizard moves on`() = runTest(testDispatcher) {
+        val saved = CalibrationBaseline(mouthSmileMax = 0.44f, neutralOffsets = mapOf(CalibrationBaseline.KEY_SMILE to 0.02f))
+        every { calibrationRepository.getBaseline() } returns saved
+        val withSaved = createViewModel()
+        holdFaceInPositionAndStart(withSaved)
+        completeNeutralCapture(withSaved, restingFace(smile = 0.10f))
+        feed(restingFace(smile = 0.10f), FRAMES_TO_SKIP_OFFER + 1, withSaved)
+
+        withSaved.skipCurrentStep()
+
+        val state = withSaved.uiState.value
+        assertEquals(CalibrationStep.Surprise, state.currentStep)
+        assertFalse(state.canSkipStep)
+        assertEquals(0.44f, state.currentBaseline.mouthSmileMax, 0.0001f)
+        assertEquals(0.02f, state.currentBaseline.getNeutralOffset(CalibrationBaseline.KEY_SMILE), 0.0001f)
+
+        completeGestureStep(withSaved, gestureFrame("browInnerUp" to 0.6f, "browOuterUpLeft" to 0.6f, "browOuterUpRight" to 0.6f))
+        completeGestureStep(withSaved, gestureFrame("mouthPucker" to 0.7f))
+        completeGestureStep(withSaved, gestureFrame("jawOpen" to 0.7f))
+
+        val savedBaseline = slot<CalibrationBaseline>()
+        coVerify(exactly = 1) { calibrationRepository.saveBaseline(capture(savedBaseline)) }
+        assertEquals(0.44f, savedBaseline.captured.mouthSmileMax, 0.0001f)
+        assertEquals(0.02f, savedBaseline.captured.getNeutralOffset(CalibrationBaseline.KEY_SMILE), 0.0001f)
+    }
+
+    @Test
+    fun `a skipped gesture without saved values keeps the default max and the fresh tare`() {
+        holdFaceInPositionAndStart()
+        completeNeutralCapture(resting = restingFace(smile = 0.10f))
+        feed(restingFace(smile = 0.10f), FRAMES_TO_SKIP_OFFER + 1)
+
+        viewModel.skipCurrentStep()
+
+        val baseline = viewModel.uiState.value.currentBaseline
+        assertEquals(CalibrationBaseline().mouthSmileMax, baseline.mouthSmileMax, 0f)
+        assertEquals(0.10f, baseline.getNeutralOffset(CalibrationBaseline.KEY_SMILE), 0.0001f)
     }
 
     // ==================== RF-053: five-step wizard ====================
@@ -371,7 +461,7 @@ class CalibrationViewModelTest {
         completeDocumentedGestureSteps(withEyes)
         assertEquals(CalibrationStep.EyesClosed, withEyes.uiState.value.currentStep)
         completeGestureStep(withEyes, gestureFrame("eyeBlinkLeft" to 0.8f, "eyeBlinkRight" to 0.8f))
-        assertEquals(CalibrationStep.EyesWide, withEyes.uiState.value.currentStep)
+        assertEquals(CalibrationStep.EyesOpen, withEyes.uiState.value.currentStep)
         assertEquals(7, withEyes.uiState.value.totalSteps)
     }
 
@@ -545,22 +635,22 @@ class CalibrationViewModelTest {
     }
 
     @Test
-    fun `EYES_INVERSE routine calibrates the eyes wide gesture its strategy scores`() = runTest(testDispatcher) {
+    fun `EYES_INVERSE routine calibrates the eye opening its strategy scores`() = runTest(testDispatcher) {
         every { routineRepository.getRoutineFlow() } returns flowOf(routineWith("EYES_INVERSE"))
         val eyesInverse = createViewModel(routineId = ROUTINE_ID)
         advanceUntilIdle()
 
         holdFaceInPositionAndStart(eyesInverse)
-        completeNeutralCapture(eyesInverse, gestureFrame("eyeWideLeft" to 0.05f, "eyeWideRight" to 0.05f))
+        completeNeutralCapture(eyesInverse, gestureFrame("eyeBlinkLeft" to 0.40f, "eyeBlinkRight" to 0.40f))
         completeDocumentedGestureSteps(eyesInverse)
-        assertEquals(CalibrationStep.EyesWide, eyesInverse.uiState.value.currentStep)
+        assertEquals(CalibrationStep.EyesOpen, eyesInverse.uiState.value.currentStep)
 
-        completeGestureStep(eyesInverse, gestureFrame("eyeWideLeft" to 0.45f, "eyeWideRight" to 0.45f))
+        completeGestureStep(eyesInverse, gestureFrame("eyeBlinkLeft" to 0.05f, "eyeBlinkRight" to 0.05f))
 
         val savedBaseline = slot<CalibrationBaseline>()
         coVerify { calibrationRepository.saveBaseline(capture(savedBaseline)) }
-        assertEquals(0.40f, savedBaseline.captured.eyesWideMax, 0.0001f)
-        assertEquals(0.05f, savedBaseline.captured.getNeutralOffset(CalibrationBaseline.KEY_EYES_WIDE), 0.0001f)
+        assertEquals(0.35f, savedBaseline.captured.eyesOpenMax, 0.0001f)
+        assertEquals(0.60f, savedBaseline.captured.getNeutralOffset(CalibrationBaseline.KEY_EYES_OPEN), 0.0001f)
     }
 
     // ==================== CalibrationUtils P95 ====================
@@ -642,5 +732,7 @@ class CalibrationViewModelTest {
         const val FRAME_INTERVAL_MS = 50L
         /** The first frame of a window only sets the clock; 60 more frames of 50 ms complete three seconds. */
         const val WINDOW_FRAMES = 61
+        /** The first frame of a step starts its clock; 199 more frames of 50 ms stay just under ten seconds. */
+        const val FRAMES_TO_SKIP_OFFER = 200
     }
 }

@@ -10,13 +10,15 @@ import com.symma.app.domain.logic.CALIBRATION_MIN_VALID_SAMPLES
 import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_BROW_RAISE
 import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_DEFAULT
 import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_EYES_CLOSED
-import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_EYES_WIDE
+import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_EYES_OPEN
 import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_JAW_OPEN
 import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_KISS
 import com.symma.app.domain.logic.CALIBRATION_THRESHOLD_SMILE
 import com.symma.app.domain.logic.CalibrationUtils
 import com.symma.app.domain.logic.CaptureWindow
 import com.symma.app.domain.logic.HeadPose
+import com.symma.app.domain.logic.eyeOpenness
+import com.symma.app.domain.logic.mouthOpening
 import com.symma.app.domain.model.CalibrationBaseline
 import com.symma.app.domain.model.FaceBox
 import com.symma.app.domain.model.MobileModule
@@ -40,6 +42,8 @@ import javax.inject.Inject
 private const val CAPTURE_WINDOW_MS = 3_000L
 private const val MAX_FRAME_GAP_MS = 200L
 private const val DISTANCE_OK_REQUIRED_MS = 1000L
+/** Some patients cannot perform a gesture at all; after this long they may skip it instead of being stuck. */
+private const val SKIP_OFFER_AFTER_MS = 10_000L
 
 @HiltViewModel
 class CalibrationViewModel @Inject constructor(
@@ -64,6 +68,8 @@ class CalibrationViewModel @Inject constructor(
     private val captureWindow = CaptureWindow(CAPTURE_WINDOW_MS, MAX_FRAME_GAP_MS)
 
     private var previousFaceBox: FaceBox? = null
+
+    private var stepStartedAtMs: Long? = null
 
     private var distanceOkStartTime: Long? = null
 
@@ -93,7 +99,7 @@ class CalibrationViewModel @Inject constructor(
     private fun thresholdForStep(step: CalibrationStep): Float = when (step) {
         CalibrationStep.Surprise -> CALIBRATION_THRESHOLD_BROW_RAISE
         CalibrationStep.EyesClosed -> CALIBRATION_THRESHOLD_EYES_CLOSED
-        CalibrationStep.EyesWide -> CALIBRATION_THRESHOLD_EYES_WIDE
+        CalibrationStep.EyesOpen -> CALIBRATION_THRESHOLD_EYES_OPEN
         CalibrationStep.Smile -> CALIBRATION_THRESHOLD_SMILE
         CalibrationStep.JawOpen -> CALIBRATION_THRESHOLD_JAW_OPEN
         CalibrationStep.Kiss -> CALIBRATION_THRESHOLD_KISS
@@ -241,13 +247,14 @@ class CalibrationViewModel @Inject constructor(
         previousFaceBox = currentFaceBox
         val isHeadRotated = isHeadTurnedAwayFromCamera(result)
         val isStable = isTranslationStable && !isHeadRotated
-        captureWindow.onFrame(timestampMs, isSteady = isStable)
-
         _uiState.update { it.copy(isHeadStable = isStable, isHeadRotated = isHeadRotated) }
 
         when (phase) {
-            CalibrationPhase.NEUTRAL_CAPTURE -> processNeutralFrame(blendshapes::score, isStable)
-            CalibrationPhase.ACTIVE_CAPTURE -> processActiveFrame(blendshapes::score, isStable)
+            CalibrationPhase.NEUTRAL_CAPTURE -> {
+                captureWindow.onFrame(timestampMs, isSteady = isStable)
+                processNeutralFrame(blendshapes::score, isStable)
+            }
+            CalibrationPhase.ACTIVE_CAPTURE -> processActiveFrame(blendshapes::score, isStable, timestampMs)
             else -> {}
         }
     }
@@ -311,6 +318,7 @@ class CalibrationViewModel @Inject constructor(
     private fun startActiveCapture(step: CalibrationStep) {
         activeSamples.clear()
         previousFaceBox = null
+        stepStartedAtMs = null
         captureWindow.restart()
 
         val stepIndex = requiredSteps.indexOf(step).coerceAtLeast(0)
@@ -327,31 +335,37 @@ class CalibrationViewModel @Inject constructor(
                 stepCompleted = false,
                 framesCaptured = 0,
                 isRetryingStep = false,
+                canSkipStep = false,
                 currentStepNumber = stepIndex + 1
             )
         }
     }
 
-    private fun processActiveFrame(getScore: (String) -> Float, isStable: Boolean) {
+    /** The window only advances while the gesture is held above its threshold, so the time captured is time spent performing it. */
+    private fun processActiveFrame(getScore: (String) -> Float, isStable: Boolean, timestampMs: Long) {
         val step = _uiState.value.currentStep
         if (_uiState.value.stepCompleted) return
         val gestureKey = step.gestureKey ?: return
+        val startedAtMs = stepStartedAtMs ?: timestampMs.also { stepStartedAtMs = it }
 
+        var isGestureHeld = false
         if (isStable) {
             val rawValue = gestureReadings.getValue(gestureKey)(getScore)
             val correctedValue = (rawValue - currentBaseline.getNeutralOffset(gestureKey)).coerceAtLeast(0f)
             val stepThreshold = thresholdForStep(step)
-            val meetsThreshold = correctedValue >= stepThreshold
-            if (meetsThreshold) activeSamples.add(correctedValue)
+            isGestureHeld = correctedValue >= stepThreshold
+            if (isGestureHeld) activeSamples.add(correctedValue)
             _uiState.update {
                 it.copy(
                     currentRawValue = rawValue,
                     currentCorrectedValue = correctedValue,
-                    isGestureIntensitySufficient = meetsThreshold,
+                    isGestureIntensitySufficient = isGestureHeld,
                     minGestureThreshold = stepThreshold
                 )
             }
         }
+        captureWindow.onFrame(timestampMs, isSteady = isGestureHeld)
+        _uiState.update { it.copy(canSkipStep = timestampMs - startedAtMs >= SKIP_OFFER_AFTER_MS) }
 
         publishCaptureProgress(activeSamples.size)
         if (captureWindow.isComplete) {
@@ -388,6 +402,21 @@ class CalibrationViewModel @Inject constructor(
             Log.d(TAG, "After delay, calling advanceToNextStep from step=$step")
             advanceToNextStep()
         }
+    }
+
+    /**
+ * A skipped gesture keeps its saved tare and max together, since a fresh tare against an old max would distort
+ * the score; without a saved tare the fresh one stays, because no tare at all scores a resting face as performed.
+ */
+    fun skipCurrentStep() {
+        val state = _uiState.value
+        if (state.phase != CalibrationPhase.ACTIVE_CAPTURE || state.stepCompleted || !state.canSkipStep) return
+        val gestureKey = state.currentStep.gestureKey ?: return
+        Log.i(TAG, "Step ${state.currentStep} skipped, keeping the saved values for $gestureKey")
+
+        currentBaseline = currentBaseline.withSavedGesture(gestureKey, savedBaseline)
+        _uiState.update { it.copy(currentBaseline = currentBaseline, stepCompleted = true, canSkipStep = false) }
+        advanceToNextStep()
     }
 
     private fun advanceToNextStep() {
@@ -458,7 +487,7 @@ class CalibrationViewModel @Inject constructor(
             DOCUMENTED_WIZARD +
                 listOfNotNull(
                     CalibrationStep.EyesClosed.takeIf { MobileModule.EYES in modules },
-                    CalibrationStep.EyesWide.takeIf { MobileModule.EYES_INVERSE in modules }
+                    CalibrationStep.EyesOpen.takeIf { MobileModule.EYES_INVERSE in modules }
                 ) +
                 CalibrationStep.Complete
     }
@@ -472,6 +501,7 @@ data class CalibrationUiState(
     val framesCaptured: Int = 0,
     val isCapturing: Boolean = false,
     val isRetryingStep: Boolean = false,
+    val canSkipStep: Boolean = false,
     val currentStepNumber: Int = 0,
     val totalSteps: Int = 0,
     val isHeadStable: Boolean = true,
@@ -513,18 +543,24 @@ enum class CalibrationStep(val gestureKey: String? = null) {
     Kiss(CalibrationBaseline.KEY_KISS),
     JawOpen(CalibrationBaseline.KEY_JAW_OPEN),
     EyesClosed(CalibrationBaseline.KEY_EYES_CLOSED),
-    EyesWide(CalibrationBaseline.KEY_EYES_WIDE),
+    EyesOpen(CalibrationBaseline.KEY_EYES_OPEN),
     Complete
 }
 
 /** Must stay aligned with the formulas in ExerciseStrategies so calibration and scoring measure the same signal. */
 private val gestureReadings: Map<String, ((String) -> Float) -> Float> = mapOf(
-    CalibrationBaseline.KEY_JAW_OPEN to { score -> score("jawOpen") },
+    CalibrationBaseline.KEY_JAW_OPEN to { score -> mouthOpening(score) },
     CalibrationBaseline.KEY_SMILE to { score -> (score("mouthSmileLeft") + score("mouthSmileRight")) / 2 },
     CalibrationBaseline.KEY_BROW_RAISE to { score ->
         (score("browInnerUp") + score("browOuterUpLeft") + score("browOuterUpRight")) / 3
     },
     CalibrationBaseline.KEY_KISS to { score -> score("mouthPucker") },
     CalibrationBaseline.KEY_EYES_CLOSED to { score -> (score("eyeBlinkLeft") + score("eyeBlinkRight")) / 2 },
-    CalibrationBaseline.KEY_EYES_WIDE to { score -> (score("eyeWideLeft") + score("eyeWideRight")) / 2 }
+    CalibrationBaseline.KEY_EYES_OPEN to { score -> eyeOpenness(score) }
 )
+
+private fun CalibrationBaseline.withSavedGesture(key: String, saved: CalibrationBaseline): CalibrationBaseline {
+    val savedMax = saved.gestureMax(key) ?: return this
+    val savedOffset = saved.neutralOffsets[key] ?: return withGestureMax(key, savedMax)
+    return withGestureMax(key, savedMax).copy(neutralOffsets = neutralOffsets + (key to savedOffset))
+}

@@ -1,6 +1,7 @@
 package com.symma.app.presentation.player
 
 import com.symma.app.R
+import com.symma.app.domain.logic.GestureCorrection
 import com.symma.app.presentation.components.feedback.SymmetryHighColor
 import com.symma.app.presentation.components.feedback.SymmetryLowColor
 import org.junit.Assert.assertEquals
@@ -57,5 +58,19 @@ class ExerciseFeedbackTest {
     fun `the text is coloured like the symmetry bar`() {
         assertEquals(SymmetryHighColor, exerciseFeedbackColor(exercise(), 0.9f, liveSymmetry = 85f))
         assertEquals(SymmetryLowColor, exerciseFeedbackColor(exercise(isTargetReached = true), 1f, liveSymmetry = 20f))
+    }
+
+    @Test
+    fun `a gesture in the wrong form tells the patient how to fix it`() {
+        assertEquals(R.string.player_feedback_hide_teeth, exerciseFeedbackRes(exercise(), 0.2f, null, GestureCorrection.HIDE_TEETH))
+        assertEquals(R.string.player_feedback_show_teeth, exerciseFeedbackRes(exercise(), 0.2f, null, GestureCorrection.SHOW_TEETH))
+    }
+
+    @Test
+    fun `the form correction wins over symmetry encouragement`() {
+        assertEquals(
+            R.string.player_feedback_show_teeth,
+            exerciseFeedbackRes(exercise(), 0.5f, liveSymmetry = 92f, correction = GestureCorrection.SHOW_TEETH)
+        )
     }
 }

@@ -63,7 +63,7 @@ object FacialSymmetry {
     )
 
     private fun measureFor(module: MobileModule): BilateralMeasure? = when (module) {
-        MobileModule.SMILE, MobileModule.KISS, MobileModule.JAW -> mouthCornerExcursion
+        MobileModule.SMILE, MobileModule.SMILE_TEETH, MobileModule.KISS, MobileModule.JAW -> mouthCornerExcursion
         MobileModule.BROWS -> browElevation
         MobileModule.EYES, MobileModule.EYES_INVERSE -> eyelidAperture
         MobileModule.UNKNOWN -> null

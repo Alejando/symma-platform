@@ -58,6 +58,7 @@ fun MobileModule.displayNameRes(): Int = when (this) {
     MobileModule.BROWS -> R.string.enum_mobile_module_brows
     MobileModule.JAW -> R.string.enum_mobile_module_jaw
     MobileModule.SMILE -> R.string.enum_mobile_module_smile
+    MobileModule.SMILE_TEETH -> R.string.enum_mobile_module_smile_teeth
     MobileModule.KISS -> R.string.enum_mobile_module_kiss
     MobileModule.UNKNOWN -> R.string.enum_mobile_module_unknown
 }

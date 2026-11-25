@@ -22,7 +22,6 @@ class LegacyCalibrationPreferences(
             mouthOpenMax = preferences.getFloat(KEY_MOUTH_OPEN_MAX, DEFAULT_MAX),
             duckFaceMax = preferences.getFloat(KEY_DUCK_FACE_MAX, DEFAULT_MAX),
             eyesClosedMax = preferences.getFloat(KEY_EYES_CLOSED_MAX, LEGACY_DEFAULT_EYES_CLOSED_MAX),
-            eyesWideMax = preferences.getFloat(KEY_EYES_WIDE_MAX, DEFAULT_MAX),
             neutralOffsets = parseNeutralOffsets(preferences.getString(KEY_NEUTRAL_OFFSETS, null)),
             capturedAtMillis = lastModifiedMillis
         )
@@ -50,6 +49,7 @@ class LegacyCalibrationPreferences(
         const val KEY_MOUTH_OPEN_MAX = "calibration_mouth_open_max"
         const val KEY_DUCK_FACE_MAX = "calibration_duck_face_max"
         const val KEY_EYES_CLOSED_MAX = "calibration_eyes_closed_max"
+        /** Measured the eyeWide blendshape, which eye opening no longer uses, so it is discarded rather than migrated. */
         const val KEY_EYES_WIDE_MAX = "calibration_eyes_wide_max"
         const val KEY_NEUTRAL_OFFSETS = "calibration_neutral_offsets"
         val LEGACY_KEYS = listOf(

@@ -4,6 +4,9 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.symma.app.domain.logic.ExerciseStrategy
+import com.symma.app.domain.logic.GestureCorrection
+import com.symma.app.domain.logic.HeadPose
 import com.symma.app.domain.model.Routine
 import com.symma.app.domain.model.RoutineItem
 import com.symma.app.domain.repository.CalibrationRepository
@@ -58,6 +61,9 @@ private const val STRICT_MODE_GRACE_MS = 300L
 
 private const val SCORE_SAMPLE_INTERVAL_MS = 500L
 
+/** A timed rep without its own hold time still needs a duration the patient can follow. */
+private const val DEFAULT_TIMED_REP_SECONDS = 5
+
 /** About a third of a second of camera frames: steadies the live colour without hiding a real change. */
 private const val LIVE_SYMMETRY_WINDOW_FRAMES = 8
 
@@ -85,6 +91,10 @@ class PlayerViewModel @Inject constructor(
     private val _gestureProgress = MutableStateFlow(0f)
     /** How close the current gesture is to the calibrated target, 0–1; not a symmetry measure. */
     val gestureProgress: StateFlow<Float> = _gestureProgress.asStateFlow()
+
+    private val _gestureCorrection = MutableStateFlow<GestureCorrection?>(null)
+    /** How the patient should change the gesture form, when the attempt is being made the wrong way. */
+    val gestureCorrection: StateFlow<GestureCorrection?> = _gestureCorrection.asStateFlow()
 
     private val liveSymmetryAverage = MovingAverage(LIVE_SYMMETRY_WINDOW_FRAMES)
     private val _liveSymmetry = MutableStateFlow<Float?>(null)
@@ -197,7 +207,7 @@ class PlayerViewModel @Inject constructor(
         sessionResults.clear()
         exerciseMetrics.reset()
         bestAttempt.reset()
-        resetLiveSymmetry()
+        clearLiveFeedback()
         snapshotsByResultIndex.clear()
         lastSampleTime = 0L
         
@@ -251,10 +261,47 @@ class PlayerViewModel @Inject constructor(
         
         // For Isometric exercises, we use frame-based hold tracking
         // For Isotonic, we use edge detection on target reached
-        if (config.exerciseType == ExerciseType.ISOMETRIC) {
-            startIsometricExercise(currentItem)
-        } else {
-            startIsotonicExercise(currentItem)
+        when {
+            config.exerciseType.isTimed -> startTimedExercise(currentItem)
+            config.exerciseType == ExerciseType.ISOMETRIC -> startIsometricExercise(currentItem)
+            else -> startIsotonicExercise(currentItem)
+        }
+    }
+
+    private fun startTimedExercise(item: RoutineItem) {
+        val config = item.config
+        val repSeconds = config.holdSeconds.takeIf { it > 0 } ?: DEFAULT_TIMED_REP_SECONDS
+        frameProcessingEnabled = false
+        awaitingRelease = false
+        _gestureProgress.value = 0f
+        clearLiveFeedback()
+
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            var timeLeft = repSeconds
+            while (timeLeft > 0) {
+                while (isPaused) delay(100)
+                _uiState.value = PlayerUiState.Exercise(
+                    exerciseName = item.exercise.name,
+                    instruction = item.exercise.description,
+                    currentSet = currentSet,
+                    totalSets = config.sets,
+                    currentRep = currentRep,
+                    totalReps = config.reps,
+                    holdTimeLeft = timeLeft,
+                    holdTimeTotal = repSeconds,
+                    isTargetReached = false,
+                    isPaused = isPaused,
+                    isIsometric = false,
+                    isTimed = true,
+                    completedSets = currentSet - 1,
+                    completedReps = currentRep - 1
+                )
+                if (timeLeft <= 3) _events.emit(PlayerEvent.PlayTick)
+                delay(1000)
+                timeLeft--
+            }
+            onRepCompleted(item)
         }
     }
     
@@ -340,6 +387,7 @@ class PlayerViewModel @Inject constructor(
                 _uiState.value = currentState.copy(
                     holdTimeLeft = holdSecondsLeft,
                     isTargetReached = false,
+                    isHeadTurnedAway = false,
                     awaitingRelease = true,
                     completedSets = currentSet - 1,
                     completedReps = currentRep - 1
@@ -394,6 +442,7 @@ class PlayerViewModel @Inject constructor(
         _uiState.value = currentState.copy(
             holdTimeLeft = holdSecondsLeft,
             isTargetReached = isTargetReached,
+            isHeadTurnedAway = false,
             awaitingRelease = false,
             completedSets = currentSet - 1,
             completedReps = currentRep - 1
@@ -446,8 +495,7 @@ class PlayerViewModel @Inject constructor(
         isTargetReached = false
         wasTargetReached = false
         frameProcessingEnabled = false
-        // Require release before next rep (applies to both ISOMETRIC and ISOTONIC)
-        awaitingRelease = true
+        awaitingRelease = !config.exerciseType.isTimed
         
         if (currentRep < config.reps) {
             // More reps to go in current set
@@ -502,12 +550,15 @@ class PlayerViewModel @Inject constructor(
                 timeLeft--
             }
             
-            // Rest completed, start next set
-            currentSet++
-            currentRep = 1
-            Log.d(TAG, "✅ Rest completed, starting Set $currentSet")
-            startCurrentExercise()
+            startNextSet()
         }
+    }
+
+    private fun startNextSet() {
+        currentSet++
+        currentRep = 1
+        Log.d(TAG, "✅ Rest completed, starting Set $currentSet")
+        startCurrentExercise()
     }
     
     /**
@@ -572,7 +623,7 @@ class PlayerViewModel @Inject constructor(
 
         exerciseMetrics.reset()
         bestAttempt.reset()
-        resetLiveSymmetry()
+        clearLiveFeedback()
         accumulatedHoldTimeMs = 0L
         currentExerciseIndex++
         currentSet = 1
@@ -734,11 +785,14 @@ class PlayerViewModel @Inject constructor(
                 timerJob?.cancel()
                 startCurrentExercise()
             }
-            is PlayerUiState.Exercise, is PlayerUiState.Rest -> {
-                // Skip to next exercise
+            is PlayerUiState.Exercise -> {
                 timerJob?.cancel()
-                wasSkipped = true // Mark as skipped
+                wasSkipped = true
                 moveToNextExercise()
+            }
+            is PlayerUiState.Rest -> {
+                timerJob?.cancel()
+                if (currentState.isSetRest) startNextSet() else startCurrentExercise()
             }
             else -> {
                 Log.d(TAG, "⚠️ Cannot skip in current state: $currentState")
@@ -776,7 +830,15 @@ class PlayerViewModel @Inject constructor(
 
     /** Samples are taken before the frame drives the state machine, which may finish the exercise. */
     private fun onFaceFrame(blendshapes: Blendshapes, resultBundle: FaceLandmarkerHelper.ResultBundle) {
-        val score = scoreForCurrentExercise(blendshapes)
+        if (routineItems.getOrNull(currentExerciseIndex)?.config?.exerciseType?.isTimed == true) return
+        if (isHeadTurnedAway(resultBundle)) {
+            onHeadTurnedAway()
+            return
+        }
+        val currentItem = routineItems.getOrNull(currentExerciseIndex)
+        val strategy = currentItem?.let(::strategyFor)
+        val score = strategy?.calculateScore(blendshapes, calibrationBaseline, currentItem.difficulty) ?: 0f
+        _gestureCorrection.value = strategy?.correctionFor(blendshapes, calibrationBaseline, currentItem.difficulty)
         _gestureProgress.value = score
         sampleScore(score)
         val performedItem = itemBeingPerformed(score)
@@ -786,6 +848,22 @@ class PlayerViewModel @Inject constructor(
             recordAttempt(score, symmetryOf(performedItem, resultBundle), resultBundle)
         }
         processFrame(score)
+    }
+
+    /** MediaPipe's eye and brow scores rise with head pitch, so a tilted face would score a gesture it did not make. */
+    private fun isHeadTurnedAway(resultBundle: FaceLandmarkerHelper.ResultBundle): Boolean {
+        val matrix = resultBundle.result.facialTransformationMatrixes().orElse(null)?.firstOrNull() ?: return false
+        return HeadPose.fromTransformationMatrix(matrix)?.isTurnedAwayFromCamera() == true
+    }
+
+    /** The hold pauses without resetting, and the frame clock moves on so the pause is not credited afterwards. */
+    fun onHeadTurnedAway(timestampMs: Long = System.currentTimeMillis()) {
+        val currentState = _uiState.value
+        if (!frameProcessingEnabled || isPaused || currentState !is PlayerUiState.Exercise) return
+        lastFrameTime = timestampMs
+        _gestureProgress.value = 0f
+        clearLiveFeedback()
+        _uiState.value = currentState.copy(isHeadTurnedAway = true, isTargetReached = false)
     }
 
     /** Symmetry and the best-attempt image only make sense while the gesture is performed, not on a resting face. */
@@ -804,6 +882,11 @@ class PlayerViewModel @Inject constructor(
         resultBundle.frame?.let { frame -> bestAttempt.consider(score, symmetry, frame) }
     }
 
+    private fun clearLiveFeedback() {
+        resetLiveSymmetry()
+        _gestureCorrection.value = null
+    }
+
     private fun resetLiveSymmetry() {
         liveSymmetryAverage.reset()
         _liveSymmetry.value = null
@@ -815,15 +898,13 @@ class PlayerViewModel @Inject constructor(
         return FacialSymmetry.percentFor(item.module, face)
     }
 
-    private fun scoreForCurrentExercise(blendshapes: Blendshapes): Float {
-        val currentItem = routineItems.getOrNull(currentExerciseIndex) ?: return 0f
-        val strategy = ExerciseStrategyFactory.getStrategy(currentItem.module)
-            ?: ExerciseStrategyFactory.getStrategy(currentItem.exercise.keyName)
+    private fun strategyFor(item: RoutineItem): ExerciseStrategy? {
+        val strategy = ExerciseStrategyFactory.getStrategy(item.module)
+            ?: ExerciseStrategyFactory.getStrategy(item.exercise.keyName)
         if (strategy == null) {
-            Log.w(TAG, "No strategy found for module=${currentItem.module}, keyName=${currentItem.exercise.keyName}")
-            return 0f
+            Log.w(TAG, "No strategy found for module=${item.module}, keyName=${item.exercise.keyName}")
         }
-        return strategy.calculateScore(blendshapes, calibrationBaseline, currentItem.difficulty)
+        return strategy
     }
 
     private fun sampleScore(score: Float) {

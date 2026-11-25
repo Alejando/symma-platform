@@ -51,7 +51,11 @@ sealed interface PlayerUiState {
         val completedSets: Int,
         val completedReps: Int,
         /** True when a rep just completed and the patient must relax before the next rep starts. */
-        val awaitingRelease: Boolean = false
+        val awaitingRelease: Boolean = false,
+        /** Guided or relaxation rep that runs on a countdown instead of the camera. */
+        val isTimed: Boolean = false,
+        /** The face is tilted or turned beyond the limit, so the gesture is not being scored. */
+        val isHeadTurnedAway: Boolean = false
     ) : PlayerUiState {
         @Deprecated("Use holdTimeLeft instead", ReplaceWith("holdTimeLeft"))
         val timeLeft: Int get() = holdTimeLeft

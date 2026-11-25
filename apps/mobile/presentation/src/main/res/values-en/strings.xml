@@ -93,6 +93,7 @@
     <string name="calib_warn_too_close">⚠️ Too close - Distortion risk</string>
     <string name="calib_warn_too_far">⚠️ Too far - Low resolution</string>
     <string name="calib_warn_ok">✓ Distance is right</string>
+    <string name="calib_skip_gesture">I can\'t do this gesture</string>
     <string name="calib_warn_more_intensity">💪 Do it with more intensity!</string>
     <string name="calib_continue">Continue</string>
 
@@ -112,6 +113,10 @@
     <string name="home_sync_error_desc">We could not update your routine. Check your connection and try again.</string>
 
     <!-- Player -->
+    <string name="player_feedback_follow_instruction">Follow the instruction at your own pace</string>
+    <string name="player_feedback_show_teeth">Show your teeth as you smile</string>
+    <string name="player_feedback_hide_teeth">Smile without showing your teeth</string>
+    <string name="player_feedback_face_camera">Face the camera straight on</string>
     <string name="player_feedback_release">Relax and release</string>
     <string name="player_feedback_hold">Hold it!</string>
     <string name="player_feedback_almost_there">Almost there!</string>
@@ -151,7 +156,7 @@
     <string name="player_skip_rest">Skip rest</string>
     <string name="player_great_job">Great job!</string>
     <string name="player_completed_summary">You completed %1$d exercises in %2$d s</string>
-    <string name="player_done">Done</string>
+    <string name="player_view_summary">View summary</string>
 
     <!-- Summary -->
     <string name="summary_saving">Saving your progress…</string>
@@ -191,6 +196,7 @@
     <string name="enum_mobile_module_brows">Eyebrows</string>
     <string name="enum_mobile_module_jaw">Jaw</string>
     <string name="enum_mobile_module_smile">Smile</string>
+    <string name="enum_mobile_module_smile_teeth">Smile showing teeth</string>
     <string name="enum_mobile_module_kiss">Kiss</string>
     <string name="enum_mobile_module_unknown">Unknown</string>
     <string name="unlock_title">Confirm it\'s you</string>

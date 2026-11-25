@@ -7,7 +7,7 @@ data class CalibrationBaseline(
     val browRaiseMax: Float = 0.5f,
     val duckFaceMax: Float = 0.5f,
     val eyesClosedMax: Float = 0.5f,
-    val eyesWideMax: Float = 0.5f,
+    val eyesOpenMax: Float = 0.5f,
 
     // Neutral Offsets (Tare values from resting face)
     val neutralOffsets: Map<String, Float> = emptyMap(),
@@ -20,12 +20,15 @@ data class CalibrationBaseline(
         const val KEY_BROW_RAISE = "browRaise"
         const val KEY_KISS = "kiss"
         const val KEY_EYES_CLOSED = "eyesClosed"
-        const val KEY_EYES_WIDE = "eyesWide"
+        const val KEY_EYES_OPEN = "eyesOpen"
 
-        val GESTURE_KEYS = listOf(KEY_JAW_OPEN, KEY_SMILE, KEY_BROW_RAISE, KEY_KISS, KEY_EYES_CLOSED, KEY_EYES_WIDE)
+        /** Eye opening is far from zero at rest (around 0.6 on device), so a missing tare must not read as the gesture. */
+        private val DEFAULT_NEUTRAL_OFFSETS = mapOf(KEY_EYES_OPEN to 0.6f)
+
+        val GESTURE_KEYS = listOf(KEY_JAW_OPEN, KEY_SMILE, KEY_BROW_RAISE, KEY_KISS, KEY_EYES_CLOSED, KEY_EYES_OPEN)
     }
 
-    fun getNeutralOffset(key: String): Float = neutralOffsets[key] ?: 0f
+    fun getNeutralOffset(key: String): Float = neutralOffsets[key] ?: DEFAULT_NEUTRAL_OFFSETS[key] ?: 0f
 
     fun gestureMax(key: String): Float? = when (key) {
         KEY_JAW_OPEN -> mouthOpenMax
@@ -33,7 +36,7 @@ data class CalibrationBaseline(
         KEY_BROW_RAISE -> browRaiseMax
         KEY_KISS -> duckFaceMax
         KEY_EYES_CLOSED -> eyesClosedMax
-        KEY_EYES_WIDE -> eyesWideMax
+        KEY_EYES_OPEN -> eyesOpenMax
         else -> null
     }
 
@@ -43,7 +46,7 @@ data class CalibrationBaseline(
         KEY_BROW_RAISE -> copy(browRaiseMax = max)
         KEY_KISS -> copy(duckFaceMax = max)
         KEY_EYES_CLOSED -> copy(eyesClosedMax = max)
-        KEY_EYES_WIDE -> copy(eyesWideMax = max)
+        KEY_EYES_OPEN -> copy(eyesOpenMax = max)
         else -> this
     }
 }

@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +44,7 @@ import com.symma.app.domain.logic.DistanceState
 import com.symma.app.presentation.components.camera.CameraPermissionWrapper
 import com.symma.app.presentation.components.camera.CameraPreview
 import com.symma.app.presentation.components.camera.FaceLandmarkerHelper
+import com.symma.app.presentation.components.camera.KeepScreenOn
 import com.symma.app.presentation.components.feedback.FeedbackCue
 import com.symma.app.presentation.components.feedback.rememberFeedbackPlayer
 
@@ -52,6 +55,7 @@ fun CalibrationScreen(
     viewModel: CalibrationViewModel = hiltViewModel(),
     onCalibrationComplete: () -> Unit = {}
 ) {
+    KeepScreenOn()
     val uiState by viewModel.uiState.collectAsState()
     
     var screenWidth by remember { mutableStateOf(1080) }
@@ -222,6 +226,19 @@ fun CalibrationScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 
+                if (uiState.canSkipStep) {
+                    OutlinedButton(
+                        onClick = viewModel::skipCurrentStep,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.7f),
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    ) {
+                        Text(stringResource(R.string.calib_skip_gesture))
+                    }
+                }
+
                 // Distance warning (only in positioning phase)
                 if (uiState.phase == CalibrationPhase.POSITIONING) {
                     DistanceWarningText(
@@ -533,7 +550,7 @@ private fun DebugCalibrationOverlay(
             color = Color.White
         )
         Text(
-            text = "Eyes wide: %.3f".format(baseline.eyesWideMax),
+            text = "Eyes wide: %.3f".format(baseline.eyesOpenMax),
             style = MaterialTheme.typography.bodySmall,
             color = Color.White
         )
@@ -568,7 +585,7 @@ fun getInstructionText(phase: CalibrationPhase, step: CalibrationStep, distanceS
             CalibrationStep.Kiss -> stringResource(R.string.calib_step_kiss)
             CalibrationStep.JawOpen -> stringResource(R.string.calib_step_jaw_open)
             CalibrationStep.EyesClosed -> stringResource(R.string.calib_step_eyes_closed)
-            CalibrationStep.EyesWide -> stringResource(R.string.calib_step_eyes_wide)
+            CalibrationStep.EyesOpen -> stringResource(R.string.calib_step_eyes_wide)
             else -> ""
         }
         CalibrationPhase.COMPLETE -> stringResource(R.string.calib_complete)

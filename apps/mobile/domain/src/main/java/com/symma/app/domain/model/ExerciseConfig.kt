@@ -13,6 +13,7 @@ enum class MobileModule {
     BROWS,
     JAW,
     SMILE,
+    SMILE_TEETH,
     KISS,
     UNKNOWN
 }
@@ -26,7 +27,10 @@ enum class ExerciseType {
     ISOTONIC,
     ISOMETRIC,
     MANUAL,
-    RELAXATION
+    RELAXATION;
+
+    /** Guided or relaxation work has no gesture the camera can verify, so each rep simply runs for its time. */
+    val isTimed: Boolean get() = this == MANUAL || this == RELAXATION
 }
 
 /**
