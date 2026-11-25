@@ -13,4 +13,4 @@ export type ExerciseCategory = 'WARMUP' | 'CORE' | 'COOLDOWN';
 
 export type RoutineStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 
-export type MobileModule = 'EYES' | 'EYES_INVERSE' | 'BROWS' | 'JAW' | 'SMILE' | 'KISS';
+export type MobileModule = 'EYES' | 'EYES_INVERSE' | 'BROWS' | 'JAW' | 'SMILE' | 'SMILE_TEETH' | 'KISS';

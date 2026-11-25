@@ -95,6 +95,17 @@ async function main(): Promise<void> {
       description: 'Sonríe ampliamente mostrando los dientes y mantén la posición 3 segundos.',
       type: 'ISOMETRIC',
       category: 'CORE',
+      mobileModule: 'SMILE_TEETH',
+    },
+  });
+
+  await prisma.exercise.create({
+    data: {
+      keyName: 'smile_closed',
+      name: 'Sonrisa con Labios Cerrados',
+      description: 'Sonríe con los labios juntos, sin mostrar los dientes, y mantén la posición 3 segundos.',
+      type: 'ISOMETRIC',
+      category: 'CORE',
       mobileModule: 'SMILE',
     },
   });
@@ -115,7 +126,7 @@ async function main(): Promise<void> {
       keyName: 'jaw_open',
       name: 'Apertura Mandibular',
       description: 'Abre la boca lentamente al máximo y regresa a posición neutral.',
-      type: 'RELAXATION',
+      type: 'ISOTONIC',
       category: 'COOLDOWN',
       mobileModule: 'JAW',
     },
@@ -136,8 +147,8 @@ async function main(): Promise<void> {
     data: {
       keyName: 'eye_close_force',
       name: 'Cierre Ocular Forzado',
-      description: 'Cierra ambos ojos con fuerza máxima y mantén 2 segundos.',
-      type: 'MANUAL',
+      description: 'Cierra ambos ojos con fuerza máxima y mantenlos cerrados.',
+      type: 'ISOMETRIC',
       category: 'WARMUP',
       mobileModule: 'EYES',
     },
@@ -153,7 +164,7 @@ async function main(): Promise<void> {
       mobileModule: 'EYES_INVERSE',
     },
   });
-  console.log('✅ Exercises: 6');
+  console.log('✅ Exercises: 7');
 
   // ─── 5. PATIENTS + ROUTINES + SESSIONS ────────────────────────────────────
 

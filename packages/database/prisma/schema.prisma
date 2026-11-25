@@ -73,6 +73,7 @@ enum MobileModule {
   BROWS
   JAW
   SMILE
+  SMILE_TEETH
   KISS
 }
 
