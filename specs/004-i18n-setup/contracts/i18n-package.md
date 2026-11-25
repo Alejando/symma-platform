@@ -171,7 +171,7 @@ import {
 describe('translateEnum', () => {
   it('translates known enum values', () => {
     expect(translateEnum('PatientStatus', 'ACTIVE')).toBe('Activo');
-    expect(translateEnum('Role', 'THERAPIST')).toBe('Terapeuta');
+    expect(translateEnum('Role', 'THERAPIST')).toBe('Especialista');
   });
 
   it('returns original value for unknown enum', () => {
@@ -192,7 +192,7 @@ describe('convenience functions', () => {
 
   it('translateRole works correctly', () => {
     expect(translateRole('ADMIN')).toBe('Administrador');
-    expect(translateRole('THERAPIST')).toBe('Terapeuta');
+    expect(translateRole('THERAPIST')).toBe('Especialista');
   });
 });
 ```

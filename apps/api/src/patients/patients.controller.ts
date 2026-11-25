@@ -8,14 +8,29 @@ import {
   Delete,
   UseGuards,
   Request,
+  Put,
   Query,
+  HttpCode,
+  HttpStatus,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { PatientsService } from './patients.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../auth/types';
 import { RoutinesService } from '../routines/routines.service';
+import type {
+  AccessCodeStatusResponse,
+  PatientPhotoResponse,
+} from '@symma/shared-types';
+import { SearchablePaginationQueryDto } from '../common/pagination/pagination-query.dto';
+import {
+  PATIENT_PHOTO_UPLOAD_LIMIT_BYTES,
+  type UploadedPhoto,
+} from './patient-photo';
 
 @Controller('patients')
 @UseGuards(JwtAuthGuard)
@@ -36,15 +51,9 @@ export class PatientsController {
   @Get()
   findAll(
     @Request() req: AuthenticatedRequest,
-    @Query('search') search?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Query() query: SearchablePaginationQueryDto,
   ) {
-    return this.patientsService.findAll(req.user.userId, {
-      search,
-      page: page ? parseInt(page, 10) : undefined,
-      limit: limit ? Math.min(parseInt(limit, 10), 100) : undefined,
-    });
+    return this.patientsService.findAll(req.user.userId, query);
   }
 
   @Get(':id')
@@ -70,13 +79,30 @@ export class PatientsController {
   }
 
   @Delete(':id')
-  remove(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
-    return this.patientsService.remove(req.user.userId, id);
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+    await this.patientsService.remove(req.user.userId, id);
   }
 
-  // ============================================
-  // Access Code Management (Mobile PIN)
-  // ============================================
+  @Put(':id/photo')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: PATIENT_PHOTO_UPLOAD_LIMIT_BYTES, files: 1 },
+    }),
+  )
+  replacePhoto(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @UploadedFile() photo: UploadedPhoto | undefined,
+  ): Promise<PatientPhotoResponse> {
+    return this.patientsService.replacePhoto(req.user.userId, id, photo);
+  }
+
+  @Delete(':id/photo')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removePhoto(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.patientsService.removePhoto(req.user.userId, id);
+  }
 
   @Post(':id/access-code')
   generateAccessCode(
@@ -87,6 +113,7 @@ export class PatientsController {
   }
 
   @Delete(':id/access-code')
+  @HttpCode(HttpStatus.NO_CONTENT)
   revokeAccessCode(
     @Request() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -98,7 +125,7 @@ export class PatientsController {
   async hasAccessCode(
     @Request() req: AuthenticatedRequest,
     @Param('id') id: string,
-  ) {
+  ): Promise<AccessCodeStatusResponse> {
     const hasCode = await this.patientsService.hasAccessCode(
       req.user.userId,
       id,

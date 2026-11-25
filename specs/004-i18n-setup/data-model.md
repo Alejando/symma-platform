@@ -81,7 +81,7 @@ This feature does **not** introduce new database entities. Translations are stor
 {
   "Role": {
     "ADMIN": "Administrador",
-    "THERAPIST": "Terapeuta"
+    "THERAPIST": "Especialista"
   },
   "Gender": {
     "MALE": "Masculino",
@@ -252,7 +252,7 @@ export const translateMobileModule = (value: string) => translateEnum('MobileMod
 ### EnumTranslations.kt
 
 ```kotlin
-// apps/mobile/app/src/main/java/com/symma/app/i18n/EnumTranslations.kt
+// apps/mobile/presentation/src/main/java/com/symma/app/i18n/EnumTranslations.kt
 
 package com.symma.app.i18n
 
@@ -260,7 +260,7 @@ import com.symma.app.domain.model.*
 
 fun Role.toDisplayName(): String = when (this) {
     Role.ADMIN -> "Administrador"
-    Role.THERAPIST -> "Terapeuta"
+    Role.THERAPIST -> "Especialista"
 }
 
 fun Gender.toDisplayName(): String = when (this) {

@@ -10,12 +10,18 @@ import {
   Min,
   IsBoolean,
   IsNumber,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import type {
   CreateRoutineRequest,
   RoutineItemRequest,
 } from '@symma/shared-types';
+import {
+  ENGAGE_THRESHOLD_RANGE,
+  RELEASE_THRESHOLD_RANGE,
+  ReleasesBelowEngage,
+} from '../routine-item-thresholds';
 
 export class CreateRoutineItemDto implements RoutineItemRequest {
   @IsString()
@@ -40,13 +46,31 @@ export class CreateRoutineItemDto implements RoutineItemRequest {
   restBetweenSets?: number;
 
   @IsOptional()
+  @IsNumber()
+  @Min(0)
   difficultyLevel?: number;
 
   @IsOptional()
+  @IsBoolean()
   strictMode?: boolean;
 
   @IsOptional()
+  @IsBoolean()
   allowSkip?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(ENGAGE_THRESHOLD_RANGE.min)
+  @Max(ENGAGE_THRESHOLD_RANGE.max)
+  @ReleasesBelowEngage()
+  engageThreshold?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(RELEASE_THRESHOLD_RANGE.min)
+  @Max(RELEASE_THRESHOLD_RANGE.max)
+  @ReleasesBelowEngage()
+  releaseThreshold?: number | null;
 }
 
 export class CreateRoutineDto implements CreateRoutineRequest {
@@ -58,12 +82,12 @@ export class CreateRoutineDto implements CreateRoutineRequest {
   @IsNotEmpty()
   name: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   @IsNotEmpty()
   startDate: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   endDate?: string;
 
   @IsOptional()

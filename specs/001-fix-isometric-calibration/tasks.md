@@ -11,7 +11,7 @@
 
 **Purpose**: Prepare shared constants, docs, and feature scaffolding used by all stories.
 
-- [X] T001 Define feature constants for rep gating and calibration thresholds in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/domain/logic/CalibrationUtils.kt
+- [X] T001 Define feature constants for rep gating and calibration thresholds in /Users/alejandroprado/pratum/symma-platform/apps/mobile/domain/src/main/java/com/symma/app/domain/logic/CalibrationUtils.kt
 - [X] T002 Add implementation notes for release-gating defaults and fallback behavior in /Users/alejandroprado/pratum/symma-platform/specs/001-fix-isometric-calibration/research.md
 - [X] T003 [P] Sync quick manual validation steps with final implementation checkpoints in /Users/alejandroprado/pratum/symma-platform/specs/001-fix-isometric-calibration/quickstart.md
 
@@ -23,10 +23,10 @@
 
 **⚠️ CRITICAL**: Complete this phase before implementing user stories.
 
-- [X] T004 Extend exercise execution config with optional engage/release thresholds in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/domain/model/ExerciseConfig.kt
-- [X] T005 [P] Add optional `engageThreshold` and `releaseThreshold` fields in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/data/remote/dto/routine/RoutineItemDto.kt
-- [X] T006 [P] Map optional threshold fields from DTO to domain/entity in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/data/mapper/RoutineMapper.kt
-- [X] T007 Add safe threshold defaults and validation guards in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
+- [X] T004 Extend exercise execution config with optional engage/release thresholds in /Users/alejandroprado/pratum/symma-platform/apps/mobile/domain/src/main/java/com/symma/app/domain/model/ExerciseConfig.kt
+- [X] T005 [P] Add optional `engageThreshold` and `releaseThreshold` fields in /Users/alejandroprado/pratum/symma-platform/apps/mobile/data/src/main/java/com/symma/app/data/remote/dto/routine/RoutineItemDto.kt
+- [X] T006 [P] Map optional threshold fields from DTO to domain/entity in /Users/alejandroprado/pratum/symma-platform/apps/mobile/data/src/main/java/com/symma/app/data/mapper/RoutineMapper.kt
+- [X] T007 Add safe threshold defaults and validation guards in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
 - [X] T008 Update contract notes with optional additive threshold fields in /Users/alejandroprado/pratum/symma-platform/specs/001-fix-isometric-calibration/contracts/exercise-engine-calibration.openapi.yaml
 
 **Checkpoint**: Foundation ready for US1/US2/US3 work.
@@ -41,17 +41,17 @@
 
 ### Tests for User Story 1
 
-- [X] T009 [P] [US1] Add isometric release-gating regression tests in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/test/java/com/symma/app/presentation/player/PlayerViewModelTest.kt
-- [X] T010 [P] [US1] Add isotonic release-gating regression tests in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/test/java/com/symma/app/presentation/player/PlayerViewModelTest.kt
+- [X] T009 [P] [US1] Add isometric release-gating regression tests in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/test/java/com/symma/app/presentation/player/PlayerViewModelTest.kt
+- [X] T010 [P] [US1] Add isotonic release-gating regression tests in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/test/java/com/symma/app/presentation/player/PlayerViewModelTest.kt
 
 ### Implementation for User Story 1
 
-- [X] T011 [US1] Add `awaitingRelease` state machine flow for isometric and isotonic reps in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
-- [X] T012 [US1] Implement hysteresis engage/release evaluation for score transitions in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
-- [X] T013 [US1] Prevent next-rep progression while awaiting release in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
-- [X] T014 [US1] Preserve strict-mode hold reset semantics with new release-gating flow in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
-- [X] T015 [US1] Surface release-required guidance text/state in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerUiState.kt
-- [X] T016 [US1] Render release-required indicator in overlay controls in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
+- [X] T011 [US1] Add `awaitingRelease` state machine flow for isometric and isotonic reps in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
+- [X] T012 [US1] Implement hysteresis engage/release evaluation for score transitions in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
+- [X] T013 [US1] Prevent next-rep progression while awaiting release in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
+- [X] T014 [US1] Preserve strict-mode hold reset semantics with new release-gating flow in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
+- [X] T015 [US1] Surface release-required guidance text/state in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerUiState.kt
+- [X] T016 [US1] Render release-required indicator in overlay controls in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
 
 **Checkpoint**: US1 works independently and is MVP-ready.
 
@@ -65,13 +65,13 @@
 
 ### Tests for User Story 2
 
-- [X] T017 [P] [US2] Add one-ding-per-rep event emission tests in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/test/java/com/symma/app/presentation/player/PlayerViewModelTest.kt
+- [X] T017 [P] [US2] Add one-ding-per-rep event emission tests in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/test/java/com/symma/app/presentation/player/PlayerViewModelTest.kt
 
 ### Implementation for User Story 2
 
-- [X] T018 [US2] Collect `PlayerEvent` stream in UI lifecycle-safe effect in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
-- [X] T019 [US2] Implement local lightweight tone playback handlers for tick/ding/success in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
-- [X] T020 [US2] Add guarded fallback behavior when audio output is unavailable in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
+- [X] T018 [US2] Collect `PlayerEvent` stream in UI lifecycle-safe effect in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
+- [X] T019 [US2] Implement local lightweight tone playback handlers for tick/ding/success in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
+- [X] T020 [US2] Add guarded fallback behavior when audio output is unavailable in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerScreen.kt
 
 **Checkpoint**: US2 works independently with US1 unchanged.
 
@@ -85,16 +85,16 @@
 
 ### Tests for User Story 3
 
-- [X] T021 [P] [US3] Add BrowRaise metric-alignment tests (capture vs runtime scoring inputs) in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/test/java/com/symma/app/presentation/features/calibration/CalibrationViewModelTest.kt
-- [X] T022 [P] [US3] Add step-specific threshold behavior tests for EyesClosed/BrowRaise in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/test/java/com/symma/app/presentation/features/calibration/CalibrationViewModelTest.kt
-- [X] T023 [P] [US3] Add minimum valid-sample gating tests before step finalization in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/test/java/com/symma/app/presentation/features/calibration/CalibrationViewModelTest.kt
+- [X] T021 [P] [US3] Add BrowRaise metric-alignment tests (capture vs runtime scoring inputs) in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/test/java/com/symma/app/presentation/features/calibration/CalibrationViewModelTest.kt
+- [X] T022 [P] [US3] Add step-specific threshold behavior tests for EyesClosed/BrowRaise in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/test/java/com/symma/app/presentation/features/calibration/CalibrationViewModelTest.kt
+- [X] T023 [P] [US3] Add minimum valid-sample gating tests before step finalization in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/test/java/com/symma/app/presentation/features/calibration/CalibrationViewModelTest.kt
 
 ### Implementation for User Story 3
 
-- [X] T024 [US3] Align BrowRaise capture formula with runtime strategy inputs in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
-- [X] T025 [US3] Replace global gesture threshold usage with step-specific thresholds in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
-- [X] T026 [US3] Enforce minimum valid stable samples before step completion in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
-- [X] T027 [US3] Keep calibration feedback/state coherent when sample quality is insufficient in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/features/calibration/CalibrationScreen.kt
+- [X] T024 [US3] Align BrowRaise capture formula with runtime strategy inputs in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
+- [X] T025 [US3] Replace global gesture threshold usage with step-specific thresholds in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
+- [X] T026 [US3] Enforce minimum valid stable samples before step completion in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
+- [X] T027 [US3] Keep calibration feedback/state coherent when sample quality is insufficient in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/features/calibration/CalibrationScreen.kt
 
 **Checkpoint**: US3 works independently and preserves prior stories.
 
@@ -104,9 +104,9 @@
 
 **Purpose**: Final consistency, cleanup, and validation across all stories.
 
-- [X] T028 [P] Remove confirmed-unused legacy branches in rep/calibration flow with no references in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
-- [X] T029 [P] Remove confirmed-unused calibration legacy code paths in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
-- [X] T030 Run full mobile unit test suite and fix regressions in /Users/alejandroprado/pratum/symma-platform/apps/mobile/app/src/test/java/com/symma/app/
+- [X] T028 [P] Remove confirmed-unused legacy branches in rep/calibration flow with no references in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/player/PlayerViewModel.kt
+- [X] T029 [P] Remove confirmed-unused calibration legacy code paths in /Users/alejandroprado/pratum/symma-platform/apps/mobile/presentation/src/main/java/com/symma/app/presentation/features/calibration/CalibrationViewModel.kt
+- [X] T030 Run full mobile unit test suite and fix regressions in /Users/alejandroprado/pratum/symma-platform/apps/mobile/{presentation,domain,data,core}/src/test/java/com/symma/app/
 - [X] T031 Execute quickstart validation and update observed results in /Users/alejandroprado/pratum/symma-platform/specs/001-fix-isometric-calibration/quickstart.md
 
 ---

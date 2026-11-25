@@ -13,7 +13,7 @@ import type { Gender, PatientStatus } from './enums';
 export interface CreatePatientRequest {
   firstName: string;
   lastName: string;
-  email: string;
+  email?: string | null;               // optional; blank means none; unique per specialist, case-insensitive; 409 PATIENT_EMAIL_IN_USE
   dateOfBirth: string;                 // YYYY-MM-DD
   gender?: Gender;
   phoneNumber?: string;
@@ -27,7 +27,7 @@ export interface CreatePatientRequest {
 export interface UpdatePatientRequest {
   firstName?: string;
   lastName?: string;
-  email?: string;
+  email?: string | null;               // null or blank clears it; unique per specialist, case-insensitive; 409 PATIENT_EMAIL_IN_USE
   dateOfBirth?: string;                // YYYY-MM-DD
   gender?: Gender;
   phoneNumber?: string;
@@ -47,15 +47,21 @@ export interface PatientResponse {
   dateOfBirth: string | null;          // YYYY-MM-DD or null
   gender: Gender | null;
   phoneNumber: string | null;
-  email: string | null;
+  email: string | null;                // stored trimmed and lowercased; null when the patient has none
   status: PatientStatus;
   diagnosis: string | null;
   initialParalysisDegree: number | null;
   clinicalNotes: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
+  photoUrl: string | null;             // short-lived signed URL; null without photo or storage
   createdAt: string;                   // ISO 8601
   updatedAt: string;                   // ISO 8601
+}
+
+/** PUT /patients/:id/photo — multipart field `file`: image/jpeg, image/png or image/webp, at most 2 MB. */
+export interface PatientPhotoResponse {
+  photoUrl: string;
 }
 
 export interface AccessCodeResponse {

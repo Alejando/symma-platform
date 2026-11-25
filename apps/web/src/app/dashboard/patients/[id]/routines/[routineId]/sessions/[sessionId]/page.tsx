@@ -1,21 +1,37 @@
-"use client";
-
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { useTranslations } from "next-intl";
-import { format, parseISO } from "date-fns";
-import { es } from "date-fns/locale";
+import { Fragment } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { SessionDetailResponse } from "@symma/shared-types";
-import { getSessionDetail } from "@/lib/api";
+import { getPatientRoutineSession } from "@/lib/server/api";
+import { loadPageData } from "@/lib/server/page-data";
+import { AuthenticationError, describeApiError } from "@/lib/errors";
+import { usePercentFormatter } from "@/hooks/use-percent-formatter";
+import { useDateFormatter } from "@/hooks/use-date-formatter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SessionExpired } from "@/components/auth/session-expired";
+import { BestAttemptGallery } from "@/components/sessions/best-attempt-gallery";
+import { RepSeriesChart } from "@/components/sessions/rep-series-chart";
+import { SessionCalibrationCard } from "@/components/sessions/session-calibration-card";
+
+interface SessionDetailPageProps {
+  params: Promise<{ id: string; routineId: string; sessionId: string }>;
+}
+
+export default async function SessionDetailPage({ params }: SessionDetailPageProps) {
+  const { id: patientId, routineId, sessionId } = await params;
+  const result = await loadPageData(() => getPatientRoutineSession(patientId, routineId, sessionId));
+
+  if (result.status === "failed") {
+    return result.error instanceof AuthenticationError ? <SessionExpired /> : <SessionLoadFailure error={result.error} />;
+  }
+
+  return <SessionDetail patientId={patientId} routineId={routineId} sessionDetail={result.data} />;
+}
 
 function scoreBadgeClass(score: number): string {
   if (score >= 70) {
@@ -43,79 +59,54 @@ function extractRepSeries(seriesData: unknown): number[] {
   return candidate.filter((value): value is number => typeof value === "number");
 }
 
-export default function SessionDetailPage() {
-  const params = useParams();
-  const router = useRouter();
-  const { data: authSession } = useSession();
+function SessionLoadFailure({ error }: { error: unknown }) {
   const t = useTranslations('common');
+  const tErrors = useTranslations('errors');
 
-  const sessionId = params.sessionId as string;
-  const patientId = params.id as string;
-  const routineId = params.routineId as string;
+  return (
+    <div className="flex-1 space-y-4 p-8 pt-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('sessionDetail.unableToLoad')}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p role="alert" className="text-sm text-muted-foreground">{describeApiError(error, (key) => tErrors(key))}</p>
+          <RetryButton label={t('sessionDetail.retry')} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
-  const [sessionDetail, setSessionDetail] = useState<SessionDetailResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function fetchDetail() {
-      if (!authSession?.user?.accessToken) {
-        return;
-      }
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        const detail = await getSessionDetail(authSession.user.accessToken, sessionId);
-        setSessionDetail(detail);
-      } catch (fetchError) {
-        setError(fetchError instanceof Error ? fetchError.message : "Failed to load session detail");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    if (sessionId) {
-      fetchDetail();
-    }
-  }, [authSession, sessionId]);
-
-  const detailDate = useMemo(() => {
-    if (!sessionDetail) {
-      return "";
-    }
-
-    return format(parseISO(sessionDetail.date), "PPP", { locale: es });
-  }, [sessionDetail]);
-
-  if (loading) {
+function SessionNavigationLink({ href, children }: { href: string | null; children: React.ReactNode }) {
+  if (!href) {
     return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-48" />
-        <Skeleton className="h-12" />
-      </div>
+      <Button disabled variant="outline">
+        {children}
+      </Button>
     );
   }
 
-  if (error || !sessionDetail) {
-    return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('sessionDetail.unableToLoad')}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">{error ?? t('analytics.noDataAvailable')}</p>
-            <Button onClick={() => router.refresh()} variant="outline">
-              {t('sessionDetail.retry')}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  return (
+    <Button asChild variant="outline">
+      <Link href={href}>{children}</Link>
+    </Button>
+  );
+}
+
+interface SessionDetailProps {
+  patientId: string;
+  routineId: string;
+  sessionDetail: SessionDetailResponse;
+}
+
+function SessionDetail({ patientId, routineId, sessionDetail }: SessionDetailProps) {
+  const t = useTranslations('common');
+  const formatPercent = usePercentFormatter();
+  const format = useFormatter();
+  const formatDate = useDateFormatter();
+  const formatDecimal = (value: number) =>
+    format.number(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   const previousHref = sessionDetail.navigation.previousSessionId
     ? `/dashboard/patients/${patientId}/routines/${routineId}/sessions/${sessionDetail.navigation.previousSessionId}`
@@ -141,9 +132,9 @@ export default function SessionDetailPage() {
           <CardTitle>{t('sessionDetail.sessionMetadata')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3 text-sm">
-          <Badge variant="outline">{detailDate}</Badge>
-          <Badge variant="outline">{Math.floor(sessionDetail.durationSeconds / 60)} min</Badge>
-          <Badge className={scoreBadgeClass(sessionDetail.score)}>{sessionDetail.score}%</Badge>
+          <Badge variant="outline">{formatDate.longDate(sessionDetail.date)}</Badge>
+          <Badge variant="outline">{t('analytics.min', { minutes: Math.floor(sessionDetail.durationSeconds / 60) })}</Badge>
+          <Badge className={scoreBadgeClass(sessionDetail.score)}>{formatPercent(sessionDetail.score)}</Badge>
           <Badge variant="outline">{sessionDetail.isSynced ? t('sessionDetail.synced') : t('sessionDetail.pendingSync')}</Badge>
         </CardContent>
       </Card>
@@ -162,6 +153,8 @@ export default function SessionDetailPage() {
                   <TableHead>{t('sessionDetail.exercise')}</TableHead>
                   <TableHead>{t('labels.reps')}</TableHead>
                   <TableHead>{t('sessionDetail.accuracy')}</TableHead>
+                  <TableHead>{t('sessionDetail.symmetry')}</TableHead>
+                  <TableHead>{t('sessionDetail.averageHold')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -174,31 +167,25 @@ export default function SessionDetailPage() {
                         <TableCell>{item.exerciseName}</TableCell>
                         <TableCell>{item.repsCompleted}</TableCell>
                         <TableCell>
-                          {item.averageAccuracy === null ? "N/A" : `${item.averageAccuracy.toFixed(1)}%`}
+                          {item.averageAccuracy === null ? t('labels.notAvailable') : formatPercent(item.averageAccuracy, 1)}
+                        </TableCell>
+                        <TableCell>
+                          {item.symmetryScore === null ? t('labels.notAvailable') : formatPercent(item.symmetryScore, 1)}
+                        </TableCell>
+                        <TableCell>
+                          {item.averageHoldSeconds === null
+                            ? t('labels.notAvailable')
+                            : t('sessionDetail.holdSeconds', { value: formatDecimal(item.averageHoldSeconds) })}
                         </TableCell>
                       </TableRow>
                       {repSeries.length > 0 ? (
                         <TableRow>
-                          <TableCell colSpan={3}>
+                          <TableCell colSpan={5}>
                             <details>
                               <summary className="cursor-pointer text-xs text-muted-foreground">
                                 {t('sessionDetail.viewRepSeries')}
                               </summary>
-                              <div className="mt-3 h-24 w-full">
-                                <ResponsiveContainer width="100%" height="100%">
-                                  <BarChart
-                                    data={repSeries.map((value, index) => ({
-                                      rep: index + 1,
-                                      value,
-                                    }))}
-                                  >
-                                    <XAxis dataKey="rep" hide />
-                                    <YAxis hide domain={[0, 100]} />
-                                    <Tooltip formatter={(value: number) => `${value.toFixed(1)}%`} />
-                                    <Bar dataKey="value" fill="#0D9488" radius={[2, 2, 0, 0]} />
-                                  </BarChart>
-                                </ResponsiveContainer>
-                              </div>
+                              <RepSeriesChart series={repSeries} />
                             </details>
                           </TableCell>
                         </TableRow>
@@ -212,15 +199,19 @@ export default function SessionDetailPage() {
         </CardContent>
       </Card>
 
+      {sessionDetail.items.length > 0 && <BestAttemptGallery items={sessionDetail.items} />}
+
+      <SessionCalibrationCard calibration={sessionDetail.calibration} />
+
       <div className="flex items-center justify-between">
-        <Button disabled={!previousHref} onClick={() => previousHref && router.push(previousHref)} variant="outline">
+        <SessionNavigationLink href={previousHref}>
           <ChevronLeft className="mr-2 h-4 w-4" />
           {t('sessionDetail.previousSession')}
-        </Button>
-        <Button disabled={!nextHref} onClick={() => nextHref && router.push(nextHref)} variant="outline">
+        </SessionNavigationLink>
+        <SessionNavigationLink href={nextHref}>
           {t('sessionDetail.nextSession')}
           <ChevronRight className="ml-2 h-4 w-4" />
-        </Button>
+        </SessionNavigationLink>
       </div>
     </div>
   );

@@ -117,7 +117,7 @@ pnpm --filter @symma/web test -- --grep i18n
 pnpm --filter @symma/api test -- --grep i18n
 
 # Mobile tests
-./gradlew :app:testDebugUnitTest --tests "*EnumTranslations*"
+./gradlew :presentation:testDebugUnitTest --tests "*EnumTranslations*"
 ```
 
 ## Common Tasks
@@ -156,7 +156,7 @@ pnpm --filter @symma/api test -- --grep i18n
 | `apps/api/src/i18n/i18n.module.ts` | API i18n module |
 | `apps/api/src/i18n/i18n.service.ts` | Translation service |
 | `apps/mobile/.../EnumTranslations.kt` | Mobile enum translations |
-| `apps/mobile/res/values/strings.xml` | Mobile string resources |
+| `apps/mobile/presentation/src/main/res/values/strings.xml` | Mobile string resources |
 
 ## Troubleshooting
 

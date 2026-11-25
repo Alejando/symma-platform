@@ -1,26 +1,36 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type { SnapshotUploadUrlResponse } from '@symma/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  SIGNED_URL_TTL_SECONDS,
+  ObjectStorage,
+} from '../storage/object-storage.service';
+import { snapshotKeyFor } from '../storage/snapshot-key';
 import { ActiveRoutineResponseDto } from './dto/active-routine-response.dto';
+import { SnapshotUploadUrlDto } from './dto/snapshot-upload-url.dto';
 
 @Injectable()
 export class MobileService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly objectStorage: ObjectStorage,
+  ) {}
 
   async getActiveRoutine(
     patientId: string,
   ): Promise<ActiveRoutineResponseDto | null> {
     const routine = await this.prisma.routine.findFirst({
-      where: {
-        patientId,
-        status: 'ACTIVE',
-      },
+      where: { patientId, status: 'ACTIVE' },
       orderBy: { startDate: 'desc' },
       include: {
         items: {
           orderBy: { orderIndex: 'asc' },
-          include: {
-            exercise: true,
-          },
+          include: { exercise: true },
         },
       },
     });
@@ -42,6 +52,8 @@ export class MobileService {
         restBetweenSets: item.restBetweenSets,
         difficultyLevel: item.difficultyLevel,
         strictMode: item.strictMode,
+        engageThreshold: item.engageThreshold,
+        releaseThreshold: item.releaseThreshold,
         exercise: {
           id: item.exercise.id,
           name: item.exercise.name,
@@ -54,6 +66,44 @@ export class MobileService {
           assetTutorialVideoUrl: item.exercise.assetTutorialVideoUrl,
         },
       })),
+    };
+  }
+
+  async createSnapshotUploadUrl(
+    patientId: string,
+    dto: SnapshotUploadUrlDto,
+  ): Promise<SnapshotUploadUrlResponse> {
+    if (!this.objectStorage.isAvailable()) {
+      throw new ServiceUnavailableException('errors.storage.unavailable');
+    }
+
+    const [exercise, existingSession] = await Promise.all([
+      this.prisma.exercise.findUnique({
+        where: { id: dto.exerciseId },
+        select: { id: true },
+      }),
+      this.prisma.session.findUnique({
+        where: { id: dto.sessionId },
+        select: { routine: { select: { patientId: true } } },
+      }),
+    ]);
+
+    if (!exercise) {
+      throw new NotFoundException('errors.exercises.notFound');
+    }
+
+    if (existingSession && existingSession.routine.patientId !== patientId) {
+      throw new ForbiddenException('errors.sessions.forbidden');
+    }
+
+    const snapshotKey = snapshotKeyFor(patientId, dto.sessionId, exercise.id);
+    return {
+      uploadUrl: await this.objectStorage.createUploadUrl(
+        snapshotKey,
+        dto.contentType,
+      ),
+      snapshotKey,
+      expiresInSeconds: SIGNED_URL_TTL_SECONDS,
     };
   }
 }

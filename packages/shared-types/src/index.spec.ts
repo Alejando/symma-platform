@@ -24,6 +24,7 @@ import type {
   PatientResponse,
   AccessCodeResponse,
   AccessCodeStatusResponse,
+  PatientPhotoResponse,
   // Routines
   RoutineItemRequest,
   CreateRoutineRequest,
@@ -47,6 +48,10 @@ import type {
   RoutineChartPoint,
   RoutineStatsResponse,
   RoutineHistoryResponse,
+  PatientStatsResponse,
+  // Snapshots
+  SnapshotUploadUrlRequest,
+  SnapshotUploadUrlResponse,
   // Dashboard
   DashboardMetric,
   AtRiskPatientResponse,
@@ -71,7 +76,7 @@ describe('@symma/shared-types barrel exports', () => {
     const role: Role = 'THERAPIST';
     const exerciseType: ExerciseType = 'ISOTONIC';
     const category: ExerciseCategory = 'CORE';
-    const routineStatus: RoutineStatus = 'ACTIVE';
+    const routineStatus: RoutineStatus = 'DRAFT';
     const mobileModule: MobileModule = 'SMILE';
 
     expect(gender).toBe('MALE');
@@ -79,7 +84,7 @@ describe('@symma/shared-types barrel exports', () => {
     expect(role).toBe('THERAPIST');
     expect(exerciseType).toBe('ISOTONIC');
     expect(category).toBe('CORE');
-    expect(routineStatus).toBe('ACTIVE');
+    expect(routineStatus).toBe('DRAFT');
     expect(mobileModule).toBe('SMILE');
   });
 
@@ -96,6 +101,28 @@ describe('@symma/shared-types barrel exports', () => {
     expect(query.page).toBe(1);
     expect(response.data).toHaveLength(2);
     expect(error.statusCode).toBe(400);
+  });
+
+  it('exports a machine-readable error code for a taken patient email', () => {
+    const conflict: ApiError = {
+      statusCode: 409,
+      message: 'Email already in use',
+      code: 'PATIENT_EMAIL_IN_USE',
+    };
+
+    expect(conflict.code).toBe('PATIENT_EMAIL_IN_USE');
+  });
+
+  it('lets a patient be created without email and cleared on update', () => {
+    const withoutEmail: CreatePatientDto = {
+      firstName: 'Ana',
+      lastName: 'Reyes',
+      dateOfBirth: '1990-05-01',
+    };
+    const clearing: UpdatePatientDto = { email: null };
+
+    expect(withoutEmail.email).toBeUndefined();
+    expect(clearing.email).toBeNull();
   });
 
   it('exports auth contracts', () => {
@@ -145,15 +172,18 @@ describe('@symma/shared-types barrel exports', () => {
       clinicalNotes: null,
       emergencyContactName: null,
       emergencyContactPhone: null,
+      photoUrl: null,
       createdAt: '2024-01-01T00:00:00Z',
       updatedAt: '2024-01-01T00:00:00Z',
     };
+    const photo: PatientPhotoResponse = { photoUrl: 'https://storage.example/photo.jpg' };
     const accessCode: AccessCodeResponse = { accessCode: '123456', patientId: '1' };
     const accessStatus: AccessCodeStatusResponse = { hasAccessCode: true };
 
     expect(createReq.firstName).toBe('John');
     expect(updateReq.firstName).toBe('Jane');
     expect(patientRes.status).toBe('ACTIVE');
+    expect(photo.photoUrl).toContain('photo.jpg');
     expect(accessCode.accessCode).toBe('123456');
     expect(accessStatus.hasAccessCode).toBe(true);
   });
@@ -196,16 +226,33 @@ describe('@symma/shared-types barrel exports', () => {
       exerciseId: 'e1',
       repsCompleted: 8,
       averageAccuracy: 85,
+      symmetryScore: 92,
+      averageHoldSeconds: 2.5,
+      snapshotKey: 'snapshots/s1/e1.jpg',
     };
     const createReq: CreateSessionRequest = {
+      id: '7f1c2b8e-0a4d-4f6e-9b1a-2c3d4e5f6a7b',
       routineId: 'r1',
       startTime: '2024-01-01T10:00:00Z',
       endTime: '2024-01-01T10:30:00Z',
       items: [itemReq],
     };
 
+    const uploadReq: SnapshotUploadUrlRequest = {
+      sessionId: createReq.id,
+      exerciseId: 'e1',
+      contentType: 'image/jpeg',
+    };
+    const uploadRes: SnapshotUploadUrlResponse = {
+      uploadUrl: 'https://bucket.example.com/put',
+      snapshotKey: 'snapshots/s1/e1.jpg',
+      expiresInSeconds: 300,
+    };
+
     expect(itemReq.repsCompleted).toBe(8);
     expect(createReq.routineId).toBe('r1');
+    expect(uploadReq.contentType).toBe('image/jpeg');
+    expect(uploadRes.expiresInSeconds).toBe(300);
   });
 
   it('exports mobile contracts', () => {
@@ -229,6 +276,8 @@ describe('@symma/shared-types barrel exports', () => {
       restBetweenSets: 10,
       difficultyLevel: 1.0,
       strictMode: false,
+      engageThreshold: 0.9,
+      releaseThreshold: null,
       exercise,
     };
     const routine: ActiveRoutineResponse = {
@@ -241,20 +290,28 @@ describe('@symma/shared-types barrel exports', () => {
     };
 
     expect(routine.items[0].sets).toBe(3);
+    expect(routine.items[0].engageThreshold).toBe(0.9);
     expect(routine.items[0].exercise.mobileModule).toBe('SMILE');
   });
 
   it('exports analytics contracts', () => {
-    const chartPoint: RoutineChartPoint = { date: '2024-01-01', score: 85 };
+    const chartPoint: RoutineChartPoint = { date: '2024-01-01', score: 85, symmetry: null };
     const stats: RoutineStatsResponse = {
       summary: { totalSessions: 10, currentStreak: 5, avgScore: 80 },
+      averageSymmetry: null,
       chartData: [chartPoint],
     };
-    const history: RoutineHistoryResponse = [];
+    const history: RoutineHistoryResponse = { data: [], total: 0, page: 1, limit: 20 };
+    const patientStats: PatientStatsResponse = {
+      adherencePercent: 50,
+      sessionsCompleted: 3,
+      lastSessionAt: '2024-01-01T10:00:00Z',
+    };
 
     expect(chartPoint.score).toBe(85);
     expect(stats.summary.currentStreak).toBe(5);
-    expect(history).toHaveLength(0);
+    expect(history.data).toHaveLength(0);
+    expect(patientStats.sessionsCompleted).toBe(3);
   });
 
   it('exports dashboard contracts', () => {
@@ -263,6 +320,7 @@ describe('@symma/shared-types barrel exports', () => {
       id: 'p1',
       name: 'John Doe',
       daysInactive: 7,
+      photoUrl: null,
     };
     const dashboard: DashboardStatsResponse = {
       metrics: {

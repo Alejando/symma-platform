@@ -9,6 +9,7 @@ export interface AtRiskPatientResponse {
   id: string;
   name: string;
   daysInactive: number;          // int
+  photoUrl: string | null;
 }
 
 export interface DashboardStatsResponse {

@@ -1,9 +1,8 @@
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 
-import { isTokenExpired } from '@/lib/auth-utils';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001';
+import { storeApiCredentials, toClientSession } from '@/lib/auth-session';
+import { authorizeSpecialist } from '@/lib/server/specialist-login';
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -13,81 +12,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          return null;
-        }
-
-        try {
-          const response = await fetch(`${API_URL}/api/v1/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: credentials.email,
-              password: credentials.password,
-            }),
-          });
-
-          if (!response.ok) {
-            return null;
-          }
-
-          const data = await response.json();
-
-          // Fetch user profile with the token
-          const profileResponse = await fetch(`${API_URL}/api/v1/auth/profile`, {
-            headers: {
-              Authorization: `Bearer ${data.accessToken}`,
-            },
-          });
-
-          if (!profileResponse.ok) {
-            return null;
-          }
-
-          const profile = await profileResponse.json();
-
-          return {
-            id: profile.id,
-            email: profile.email,
-            name: `${profile.firstName} ${profile.lastName}`,
-            accessToken: data.accessToken,
-            role: profile.role,
-          };
-        } catch {
-          return null;
-        }
-      },
+      authorize: authorizeSpecialist,
     }),
   ],
   pages: {
     signIn: '/login',
   },
   callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.accessToken = user.accessToken;
-        token.role = user.role;
-        token.id = user.id;
-      }
-
-      if (token.accessToken && isTokenExpired(token.accessToken)) {
-        token.error = 'TokenExpired';
-      }
-
-      return token;
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.accessToken = token.accessToken as string;
-        session.user.role = token.role as string;
-      }
-      if (token.error) {
-        session.error = token.error;
-      }
-      return session;
-    },
+    jwt: ({ token, user }) => storeApiCredentials(token, user),
+    session: ({ session, token }) => toClientSession(session, token),
   },
   session: {
     strategy: 'jwt',

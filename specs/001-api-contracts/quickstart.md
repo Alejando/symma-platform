@@ -65,7 +65,7 @@ pnpm run generate:openapi    # Step 1: Generate openapi.json from NestJS
 pnpm run generate:kotlin     # Step 2: Generate Kotlin data classes
 ```
 
-Generated files land in `apps/mobile/app/src/main/java/com/symma/app/data/remote/model/`.
+Generated files land in `apps/mobile/data/src/main/java/com/symma/app/data/remote/model/`.
 
 ## 3. Adding a New Contract
 

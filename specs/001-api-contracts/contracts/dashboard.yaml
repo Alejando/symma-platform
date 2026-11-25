@@ -1,24 +1,33 @@
 openapi: 3.0.3
 info:
   title: Symma API — Dashboard Contracts
-  version: 1.0.0
+  version: 1.2.0
 
 paths:
   /dashboard/stats:
     get:
       tags: [Dashboard]
       operationId: getDashboardStats
-      summary: Get dashboard statistics for the authenticated therapist
+      summary: Dashboard statistics for the authenticated therapist
       security:
         - bearerAuth: []
       responses:
         '200':
+          description: Metrics and patients at risk
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardStatsResponse'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     DashboardMetric:
       type: object
@@ -33,7 +42,7 @@ components:
 
     AtRiskPatientResponse:
       type: object
-      required: [id, name, daysInactive]
+      required: [id, name, daysInactive, photoUrl]
       properties:
         id:
           type: string
@@ -44,10 +53,14 @@ components:
         daysInactive:
           type: integer
           minimum: 0
-          description: Number of days since last session
-        avatarUrl:
+          description: >
+            Whole days since the patient's last session, or since the start of the ACTIVE routine
+            when there is none; 0 is reported as 3 (the inactivity threshold)
+        photoUrl:
           type: string
+          format: uri
           nullable: true
+          description: Short-lived signed URL of the patient photo; null without a photo or storage
 
     DashboardStatsResponse:
       type: object
@@ -60,9 +73,16 @@ components:
             activePatients:
               $ref: '#/components/schemas/DashboardMetric'
             complianceAlerts:
-              $ref: '#/components/schemas/DashboardMetric'
+              allOf:
+                - $ref: '#/components/schemas/DashboardMetric'
+              description: >
+                Number of atRiskPatients: ACTIVE patients with an ACTIVE routine that has started and
+                not ended (in APP_TIME_ZONE) and no session in the last 3 days
             avgEfficacy:
-              $ref: '#/components/schemas/DashboardMetric'
+              allOf:
+                - $ref: '#/components/schemas/DashboardMetric'
+              description: >
+                Average session score (0–100, same scale as routine analytics) over the last 7 days
         atRiskPatients:
           type: array
           items:

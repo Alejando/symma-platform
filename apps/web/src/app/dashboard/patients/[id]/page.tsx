@@ -1,10 +1,15 @@
-'use client';
-
 import { useTranslations } from 'next-intl';
-import { usePatient } from "@/components/patients/patient-context";
+import type { Patient } from '@symma/shared-types';
+import { getPatient, getPatientAccessCodeStatus, getPatientStats } from '@/lib/server/api';
+import { loadPageData, type PageData } from '@/lib/server/page-data';
+import { AuthenticationError, describeApiError } from '@/lib/errors';
+import { SessionExpired } from '@/components/auth/session-expired';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { PatientAccessCard } from "@/components/patients/patient-access-card";
+import { PatientQuickStats, type PatientStatsResult } from "@/components/patients/patient-quick-stats";
 import { formatPhoneNumber } from "@/lib/utils";
 import { EnumLabel } from "@/components/ui/enum-label";
+import { useDateFormatter } from "@/hooks/use-date-formatter";
 
 function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -26,34 +31,63 @@ function LabelValue({ label, value }: { label: string; value: React.ReactNode })
   );
 }
 
-export default function PatientOverviewPage() {
-  const t = useTranslations('common');
-  const { patient, loading } = usePatient();
+function failedWithExpiredSession(...results: PageData<unknown>[]): boolean {
+  return results.some((result) => result.status === 'failed' && result.error instanceof AuthenticationError);
+}
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0d9488]"></div>
-      </div>
-    );
+export default async function PatientOverviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [patient, stats, accessStatus] = await Promise.all([
+    loadPageData(() => getPatient(id)),
+    loadPageData(() => getPatientStats(id)),
+    loadPageData(() => getPatientAccessCodeStatus(id)),
+  ]);
+
+  if (failedWithExpiredSession(patient, stats, accessStatus)) {
+    return <SessionExpired />;
   }
-
-  if (!patient) {
-    return <div className="text-gray-500">{t('patientDetail.notFound')}</div>;
+  if (patient.status === 'failed') {
+    return <LoadFailure error={patient.error} />;
   }
 
   return (
+    <PatientOverview
+      patient={patient.data}
+      stats={stats.status === 'loaded' ? { stats: stats.data } : { error: stats.error }}
+      hasAccessCode={accessStatus.status === 'loaded' ? accessStatus.data.hasAccessCode : null}
+      accessStatusError={accessStatus.status === 'failed' ? accessStatus.error : null}
+    />
+  );
+}
+
+interface PatientOverviewProps {
+  patient: Patient;
+  stats: PatientStatsResult;
+  hasAccessCode: boolean | null;
+  accessStatusError: unknown;
+}
+
+function PatientOverview({ patient, stats, hasAccessCode, accessStatusError }: PatientOverviewProps) {
+  const t = useTranslations('common');
+  const tErrors = useTranslations('errors');
+  const formatDate = useDateFormatter();
+
+  return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 max-w-5xl mx-auto">
+      <div className="md:col-span-2">
+        <PatientQuickStats result={stats} />
+      </div>
+
       {/* Personal Information */}
       <InfoCard title={t('patients.personalInfo')}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
           <LabelValue label={t('labels.firstName')} value={patient.firstName} />
           <LabelValue label={t('labels.lastName')} value={patient.lastName} />
-          <LabelValue label={t('labels.email')} value={patient.email} />
+          <LabelValue label={t('labels.email')} value={patient.email ?? t('patients.noEmail')} />
           <LabelValue label={t('patientDetail.phone')} value={formatPhoneNumber(patient.phoneNumber)} />
           <LabelValue
             label={t('labels.dateOfBirth')}
-            value={patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString('es-MX') : t('patientDetail.na')}
+            value={patient.dateOfBirth ? formatDate.calendarDate(patient.dateOfBirth) : t('labels.notAvailable')}
           />
           <LabelValue 
             label={t('labels.gender')} 
@@ -66,7 +100,7 @@ export default function PatientOverviewPage() {
       <InfoCard title={t('patients.emergencyContact')}>
         <div className="space-y-4">
           <div className="bg-red-50 p-4 rounded-lg border border-red-100 flex items-start gap-3">
-            <span className="material-symbols-outlined text-red-500 mt-0.5">contact_emergency</span>
+            <span className="material-symbols-outlined text-red-600 mt-0.5">contact_emergency</span>
             <div>
               <LabelValue label={t('labels.name')} value={patient.emergencyContactName} />
               <div className="h-2"></div>
@@ -100,24 +134,12 @@ export default function PatientOverviewPage() {
         </div>
       </InfoCard>
 
-      {/* Activity Summary (Placeholder) */}
-      <InfoCard title={t('patientDetail.quickStats')}>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-[#0d9488]/5 p-4 rounded-lg text-center">
-            <span className="material-symbols-outlined text-[#0d9488] text-2xl mb-1">check_circle</span>
-            <p className="text-2xl font-bold text-[#0d1b1a]">85%</p>
-            <p className="text-xs text-gray-500 font-medium uppercase">{t('patientDetail.adherence')}</p>
-          </div>
-          <div className="bg-[#0d9488]/5 p-4 rounded-lg text-center">
-            <span className="material-symbols-outlined text-[#0d9488] text-2xl mb-1">fitness_center</span>
-            <p className="text-2xl font-bold text-[#0d1b1a]">12</p>
-            <p className="text-xs text-gray-500 font-medium uppercase">{t('patientDetail.sessions')}</p>
-          </div>
-        </div>
-      </InfoCard>
-
       {/* Mobile Access */}
-      <PatientAccessCard patientId={patient.id} />
+      <PatientAccessCard
+        patientId={patient.id}
+        hasAccessCode={hasAccessCode}
+        statusError={accessStatusError ? describeApiError(accessStatusError, (key) => tErrors(key)) : null}
+      />
     </div>
   );
 }

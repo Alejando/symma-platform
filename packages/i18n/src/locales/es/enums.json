@@ -1,7 +1,7 @@
 {
   "Role": {
     "ADMIN": "Administrador",
-    "THERAPIST": "Terapeuta"
+    "THERAPIST": "Especialista"
   },
   "Gender": {
     "MALE": "Masculino",
@@ -26,7 +26,8 @@
   },
   "RoutineStatus": {
     "ACTIVE": "Activa",
-    "ARCHIVED": "Archivada"
+    "ARCHIVED": "Archivada",
+    "DRAFT": "Borrador"
   },
   "MobileModule": {
     "EYES": "Ojos",
@@ -34,6 +35,7 @@
     "BROWS": "Cejas",
     "JAW": "Mandíbula",
     "SMILE": "Sonrisa",
+    "SMILE_TEETH": "Sonrisa mostrando dientes",
     "KISS": "Beso"
   }
 }

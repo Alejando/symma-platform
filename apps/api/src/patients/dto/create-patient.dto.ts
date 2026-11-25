@@ -9,7 +9,9 @@ import {
   Max,
   IsDateString,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import type { CreatePatientRequest, Gender } from '@symma/shared-types';
+import { normalizeOptionalEmailInput } from '../../common/email';
 
 const GENDER_VALUES: Gender[] = ['MALE', 'FEMALE', 'OTHER'];
 
@@ -22,11 +24,12 @@ export class CreatePatientDto implements CreatePatientRequest {
   @IsNotEmpty()
   lastName: string;
 
+  @Transform(({ value }) => normalizeOptionalEmailInput(value))
+  @IsOptional()
   @IsEmail()
-  @IsNotEmpty()
-  email: string;
+  email?: string | null;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   @IsNotEmpty()
   dateOfBirth: string;
 

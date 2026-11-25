@@ -14,9 +14,12 @@
   "pastDate": "La fecha debe estar en el pasado",
   "firstNameRequired": "El nombre es obligatorio",
   "lastNameRequired": "El apellido es obligatorio",
-  "emailRequired": "El correo es obligatorio",
   "dateOfBirthRequired": "La fecha de nacimiento es obligatoria",
   "phoneDigits": "El teléfono debe tener 10 dígitos",
   "keyNameRequired": "El nombre clave es obligatorio",
-  "nameRequired": "El nombre es obligatorio"
+  "nameRequired": "El nombre es obligatorio",
+  "url": "Debe ser una URL válida (http o https)",
+  "engageThresholdRange": "El umbral de activación debe estar entre 50 % y 100 %",
+  "releaseThresholdRange": "El umbral de liberación debe estar entre 10 % y 95 %",
+  "releaseBelowEngage": "El umbral de liberación debe ser menor que el de activación"
 }
