@@ -555,7 +555,7 @@
 **Prioridad:** Alta  
 
 **Criterios de Aceptación:**
-- CA-1: La base de datos contiene los nuevos enums de Prisma: `MobileModule` con valores (`EYES`, `EYES_INVERSE`, `BROWS`, `JAW`, `SMILE`, `KISS`) y `ExerciseType` con valores (`ISOTONIC`, `ISOMETRIC`); ambos enums son verificables mediante una consulta directa a la base de datos.
+- CA-1: La base de datos contiene los nuevos enums de Prisma: `MobileModule` con valores (`EYES`, `EYES_INVERSE`, `BROWS`, `JAW`, `SMILE`, `SMILE_TEETH`, `KISS`) y `ExerciseType` con valores (`ISOTONIC`, `ISOMETRIC`); ambos enums son verificables mediante una consulta directa a la base de datos.
 - CA-2: La tabla `RoutineItem` contiene las columnas explícitas: `sets` (entero), `reps_per_set` (entero), `target_hold_seconds` (entero), `difficulty_level` (decimal), `strict_mode` (booleano) y `allow_skip` (booleano); todas con sus tipos y valores por defecto correctos.
 - CA-3: El formulario del portal web para configurar un RoutineItem implementa lógica condicional: cuando el tipo de ejercicio es `ISOTONIC`, el campo "Hold Time" (tiempo de retención) se deshabilita y su valor se ignora; cuando es `ISOMETRIC`, el campo se habilita y es requerido.
 - CA-4: El backend tiene pruebas unitarias que validan la lógica de los nuevos módulos clínicos; las pruebas cubren al menos: creación de RoutineItem con tipo ISOTONIC, creación con tipo ISOMETRIC y validación de que hold_time es requerido solo para ISOMETRIC.

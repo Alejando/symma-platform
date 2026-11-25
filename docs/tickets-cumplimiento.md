@@ -91,6 +91,25 @@ Sin resolver: una rutina archivada antes de su fecha de inicio queda con fin ant
 
 Otros pendientes menores: RNF-005 solo está medido en tiempo virtual (falta el emulador con red limitada); los esquemas de cifrado de RNF-013 se verifican por inspección; `apps/web/README.md` sigue siendo la plantilla de create-next-app; `apps/api/README.md` no menciona que la foto también responde 503 sin S3.
 
+## Prueba en dispositivo (2026-11-25, Samsung SM-M356B)
+
+Decisiones del 2026-11-25:
+
+| Ticket | Decisión |
+|---|---|
+| SYM-009 | La apertura ocular (EYES_INVERSE) se mide como `1 − eyeBlink`: en dispositivo `eyeWide` no pasó de 0.07 con los ojos muy abiertos, mientras `eyeBlink` baja de ~0.4 a ~0.03. El gesto pasa a llamarse `eyesOpen` en la calibración y en lo que se envía a la API (`eyesOpenMax`). Sin tara calibrada se usa 0.6. |
+| SYM-039 | Umbrales por defecto 0.8 (activación) y 0.6 (liberación) en lugar de 1.0 y 0.75: de frente, el esfuerzo máximo sostenido quedaba en ~0.88 del P95 y solo se llegaba a 1.0 inclinando la cabeza. Se mantiene el P95 de calibración. |
+| SYM-039 | MANUAL y RELAXATION corren con una cuenta regresiva por repetición (hold del ítem, 5 s si no tiene), sin cámara ni precisión. |
+| — | En el reproductor, con la cabeza a más de 10° el fotograma no se puntúa y el hold se pausa, igual que en la calibración. |
+| — | La calibración solo avanza mientras el gesto se sostiene sobre su umbral; a los 10 s sin lograrlo se ofrece "No puedo hacer este gesto", que conserva la calibración guardada de ese gesto. |
+| — | Nuevo módulo `SMILE_TEETH` (migración `20261125120000_smile_teeth_module`): en dispositivo, la sonrisa con labios cerrados dejó `mouthUpperUp` en 0.00 y la sonrisa mostrando dientes lo subió a 0.60–0.69, con las comisuras casi iguales (0.92 contra 0.97). Se exige `mouthUpperUp` ≥ 0.35 para puntuación completa. "Sonrisa Sostenida" pasa a `SMILE_TEETH` y se agrega "Sonrisa con Labios Cerrados" (`SMILE`). `SMILE` pasa a exigir los labios cerrados, y en ambas sonrisas se avisa al paciente cuando sonríe con la forma equivocada. |
+| — | JAW mide `jawOpen − mouthClose`: con los labios juntos y la mandíbula abajo ambos valían ~0.47. La calibración de la mandíbula usa la misma medida, así que conviene recalibrar. |
+| — | La pantalla ya no se apaga durante la calibración; al terminar la sesión el mensaje final se muestra 4 s antes del resumen; saltar un descanso inicia el siguiente ejercicio o serie en lugar de saltarse un ejercicio. |
+
+Corregido también en el seed: "Cierre Ocular Forzado" pasa de MANUAL a ISOMETRIC y "Apertura Mandibular" de RELAXATION a ISOTONIC.
+
+Falta: que un especialista valide los umbrales de 0.8 y 0.6, y volver a probar en dispositivo cejas, ojos y el aviso de mirar de frente.
+
 ## Índice
 
 | ID | Título | Área | Prioridad | Estado |

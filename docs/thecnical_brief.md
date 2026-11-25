@@ -182,7 +182,7 @@ erDiagram
         string description
         string type "ISOTONIC | ISOMETRIC | MANUAL | RELAXATION"
         string category "WARMUP | CORE | COOLDOWN"
-        string mobile_module "EYES | EYES_INVERSE | BROWS | JAW | SMILE | KISS"
+        string mobile_module "EYES | EYES_INVERSE | BROWS | JAW | SMILE | SMILE_TEETH | KISS"
         string asset_animation_url
         string asset_tutorial_video_url
         timestamp created_at
@@ -213,8 +213,8 @@ erDiagram
         int rest_between_sets "seconds"
         boolean strict_mode
         boolean allow_skip
-        float engage_threshold "Optional, 0.5-1.0 of the calibrated target; null = app default 1.0"
-        float release_threshold "Optional, 0.1-0.95, below engage_threshold; null = app default 0.75"
+        float engage_threshold "Optional, 0.5-1.0 of the calibrated target; null = app default 0.8"
+        float release_threshold "Optional, 0.1-0.95, below engage_threshold; null = app default 0.6"
     }
 
     %% --- EJECUCIÓN Y RESULTADOS (Sincronización) ---

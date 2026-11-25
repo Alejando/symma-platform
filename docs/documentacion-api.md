@@ -90,7 +90,9 @@ Gestiona el acceso de especialistas a la plataforma web. Los tokens emitidos tie
 
 #### POST /auth/login
 
-**Descripción:** Autentica a un especialista con su correo electrónico y contraseña. Retorna un token JWT que debe incluirse en las solicitudes subsiguientes.  
+**Descripción:** Autentica a un especialista con su correo electrónico y contraseña. Retorna un token JWT que debe incluirse en las solicitudes subsiguientes. El correo se compara sin distinguir mayúsculas y sin espacios alrededor: la API lo normaliza (minúsculas, sin espacios) antes de buscarlo, y la tabla `therapists` solo admite correos ya normalizados.
+
+Los intentos fallidos se limitan en una ventana de 15 minutos con tres contadores: 5 fallos para un mismo correo desde la misma IP, 20 para un mismo correo desde cualquier IP y 30 desde una misma IP con cualquier correo. Al alcanzar un límite el endpoint responde 429 (`errors.auth.tooManyAttempts`), incluso con la contraseña correcta, hasta 15 minutos después de los fallos que lo alcanzaron; los intentos bloqueados no cuentan. Cada intento se registra en PostgreSQL antes de comprobar la contraseña, por lo que una ráfaga concurrente evalúa como máximo 5 contraseñas por correo e IP, el límite se mantiene tras reiniciar la API y vale entre instancias, y un inicio de sesión correcto solo descarta su propio intento (no borra los fallos anteriores). Las peticiones mal formadas (400) no cuentan. La IP del cliente es la del par TCP salvo que se configure `TRUST_PROXY` (ver sección 6).  
 **Autenticación:** Pública  
 **Etiqueta:** Auth
 
@@ -98,7 +100,7 @@ Gestiona el acceso de especialistas a la plataforma web. Los tokens emitidos tie
 
 | Campo | Tipo | Requerido | Descripción |
 |-------|------|-----------|-------------|
-| `email` | string (email) | Sí | Correo electrónico del especialista |
+| `email` | string (email) | Sí | Correo electrónico del especialista (sin distinguir mayúsculas) |
 | `password` | string | Sí | Contraseña de la cuenta |
 
 **Respuestas:**
@@ -106,7 +108,9 @@ Gestiona el acceso de especialistas a la plataforma web. Los tokens emitidos tie
 | Código | Descripción |
 |--------|-------------|
 | 200 | Éxito — retorna `{ accessToken: string }` |
-| 401 | Credenciales inválidas |
+| 400 | Correo con formato inválido o campos vacíos |
+| 401 | Credenciales inválidas o especialista desactivado |
+| 429 | Demasiados intentos fallidos; reintentar más tarde |
 
 **Ejemplo de Request:**
 ```json
@@ -167,7 +171,7 @@ Gestiona el acceso de pacientes a la aplicación móvil. El flujo no utiliza con
 
 #### POST /auth/patient/login
 
-**Descripción:** Autentica a un paciente usando únicamente un código de acceso (PIN) de 6 dígitos generado previamente por su especialista; no se envía identificador de paciente. El servidor calcula el HMAC-SHA256 del PIN con el secreto `PIN_HMAC_SECRET` y lo busca entre los pacientes con acceso activo. Retorna un JWT de larga duración específico para el acceso móvil, junto con los datos básicos del paciente. Tras 5 intentos fallidos en 15 minutos desde el mismo cliente, el endpoint responde 429 hasta que expira la ventana. Los intentos fallidos se registran en PostgreSQL, por lo que el límite se mantiene tras reiniciar la API y entre instancias.  
+**Descripción:** Autentica a un paciente usando únicamente un código de acceso (PIN) de 6 dígitos generado previamente por su especialista; no se envía identificador de paciente. El servidor calcula el HMAC-SHA256 del PIN con el secreto `PIN_HMAC_SECRET` y lo busca entre los pacientes con acceso activo. Retorna un JWT de larga duración específico para el acceso móvil, junto con los datos básicos del paciente. Tras 5 intentos fallidos en 15 minutos desde la misma IP, el endpoint responde 429 (`errors.auth.tooManyAttempts`), incluso con un PIN correcto, hasta 15 minutos después de los fallos que alcanzaron el límite; los intentos bloqueados no alargan el bloqueo. Cada intento se registra en PostgreSQL antes de comprobar el PIN, por lo que una ráfaga concurrente evalúa como máximo 5 PIN, el límite se mantiene tras reiniciar la API y vale entre instancias, y un inicio de sesión correcto solo descarta su propio intento: no borra los fallos anteriores. Los PIN mal formados (400) no cuentan. La IP es la del par TCP y `X-Forwarded-For` se ignora, salvo que se configure `TRUST_PROXY` (ver sección 6); sin él, todos los clientes detrás de un proxy inverso comparten la IP del proxy.  
 **Autenticación:** Pública  
 **Etiqueta:** Mobile Auth
 
@@ -228,7 +232,7 @@ Gestión completa del catálogo de pacientes de un especialista, incluyendo el c
 
 #### POST /patients
 
-**Descripción:** Registra un nuevo paciente vinculado al especialista autenticado. Los campos `firstName`, `lastName`, `email` y `dateOfBirth` son obligatorios; el resto son opcionales.  
+**Descripción:** Registra un nuevo paciente vinculado al especialista autenticado. Los campos `firstName`, `lastName` y `dateOfBirth` son obligatorios; el resto, incluido `email`, son opcionales. Un `email` ausente, `null` o en blanco deja al paciente sin correo (`null`). Si se envía, se guarda sin espacios y en minúsculas, y debe ser único entre los pacientes del especialista autenticado (incluidos los archivados); los pacientes de otros especialistas no se consideran.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
@@ -238,8 +242,8 @@ Gestión completa del catálogo de pacientes de un especialista, incluyendo el c
 |-------|------|-----------|-------------|
 | `firstName` | string | Sí | Nombre del paciente |
 | `lastName` | string | Sí | Apellido del paciente |
-| `email` | string (email) | Sí | Correo electrónico del paciente |
-| `dateOfBirth` | string (YYYY-MM-DD) | Sí | Fecha de nacimiento |
+| `email` | string (email) o null | No | Correo electrónico del paciente; único por especialista sin distinguir mayúsculas |
+| `dateOfBirth` | string (YYYY-MM-DD) | Sí | Fecha de nacimiento (día calendario real; `2026-02-31` responde 400) |
 | `gender` | string | No | Género: `MALE`, `FEMALE`, `OTHER` |
 | `phoneNumber` | string | No | Número de teléfono |
 | `diagnosis` | string | No | Diagnóstico clínico (ej. "Parálisis de Bell grado IV") |
@@ -255,6 +259,7 @@ Gestión completa del catálogo de pacientes de un especialista, incluyendo el c
 | 201 | Éxito — retorna el objeto `PatientResponse` creado |
 | 400 | Datos inválidos o faltantes |
 | 401 | Token inválido o ausente |
+| 409 | El especialista ya tiene un paciente con ese correo (`code: "PATIENT_EMAIL_IN_USE"`) |
 
 **Ejemplo de Request:**
 ```json
@@ -290,8 +295,19 @@ Gestión completa del catálogo de pacientes de un especialista, incluyendo el c
   "clinicalNotes": "Paciente refiere inicio súbito hace 2 semanas. Sin antecedentes previos.",
   "emergencyContactName": "María Mendoza",
   "emergencyContactPhone": "+52 55 8765 4321",
+  "photoUrl": null,
   "createdAt": "2026-01-15T10:30:00.000Z",
   "updatedAt": "2026-01-15T10:30:00.000Z"
+}
+```
+
+**Ejemplo de error 409:**
+```json
+{
+  "statusCode": 409,
+  "message": "Ya tienes otro paciente con este correo electrónico",
+  "code": "PATIENT_EMAIL_IN_USE",
+  "timestamp": "2026-11-22T20:30:00.000Z"
 }
 ```
 
@@ -299,7 +315,7 @@ Gestión completa del catálogo de pacientes de un especialista, incluyendo el c
 
 #### GET /patients
 
-**Descripción:** Retorna la lista paginada de pacientes del especialista autenticado. Soporta búsqueda por nombre o correo. El máximo de resultados por página es 100.  
+**Descripción:** Retorna la lista paginada de pacientes no archivados del especialista autenticado, del más reciente al más antiguo. Soporta búsqueda (sin distinguir mayúsculas) por nombre, apellido o correo. El máximo de resultados por página es 100. Cada elemento es un `PatientResponse` completo; `email` es `null` en los pacientes sin correo.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
@@ -333,12 +349,17 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
       "therapistId": "c8a7f3b2-1d4e-4a9c-8f21-0e5d6b3a7c91",
       "firstName": "Carlos",
       "lastName": "Mendoza",
-      "email": "carlos.mendoza@email.com",
+      "email": null,
       "dateOfBirth": "1985-06-15",
       "gender": "MALE",
+      "phoneNumber": "+52 55 1234 5678",
       "status": "ACTIVE",
       "diagnosis": "Parálisis facial periférica grado III",
       "initialParalysisDegree": 3,
+      "clinicalNotes": null,
+      "emergencyContactName": null,
+      "emergencyContactPhone": null,
+      "photoUrl": null,
       "createdAt": "2026-01-15T10:30:00.000Z",
       "updatedAt": "2026-01-15T10:30:00.000Z"
     }
@@ -400,7 +421,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 
 #### PATCH /patients/:id
 
-**Descripción:** Actualiza parcialmente los datos de un paciente. Todos los campos son opcionales. Adicionalmente permite cambiar el estado del paciente mediante el campo `status`.  
+**Descripción:** Actualiza parcialmente los datos de un paciente. Todos los campos son opcionales y los omitidos se conservan. Adicionalmente permite cambiar el estado del paciente mediante el campo `status`. `null` borra los campos opcionales (`email`, `gender`, `phoneNumber`, `diagnosis`, `initialParalysisDegree`, `clinicalNotes` y el contacto de emergencia); `null` en `firstName`, `lastName`, `dateOfBirth` o `status` responde 400. Un `email` vacío o en blanco también deja al paciente sin correo; uno nuevo se normaliza y debe ser único entre los pacientes del especialista, igual que al crear.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
@@ -416,7 +437,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 |-------|------|-------------|
 | `firstName` | string | Nombre del paciente |
 | `lastName` | string | Apellido del paciente |
-| `email` | string (email) | Correo electrónico |
+| `email` | string (email) o null | Correo electrónico; `null` o vacío lo elimina |
 | `dateOfBirth` | string (YYYY-MM-DD) | Fecha de nacimiento |
 | `gender` | string | `MALE`, `FEMALE`, `OTHER` |
 | `phoneNumber` | string | Número de teléfono |
@@ -432,27 +453,39 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 | Código | Descripción |
 |--------|-------------|
 | 200 | Éxito — retorna el objeto `PatientResponse` actualizado |
-| 400 | Datos inválidos |
+| 400 | Datos inválidos, o `null` en un campo obligatorio |
 | 401 | Token inválido o ausente |
 | 404 | Paciente no encontrado |
+| 409 | El especialista ya tiene otro paciente con ese correo (`code: "PATIENT_EMAIL_IN_USE"`) |
 
 **Ejemplo de Request:**
 ```json
 {
   "clinicalNotes": "Mejora notable en la simetría facial tras 4 semanas de tratamiento.",
+  "email": null,
   "status": "ACTIVE"
 }
 ```
 
-**Ejemplo de Response:**
+**Ejemplo de Response** (el `PatientResponse` completo):
 ```json
 {
   "id": "f1e2d3c4-b5a6-7890-cdef-012345678901",
   "therapistId": "c8a7f3b2-1d4e-4a9c-8f21-0e5d6b3a7c91",
   "firstName": "Carlos",
   "lastName": "Mendoza",
+  "email": null,
+  "dateOfBirth": "1985-06-15",
+  "gender": "MALE",
+  "phoneNumber": "+52 55 1234 5678",
   "status": "ACTIVE",
+  "diagnosis": "Parálisis facial periférica grado III (House-Brackmann)",
+  "initialParalysisDegree": 3,
   "clinicalNotes": "Mejora notable en la simetría facial tras 4 semanas de tratamiento.",
+  "emergencyContactName": "María Mendoza",
+  "emergencyContactPhone": "+52 55 8765 4321",
+  "photoUrl": null,
+  "createdAt": "2026-01-15T10:30:00.000Z",
   "updatedAt": "2026-02-10T09:15:00.000Z"
 }
 ```
@@ -483,7 +516,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 
 #### GET /patients/:id/routines
 
-**Descripción:** Retorna todas las rutinas asignadas a un paciente específico, incluyendo sus ítems de ejercicios.  
+**Descripción:** Retorna todas las rutinas del paciente (en cualquier estado), de la más reciente a la más antigua, con sus ítems ordenados por `orderIndex` y el ejercicio completo de cada ítem. En este listado las rutinas no incluyen el objeto `patient` ni `sessionsCount`.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients / Routines
 
@@ -512,10 +545,37 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
     "endDate": "2026-02-28T00:00:00.000Z",
     "status": "ACTIVE",
     "therapistNotes": "Enfocarse en ejercicios de cierre ocular.",
-    "sessionsCount": 12,
     "createdAt": "2026-01-30T08:00:00.000Z",
     "updatedAt": "2026-02-10T14:00:00.000Z",
-    "items": []
+    "items": [
+      {
+        "id": "11223344-5566-7788-99aa-bbccddeeff00",
+        "routineId": "a3b4c5d6-e7f8-9012-abcd-ef3456789012",
+        "exerciseId": "c4d5e6f7-a8b9-0123-cdef-456789abcdef",
+        "orderIndex": 0,
+        "sets": 3,
+        "repsPerSet": 10,
+        "targetHoldSeconds": 3,
+        "difficultyLevel": 1.0,
+        "restBetweenSets": 60,
+        "strictMode": false,
+        "allowSkip": true,
+        "engageThreshold": 0.9,
+        "releaseThreshold": 0.6,
+        "exercise": {
+          "id": "c4d5e6f7-a8b9-0123-cdef-456789abcdef",
+          "keyName": "eyes_close_isometric",
+          "name": "Cierre Ocular",
+          "description": "Cierre suave y sostenido de ambos ojos.",
+          "type": "ISOMETRIC",
+          "category": "CORE",
+          "mobileModule": "EYES",
+          "assetAnimationUrl": null,
+          "assetTutorialVideoUrl": null,
+          "createdAt": "2025-11-01T00:00:00.000Z"
+        }
+      }
+    ]
   }
 ]
 ```
@@ -640,7 +700,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Patients
 
-**Request Body:** `multipart/form-data` con un único campo `file` (JPEG, PNG o WebP, máximo 2 MB).
+**Request Body:** `multipart/form-data` con un único campo `file` (JPEG, PNG o WebP, máximo 2 MB; un archivo de exactamente 2 097 152 bytes se acepta).
 
 **Respuestas:**
 
@@ -673,7 +733,14 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 
 ### 3.4 Rutinas
 
-Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o más ítems (ejercicios configurados con parámetros específicos: series, repeticiones, tiempo de sostenimiento, etc.). El servicio aplica un guard de ciclo de vida que puede restringir actualizaciones según el estado de la rutina.
+Gestión de rutinas de rehabilitación. Cada rutina está compuesta por ítems (ejercicios configurados con parámetros específicos: series, repeticiones, tiempo de sostenimiento, etc.). El servicio aplica un guard de ciclo de vida: los ítems de una rutina con sesiones registradas ya no pueden reemplazarse. Las rutinas de pacientes de otro especialista responden 404.
+
+Reglas comunes de fechas y estados:
+
+- `startDate` y `endDate` son días calendario guardados a medianoche UTC. "Hoy" es el día calendario en la zona `APP_TIME_ZONE` de la API (`America/Mexico_City` por defecto).
+- Un paciente tiene como máximo una rutina `ACTIVE` (índice único parcial en la base de datos); es la única que recibe la app móvil.
+- Cuando una rutina pasa a `ARCHIVED` (al eliminarla teniendo sesiones, o al ser reemplazada por otra rutina creada o activada), su `endDate` se fija en el mayor entre hoy y su `startDate`, salvo que ya tuviera una `endDate`, que se conserva. Así una rutina archivada siempre tiene fecha de fin y nunca termina antes de empezar.
+- Reactivar una rutina `ARCHIVED` borra su `endDate`.
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
@@ -689,7 +756,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 
 #### POST /routines
 
-**Descripción:** Crea una nueva rutina de rehabilitación con sus ejercicios configurados. Los ítems de la rutina se crean junto con la rutina en una sola transacción. El campo `patientId` vincula la rutina al paciente destinatario.  
+**Descripción:** Crea una nueva rutina de rehabilitación con sus ejercicios configurados. Los ítems de la rutina se crean junto con la rutina en una sola transacción. El campo `patientId` vincula la rutina al paciente destinatario. La rutina nueva nace `ACTIVE` y, en la misma transacción, la rutina `ACTIVE` anterior del paciente se archiva (con la regla de `endDate` descrita arriba). La respuesta incluye el objeto `patient` completo (`PatientResponse`, con `photoUrl`).  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
@@ -699,29 +766,30 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 |-------|------|-----------|-------------|
 | `patientId` | string (UUID) | Sí | ID del paciente al que se asigna la rutina |
 | `name` | string | Sí | Nombre descriptivo de la rutina |
-| `startDate` | string (ISO 8601) | Sí | Fecha de inicio de la rutina |
-| `endDate` | string (ISO 8601) | No | Fecha de fin de la rutina (opcional) |
+| `startDate` | string (ISO 8601) | Sí | Fecha de inicio de la rutina (día calendario real) |
+| `endDate` | string (ISO 8601) | No | Fecha de fin de la rutina (opcional); no puede ser anterior a `startDate` |
 | `therapistNotes` | string | No | Notas del especialista sobre la rutina |
-| `items` | array | Sí | Lista de ejercicios configurados (mínimo 1) |
-| `items[].exerciseId` | string (UUID) | Sí | ID del ejercicio del catálogo |
+| `items` | array | Sí | Lista de ejercicios configurados (puede estar vacía) |
+| `items[].exerciseId` | string | Sí | ID de un ejercicio del catálogo (si no existe, 409) |
 | `items[].sets` | integer (≥1) | Sí | Número de series |
 | `items[].repsPerSet` | integer (≥1) | Sí | Repeticiones por serie |
 | `items[].targetHoldSeconds` | integer (≥0) | Sí | Tiempo de sostenimiento en segundos (0 para isotónicos) |
-| `items[].restBetweenSets` | integer (≥0) | No | Tiempo de descanso entre series en segundos (por defecto: 10) |
+| `items[].restBetweenSets` | integer (≥0) | No | Tiempo de descanso entre series en segundos (por defecto: 60) |
 | `items[].difficultyLevel` | number | No | Multiplicador de dificultad (por defecto: 1.0) |
 | `items[].strictMode` | boolean | No | Modo estricto activo (por defecto: false) |
 | `items[].allowSkip` | boolean | No | Permitir saltar el ejercicio (por defecto: true) |
-| `items[].engageThreshold` | number (0.5–1.0) o null | No | Umbral de activación como fracción de la puntuación objetivo calibrada; `null` o ausente = valor por defecto de la app (1.0) |
-| `items[].releaseThreshold` | number (0.1–0.95) o null | No | Umbral de liberación en la misma escala; debe ser menor que `engageThreshold` (si solo se envía uno, se compara con el valor por defecto del otro), si no responde 400; `null` o ausente = valor por defecto de la app (0.75) |
+| `items[].engageThreshold` | number (0.5–1.0) o null | No | Umbral de activación como fracción de la puntuación objetivo calibrada; `null` o ausente = valor por defecto de la app (0.8) |
+| `items[].releaseThreshold` | number (0.1–0.95) o null | No | Umbral de liberación en la misma escala; debe ser menor que `engageThreshold` (si solo se envía uno, se compara con el valor por defecto del otro), si no responde 400; `null` o ausente = valor por defecto de la app (0.6) |
 
 **Respuestas:**
 
 | Código | Descripción |
 |--------|-------------|
-| 201 | Éxito — retorna el objeto `RoutineResponse` con sus ítems |
-| 400 | Datos inválidos o faltantes |
+| 201 | Éxito — retorna el objeto `RoutineResponse` con sus ítems y el paciente |
+| 400 | Datos inválidos o faltantes (p. ej., `endDate` anterior a `startDate` o umbrales incoherentes) |
 | 401 | Token inválido o ausente |
-| 404 | Paciente o ejercicio no encontrado |
+| 404 | Paciente no encontrado o de otro especialista |
+| 409 | Un `exerciseId` no existe (también si no es un UUID) |
 
 **Ejemplo de Request:**
 ```json
@@ -766,7 +834,6 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
   "endDate": "2026-03-15T00:00:00.000Z",
   "status": "ACTIVE",
   "therapistNotes": "Incrementar la dificultad si el paciente reporta facilidad después de 5 días.",
-  "sessionsCount": 0,
   "createdAt": "2026-02-14T16:00:00.000Z",
   "updatedAt": "2026-02-14T16:00:00.000Z",
   "items": [
@@ -778,8 +845,8 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
       "sets": 3,
       "repsPerSet": 10,
       "targetHoldSeconds": 0,
-      "restBetweenSets": 15,
       "difficultyLevel": 1.0,
+      "restBetweenSets": 15,
       "strictMode": false,
       "allowSkip": true,
       "engageThreshold": null,
@@ -788,20 +855,45 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
         "id": "e1d2c3b4-a5f6-7890-bcde-f01234567890",
         "keyName": "smile_isotonic",
         "name": "Sonrisa Isotónica",
+        "description": "Ejercicio de elevación comisural con movimiento dinámico.",
         "type": "ISOTONIC",
         "category": "CORE",
-        "mobileModule": "SMILE"
+        "mobileModule": "SMILE",
+        "assetAnimationUrl": "https://cdn.symma.app/animations/smile_isotonic.gif",
+        "assetTutorialVideoUrl": "https://cdn.symma.app/videos/smile_isotonic.mp4",
+        "createdAt": "2025-11-01T00:00:00.000Z"
       }
     }
-  ]
+  ],
+  "patient": {
+    "id": "f1e2d3c4-b5a6-7890-cdef-012345678901",
+    "therapistId": "c8a7f3b2-1d4e-4a9c-8f21-0e5d6b3a7c91",
+    "firstName": "Carlos",
+    "lastName": "Mendoza",
+    "dateOfBirth": "1985-06-15",
+    "gender": "MALE",
+    "phoneNumber": "+52 55 1234 5678",
+    "email": "carlos.mendoza@email.com",
+    "status": "ACTIVE",
+    "diagnosis": "Parálisis facial periférica grado III (House-Brackmann)",
+    "initialParalysisDegree": 3,
+    "clinicalNotes": "Paciente refiere inicio súbito hace 2 semanas. Sin antecedentes previos.",
+    "emergencyContactName": "María Mendoza",
+    "emergencyContactPhone": "+52 55 8765 4321",
+    "photoUrl": null,
+    "createdAt": "2026-01-15T10:30:00.000Z",
+    "updatedAt": "2026-01-20T14:22:00.000Z"
+  }
 }
 ```
+
+El ejemplo muestra solo el primer ítem; la respuesta incluye todos, ordenados por `orderIndex`.
 
 ---
 
 #### GET /routines
 
-**Descripción:** Retorna la lista paginada de todas las rutinas creadas por el especialista autenticado.  
+**Descripción:** Retorna la lista paginada de las rutinas de todos los pacientes del especialista autenticado, de la más reciente a la más antigua. Cada rutina incluye sus ítems con el ejercicio completo y un objeto `patient` reducido a `firstName`, `lastName` y `photoUrl`; no incluye `sessionsCount`.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
@@ -830,10 +922,43 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
       "startDate": "2026-02-15T00:00:00.000Z",
       "endDate": "2026-03-15T00:00:00.000Z",
       "status": "ACTIVE",
-      "sessionsCount": 7,
+      "therapistNotes": "Incrementar la dificultad si el paciente reporta facilidad después de 5 días.",
       "createdAt": "2026-02-14T16:00:00.000Z",
       "updatedAt": "2026-02-20T10:00:00.000Z",
-      "items": []
+      "patient": {
+        "firstName": "Carlos",
+        "lastName": "Mendoza",
+        "photoUrl": null
+      },
+      "items": [
+        {
+          "id": "11223344-5566-7788-99aa-bbccddeeff00",
+          "routineId": "a3b4c5d6-e7f8-9012-abcd-ef3456789012",
+          "exerciseId": "e1d2c3b4-a5f6-7890-bcde-f01234567890",
+          "orderIndex": 0,
+          "sets": 3,
+          "repsPerSet": 10,
+          "targetHoldSeconds": 0,
+          "difficultyLevel": 1.0,
+          "restBetweenSets": 15,
+          "strictMode": false,
+          "allowSkip": true,
+          "engageThreshold": null,
+          "releaseThreshold": null,
+          "exercise": {
+            "id": "e1d2c3b4-a5f6-7890-bcde-f01234567890",
+            "keyName": "smile_isotonic",
+            "name": "Sonrisa Isotónica",
+            "description": "Ejercicio de elevación comisural con movimiento dinámico.",
+            "type": "ISOTONIC",
+            "category": "CORE",
+            "mobileModule": "SMILE",
+            "assetAnimationUrl": "https://cdn.symma.app/animations/smile_isotonic.gif",
+            "assetTutorialVideoUrl": "https://cdn.symma.app/videos/smile_isotonic.mp4",
+            "createdAt": "2025-11-01T00:00:00.000Z"
+          }
+        }
+      ]
     }
   ],
   "total": 1,
@@ -846,7 +971,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 
 #### GET /routines/:id
 
-**Descripción:** Retorna los datos completos de una rutina por su ID, incluyendo todos los ítems con la información del ejercicio asociado a cada uno.  
+**Descripción:** Retorna los datos completos de una rutina por su ID, incluyendo todos los ítems con la información del ejercicio asociado a cada uno, el objeto `patient` completo (`PatientResponse`, con `photoUrl`) y `sessionsCount`, el número de sesiones registradas. Es el único endpoint de rutinas que siempre incluye `sessionsCount`.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
@@ -868,7 +993,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 
 #### PUT /routines/:id
 
-**Descripción:** Actualiza una rutina de forma completa. Si se proporciona el array `items`, los ítems existentes son reemplazados en su totalidad. El servicio aplica un guard de ciclo de vida: si la rutina ya tiene sesiones registradas, sus ítems no pueden reemplazarse y solo pueden cambiarse el nombre, las fechas y las notas (RF-022).  
+**Descripción:** Actualiza una rutina de forma completa. Si se proporciona el array `items`, los ítems existentes son reemplazados en su totalidad. El servicio aplica un guard de ciclo de vida: si la rutina ya tiene sesiones registradas, sus ítems no pueden reemplazarse y solo pueden cambiarse el nombre, las fechas y las notas (RF-022). Los campos omitidos se conservan; `null` en `name` o `startDate` responde 400, `null` en `endDate` se ignora y `null` en `therapistNotes` borra las notas. La respuesta incluye el objeto `patient` completo y no incluye `sessionsCount`.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
@@ -893,10 +1018,10 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 | Código | Descripción |
 |--------|-------------|
 | 200 | Éxito — retorna la rutina actualizada |
-| 400 | Datos inválidos (p. ej., `endDate` anterior a `startDate`) |
+| 400 | Datos inválidos (p. ej., `endDate` anterior a `startDate`, o `null` en `name` o `startDate`) |
 | 401 | Token inválido o ausente |
 | 404 | Rutina no encontrada |
-| 409 | Se intentó reemplazar los ítems de una rutina con sesiones registradas |
+| 409 | Se intentó reemplazar los ítems de una rutina con sesiones registradas, o un `exerciseId` no existe |
 
 **Ejemplo de Request:**
 ```json
@@ -910,7 +1035,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 
 #### DELETE /routines/:id
 
-**Descripción:** Elimina o archiva una rutina. Si la rutina tiene sesiones registradas se realiza un borrado lógico (archivado); de lo contrario se elimina de forma permanente.  
+**Descripción:** Elimina o archiva una rutina. Si la rutina tiene sesiones registradas se realiza un borrado lógico (pasa a `ARCHIVED` y, si no tenía `endDate`, recibe el mayor entre hoy en `APP_TIME_ZONE` y su `startDate`); de lo contrario se elimina de forma permanente.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
@@ -932,7 +1057,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 
 #### POST /routines/:id/clone
 
-**Descripción:** Crea una copia exacta de una rutina existente (incluyendo todos sus ítems de ejercicios), con estado `DRAFT` y sin sesiones asociadas. La rutina original no cambia y el paciente sigue recibiendo su rutina `ACTIVE` hasta que el especialista active la copia con `POST /routines/:id/activate`. Útil para crear variantes de rutinas que han funcionado bien.  
+**Descripción:** Crea una copia de una rutina existente para el mismo paciente, con todos sus ítems (series, repeticiones, sostenimiento, dificultad, descanso, modo estricto, `allowSkip` y umbrales) y sus `therapistNotes`, en estado `DRAFT` y sin sesiones asociadas. El nombre de la copia es el del original más un sufijo traducido según `Accept-Language` (`(Copia)` por defecto, `(Copy)` en inglés); su `startDate` es hoy en `APP_TIME_ZONE` y su `endDate` es `null`. La rutina original no cambia y el paciente sigue recibiendo su rutina `ACTIVE` hasta que el especialista active la copia con `POST /routines/:id/activate`. Útil para crear variantes de rutinas que han funcionado bien. La respuesta incluye el objeto `patient` completo y no incluye `sessionsCount`.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
@@ -953,25 +1078,73 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 **Ejemplo de Response:**
 ```json
 {
-  "id": "z9y8x7w6-v5u4-3210-tsrq-ponmlkjihgfe",
+  "id": "9f8e7d6c-5b4a-4321-8fed-cba987654321",
   "patientId": "f1e2d3c4-b5a6-7890-cdef-012345678901",
-  "name": "Rutina de rehabilitación — Semana 4 (copia)",
-  "startDate": "2026-02-15T00:00:00.000Z",
+  "name": "Rutina de rehabilitación — Semana 4 (Copia)",
+  "startDate": "2026-03-01T00:00:00.000Z",
   "endDate": null,
   "status": "DRAFT",
   "therapistNotes": "Incrementar la dificultad si el paciente reporta facilidad después de 5 días.",
-  "sessionsCount": 0,
-  "createdAt": "2026-03-01T09:00:00.000Z",
-  "updatedAt": "2026-03-01T09:00:00.000Z",
-  "items": []
+  "createdAt": "2026-03-01T15:00:00.000Z",
+  "updatedAt": "2026-03-01T15:00:00.000Z",
+  "items": [
+    {
+      "id": "99887766-5544-3322-1100-ffeeddccbbaa",
+      "routineId": "9f8e7d6c-5b4a-4321-8fed-cba987654321",
+      "exerciseId": "e1d2c3b4-a5f6-7890-bcde-f01234567890",
+      "orderIndex": 0,
+      "sets": 3,
+      "repsPerSet": 10,
+      "targetHoldSeconds": 0,
+      "difficultyLevel": 1.0,
+      "restBetweenSets": 15,
+      "strictMode": false,
+      "allowSkip": true,
+      "engageThreshold": null,
+      "releaseThreshold": null,
+      "exercise": {
+        "id": "e1d2c3b4-a5f6-7890-bcde-f01234567890",
+        "keyName": "smile_isotonic",
+        "name": "Sonrisa Isotónica",
+        "description": "Ejercicio de elevación comisural con movimiento dinámico.",
+        "type": "ISOTONIC",
+        "category": "CORE",
+        "mobileModule": "SMILE",
+        "assetAnimationUrl": "https://cdn.symma.app/animations/smile_isotonic.gif",
+        "assetTutorialVideoUrl": "https://cdn.symma.app/videos/smile_isotonic.mp4",
+        "createdAt": "2025-11-01T00:00:00.000Z"
+      }
+    }
+  ],
+  "patient": {
+    "id": "f1e2d3c4-b5a6-7890-cdef-012345678901",
+    "therapistId": "c8a7f3b2-1d4e-4a9c-8f21-0e5d6b3a7c91",
+    "firstName": "Carlos",
+    "lastName": "Mendoza",
+    "dateOfBirth": "1985-06-15",
+    "gender": "MALE",
+    "phoneNumber": "+52 55 1234 5678",
+    "email": "carlos.mendoza@email.com",
+    "status": "ACTIVE",
+    "diagnosis": "Parálisis facial periférica grado III (House-Brackmann)",
+    "initialParalysisDegree": 3,
+    "clinicalNotes": "Paciente refiere inicio súbito hace 2 semanas. Sin antecedentes previos.",
+    "emergencyContactName": "María Mendoza",
+    "emergencyContactPhone": "+52 55 8765 4321",
+    "photoUrl": null,
+    "createdAt": "2026-01-15T10:30:00.000Z",
+    "updatedAt": "2026-01-20T14:22:00.000Z"
+  }
 }
 ```
+
+En el ejemplo, la copia se creó el 1 de marzo de 2026 (hora de Ciudad de México), por lo que `startDate` es ese día aunque el original empezara el 15 de febrero.
 
 ---
 
 #### POST /routines/:id/activate
 
-**Descripción:** Pasa la rutina (en estado `DRAFT` o `ARCHIVED`) a estado `ACTIVE` y, en la misma transacción, archiva la otra rutina `ACTIVE` del paciente, si existe. Garantiza que cada paciente tenga como máximo una rutina activa. Si la rutina ya estaba activa, la retorna sin cambios. Retorna la rutina activada.  
+**Descripción:** Pasa la rutina (en estado `DRAFT` o `ARCHIVED`) a estado `ACTIVE` y, en la misma transacción, archiva la otra rutina `ACTIVE` del paciente, si existe; la rutina archivada recibe como `endDate` el mayor entre hoy (en `APP_TIME_ZONE`) y su `startDate`, salvo que ya tuviera una. Activar una rutina `ARCHIVED` borra su `endDate`; una `DRAFT` conserva la suya. Garantiza que cada paciente tenga como máximo una rutina activa. Si la rutina ya estaba activa, la retorna sin cambios (en ese caso la respuesta incluye además `sessionsCount`). Retorna la rutina activada con el objeto `patient` completo.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Routines
 
@@ -988,6 +1161,7 @@ Gestión de rutinas de rehabilitación. Cada rutina está compuesta por uno o m�
 | 200 | Éxito — retorna el objeto `RoutineResponse` con `status: "ACTIVE"` |
 | 401 | Token inválido o ausente |
 | 404 | Rutina no encontrada o de un paciente de otro especialista |
+| 409 | Activación simultánea de dos rutinas de un paciente que no tenía rutina `ACTIVE` (choca con el índice de una sola rutina activa por paciente); si el paciente ya tenía una rutina `ACTIVE`, las activaciones simultáneas se serializan y gana la última (200) |
 
 ---
 
@@ -1066,7 +1240,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 | `description` | string | No | Descripción detallada del ejercicio |
 | `type` | string | Sí | Tipo: `ISOTONIC`, `ISOMETRIC`, `MANUAL`, `RELAXATION` |
 | `category` | string | Sí | Categoría: `WARMUP`, `CORE`, `COOLDOWN` |
-| `mobileModule` | string | No | Módulo móvil: `EYES`, `EYES_INVERSE`, `BROWS`, `JAW`, `SMILE`, `KISS` (solo para tipos `ISOTONIC` e `ISOMETRIC`) |
+| `mobileModule` | string | No | Módulo móvil: `EYES`, `EYES_INVERSE`, `BROWS`, `JAW`, `SMILE`, `SMILE_TEETH`, `KISS` (solo para tipos `ISOTONIC` e `ISOMETRIC`) |
 | `assetAnimationUrl` | string (URL) | No | URL de la animación ilustrativa del ejercicio |
 | `assetTutorialVideoUrl` | string (URL) | No | URL del video tutorial del ejercicio |
 
@@ -1136,7 +1310,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 
 #### PATCH /exercises/:id
 
-**Descripción:** Actualiza parcialmente los datos de un ejercicio del catálogo. Todos los campos son opcionales. No se permite modificar un ejercicio usado por una rutina `ACTIVE`.  
+**Descripción:** Actualiza parcialmente los datos de un ejercicio del catálogo. Todos los campos son opcionales y los omitidos se conservan; `null` en `keyName`, `name`, `type` o `category` responde 400, y `null` en `description`, `mobileModule` o las URL de assets borra ese campo. No se permite modificar un ejercicio usado por una rutina `ACTIVE`.  
 **Autenticación:** Bearer JWT (Especialista con rol `ADMIN`)  
 **Etiqueta:** Exercises
 
@@ -1155,7 +1329,7 @@ Gestión del catálogo de ejercicios de rehabilitación facial. Los ejercicios s
 | `description` | string | Nueva descripción |
 | `type` | string | `ISOTONIC`, `ISOMETRIC`, `MANUAL`, `RELAXATION` |
 | `category` | string | `WARMUP`, `CORE`, `COOLDOWN` |
-| `mobileModule` | string | `EYES`, `EYES_INVERSE`, `BROWS`, `JAW`, `SMILE`, `KISS` |
+| `mobileModule` | string | `EYES`, `EYES_INVERSE`, `BROWS`, `JAW`, `SMILE`, `SMILE_TEETH`, `KISS` |
 | `assetAnimationUrl` | string (URL) | URL de la animación |
 | `assetTutorialVideoUrl` | string (URL) | URL del video tutorial |
 
@@ -1331,7 +1505,7 @@ Proporciona los indicadores de rendimiento clave (KPIs) consolidados del especia
 
 #### GET /dashboard/stats
 
-**Descripción:** Retorna los KPIs principales del dashboard: número de pacientes activos, alertas de cumplimiento y eficacia promedio (precisión del gesto `averageAccuracy` de los últimos 7 días, en porcentaje 0–100). Cada métrica incluye su valor actual y la tendencia respecto al período anterior (variación porcentual). También retorna la lista de pacientes en riesgo por inactividad.  
+**Descripción:** Retorna los KPIs principales del dashboard: número de pacientes `ACTIVE`, alertas de cumplimiento (número de pacientes en riesgo) y eficacia promedio (promedio del `score` de las sesiones de los últimos 7 días, en porcentaje entero 0–100; 0 si no hubo sesiones). Cada métrica se entrega como `{ value, trend }`; `trend` no se calcula y vale siempre `0`. También retorna la lista de pacientes en riesgo por inactividad: pacientes `ACTIVE` con una rutina `ACTIVE` vigente (su `startDate` ya llegó y su `endDate` no ha pasado, según el día de hoy en `APP_TIME_ZONE`) y sin ninguna sesión en los últimos 3 días. Las rutinas cuyo `startDate` está en el futuro no generan alertas.  
 **Autenticación:** Bearer JWT (Especialista)  
 **Etiqueta:** Dashboard
 
@@ -1348,15 +1522,15 @@ Proporciona los indicadores de rendimiento clave (KPIs) consolidados del especia
   "metrics": {
     "activePatients": {
       "value": 14,
-      "trend": 8
+      "trend": 0
     },
     "complianceAlerts": {
-      "value": 3,
-      "trend": -25
+      "value": 2,
+      "trend": 0
     },
     "avgEfficacy": {
       "value": 71,
-      "trend": 5
+      "trend": 0
     }
   },
   "atRiskPatients": [
@@ -1376,9 +1550,9 @@ Proporciona los indicadores de rendimiento clave (KPIs) consolidados del especia
 }
 ```
 
-`atRiskPatients` se ordena de mayor a menor `daysInactive`; cada paciente incluye `photoUrl` con la misma semántica que en los recursos de paciente.
+`atRiskPatients` se ordena de mayor a menor `daysInactive`; cada paciente incluye `photoUrl` con la misma semántica que en los recursos de paciente. `daysInactive` son los días completos desde la última sesión del paciente o, si no tiene ninguna, desde el inicio de su rutina `ACTIVE`; un valor de 0 se reporta como 3 (el umbral de inactividad).
 
-> **Nota:** El campo `trend` representa la variación porcentual respecto al período anterior. Un valor de `0` indica que no hay datos de tendencia disponibles. Valores negativos en `complianceAlerts` indican mejora (menos alertas).
+> **Nota:** El campo `trend` forma parte del contrato pero la API no calcula tendencias: siempre retorna `0`, que el contrato define como "sin datos de tendencia".
 
 ---
 
@@ -1395,7 +1569,7 @@ Endpoints diseñados exclusivamente para la aplicación móvil del paciente. Req
 
 #### GET /mobile/routine/active
 
-**Descripción:** Retorna la rutina activa asignada al paciente autenticado, con todos los datos necesarios para ejecutar la sesión de ejercicios en modo offline. La respuesta incluye la configuración completa de cada ítem y los metadatos del ejercicio (módulo móvil, URLs de assets). Solo se entregan rutinas en estado `ACTIVE`: las rutinas `DRAFT` y `ARCHIVED` nunca llegan al dispositivo. Retorna `null` si el paciente no tiene ninguna rutina activa. Cada ítem incluye `engageThreshold` y `releaseThreshold` (número o `null`); con `null` la app aplica sus valores por defecto (1.0 y 0.75).  
+**Descripción:** Retorna la rutina activa asignada al paciente autenticado, con todos los datos necesarios para ejecutar la sesión de ejercicios en modo offline. La respuesta incluye la configuración completa de cada ítem y los metadatos del ejercicio (módulo móvil, URLs de assets). Solo se entregan rutinas en estado `ACTIVE`: las rutinas `DRAFT` y `ARCHIVED` nunca llegan al dispositivo. Si el paciente no tiene ninguna rutina activa responde 200 con el cuerpo vacío (sin `Content-Type`), no con un JSON `null`. Cada ítem incluye `engageThreshold` y `releaseThreshold` (número o `null`); con `null` la app aplica sus valores por defecto (0.8 y 0.6).  
 **Autenticación:** Bearer JWT (Paciente)  
 **Etiqueta:** Mobile Features
 
@@ -1403,7 +1577,7 @@ Endpoints diseñados exclusivamente para la aplicación móvil del paciente. Req
 
 | Código | Descripción |
 |--------|-------------|
-| 200 | Éxito — retorna el objeto `ActiveRoutineResponse` o `null` si no hay rutina activa |
+| 200 | Éxito — retorna el objeto `ActiveRoutineResponse`, o un cuerpo vacío si no hay rutina activa |
 | 401 | Token inválido o ausente (JWT de Paciente requerido) |
 
 **Ejemplo de Response:**
@@ -1488,6 +1662,8 @@ Endpoints diseñados exclusivamente para la aplicación móvil del paciente. Req
 | 201 | Éxito — retorna `{ uploadUrl, snapshotKey, expiresInSeconds }` |
 | 400 | Datos inválidos o tipo de contenido no admitido |
 | 401 | Token inválido o ausente (JWT de Paciente requerido) |
+| 403 | El `sessionId` ya corresponde a una sesión de otro paciente |
+| 404 | El ejercicio no existe |
 | 503 | El almacenamiento S3 no está configurado en el servidor |
 
 **Ejemplo de Request:**
@@ -1657,8 +1833,7 @@ El endpoint es idempotente: `id` es un UUID obligatorio generado por la app. Una
 |--------|-------------|
 | 200 | Éxito — retorna el objeto `SessionDetailResponse` |
 | 401 | Token inválido o ausente |
-| 403 | La sesión pertenece a un paciente de otro especialista |
-| 404 | Sesión no encontrada |
+| 404 | Sesión no encontrada, o perteneciente a un paciente de otro especialista (se responde igual para no revelar que existe) |
 
 **Ejemplo de Response:**
 ```json
@@ -1735,9 +1910,10 @@ Define el módulo de visión por computadora que se activa en la app móvil para
 
 | Valor | Zona Facial |
 |-------|-------------|
-| `SMILE` | Comisuras labiales (sonrisa) |
+| `SMILE` | Sonrisa con los labios cerrados (comisuras, sin mostrar los dientes) |
+| `SMILE_TEETH` | Sonrisa mostrando los dientes (comisuras y elevación del labio superior) |
 | `KISS` | Labios (beso) |
-| `JAW` | Mandíbula |
+| `JAW` | Mandíbula (apertura de la boca con los labios separados) |
 | `BROWS` | Cejas (elevación) |
 | `EYES` | Ojos (cierre) |
 | `EYES_INVERSE` | Ojos (apertura forzada) |
@@ -1756,29 +1932,31 @@ Define el módulo de visión por computadora que se activa en la app móvil para
 
 | Código HTTP | Nombre | Cuándo ocurre |
 |-------------|--------|----------------|
-| 400 | Bad Request | El cuerpo o los parámetros de la solicitud contienen datos inválidos, faltantes o con formato incorrecto (incluidos `page` y `limit` fuera de rango). Los errores de validación retornan un array con los campos afectados. |
-| 401 | Unauthorized | No se proporcionó el token JWT, el token es inválido, ha expirado, o se usó un token de Paciente en un endpoint de Especialista (o viceversa). |
-| 403 | Forbidden | El usuario autenticado no tiene permisos para la operación (p. ej., un especialista sin rol `ADMIN` modificando el catálogo, o un paciente registrando una sesión en una rutina ajena). |
-| 404 | Not Found | El recurso solicitado no existe en la base de datos (paciente, rutina, ejercicio, etc.). |
-| 409 | Conflict | La operación entra en conflicto con el estado actual: campo único duplicado (p. ej., `keyName`), referencia a un registro inexistente o en uso (p. ej., ejercicio usado en una rutina activa), o rutina en un estado que no admite la operación. |
-| 429 | Too Many Requests | Se superó el límite de intentos fallidos de `POST /auth/patient/login`. |
+| 400 | Bad Request | El cuerpo o los parámetros de la solicitud contienen datos inválidos, faltantes o con formato incorrecto (incluidos `page` y `limit` fuera de rango). También: JSON mal formado o anidado a demasiada profundidad, texto con el carácter NUL (que PostgreSQL no puede guardar), fechas que no son un día calendario real (p. ej., `2026-02-31`) y `null` en un campo obligatorio de un `PATCH` o `PUT`. Los errores de validación retornan un array con un mensaje por campo afectado. |
+| 401 | Unauthorized | No se proporcionó el token JWT, el token es inválido, ha expirado o fue revocado, o se usó un token de Paciente en un endpoint de Especialista (o viceversa). |
+| 403 | Forbidden | El usuario autenticado no tiene permisos para la operación (p. ej., un especialista sin rol `ADMIN` modificando el catálogo, o un paciente registrando una sesión en una rutina ajena). Los recursos de otro especialista (pacientes, rutinas, sesiones) no responden 403 sino 404. |
+| 404 | Not Found | El recurso solicitado no existe, o pertenece a otro especialista (paciente, rutina, sesión, etc.). Los ID que no son UUID también responden 404. |
+| 409 | Conflict | La operación entra en conflicto con el estado actual: campo único duplicado (p. ej., `keyName`, o el correo de un paciente dentro del mismo especialista, con `code: "PATIENT_EMAIL_IN_USE"`), referencia a un registro inexistente o en uso (p. ej., ejercicio usado en una rutina activa), o rutina en un estado que no admite la operación. |
+| 413 | Payload Too Large | El cuerpo JSON supera 100 kB, o la foto de paciente supera 2 MB. |
+| 429 | Too Many Requests | Se superó el límite de intentos fallidos de `POST /auth/login` o de `POST /auth/patient/login` (`errors.auth.tooManyAttempts`). Este cuerpo no incluye el campo `error`. |
 | 500 | Internal Server Error | Error inesperado del servidor. Si ocurre de forma persistente, debe reportarse al equipo de desarrollo. |
-| 503 | Service Unavailable | El almacenamiento S3 no está configurado y no se pueden emitir URLs de snapshot. |
+| 503 | Service Unavailable | El almacenamiento S3 no está configurado: no se pueden emitir URLs de snapshot ni subir fotos de paciente. |
 
 Los errores de Prisma se traducen a códigos HTTP: violación de unicidad (`P2002`) → 409, violación de clave foránea (`P2003`) → 409 y registro inexistente (`P2025`) → 404.
 
 ### Formato de Error
 
-Todos los errores siguen una estructura consistente. El campo `message` se traduce según la cabecera `Accept-Language` de la petición (`es` por defecto, `en`):
+Todos los errores siguen una estructura consistente: `statusCode`, `message`, `timestamp` y, cuando está disponible, `error` (la frase HTTP). Los errores que un cliente maneja de forma específica añaden `code` (hoy solo `PATIENT_EMAIL_IN_USE`). El campo `message` se traduce según la cabecera `Accept-Language` de la petición (`es` por defecto, `en`):
 
 ```json
 {
   "statusCode": 400,
   "message": [
-    "email must be an email",
-    "password should not be empty"
+    "email debe ser un correo electrónico válido",
+    "El campo password es obligatorio"
   ],
-  "error": "Bad Request"
+  "error": "Bad Request",
+  "timestamp": "2026-02-10T18:30:00.000Z"
 }
 ```
 
@@ -1788,7 +1966,8 @@ Para errores de negocio con un solo mensaje:
 {
   "statusCode": 404,
   "message": "Rutina no encontrada",
-  "error": "Not Found"
+  "error": "Not Found",
+  "timestamp": "2026-02-10T18:30:00.000Z"
 }
 ```
 
@@ -1811,7 +1990,19 @@ Los endpoints que retornan listas paginadas (`GET /patients`, `GET /routines`, `
 
 ### Seguridad Multi-Tenant
 
-La API implementa aislamiento por especialista: cada recurso (paciente, rutina, ejercicio de rutina) está vinculado al `therapistId` del JWT. Las consultas filtran automáticamente por el usuario autenticado, por lo que un especialista nunca puede acceder a datos de otro especialista, aunque conozca el ID del recurso.
+La API implementa aislamiento por especialista: cada recurso (paciente, rutina, ejercicio de rutina, sesión) está vinculado al `therapistId` del JWT. Las consultas filtran automáticamente por el usuario autenticado, por lo que un especialista nunca puede acceder a datos de otro especialista, aunque conozca el ID del recurso: esos recursos responden 404, igual que uno inexistente. Por el mismo motivo el correo de un paciente solo es único dentro de cada especialista, de modo que un especialista no puede averiguar si otro atiende a una persona.
+
+### Configuración que afecta al comportamiento de la API
+
+| Variable | Por defecto | Efecto |
+|----------|-------------|--------|
+| `APP_TIME_ZONE` | `America/Mexico_City` | Zona IANA que define "hoy": `startDate` de una rutina clonada, `endDate` de una rutina archivada, vigencia de las rutinas en el dashboard y días calendario de las analíticas (rachas). La API no arranca si no es una zona IANA válida. Debe coincidir con `NEXT_PUBLIC_APP_TIME_ZONE` del portal. |
+| `TRUST_PROXY` | vacío (`false`) | Proxies cuyo `X-Forwarded-For` se confía para conocer la IP del cliente que usan los límites de inicio de sesión (semántica de `trust proxy` de Express). Sin él, la IP es la del par TCP y `X-Forwarded-For` se ignora. Acepta `false`, un número de saltos o una lista separada por comas de IP, rangos CIDR y `loopback`/`linklocal`/`uniquelocal`; `true` se rechaza al arrancar porque permitiría a cualquier cliente elegir su IP. El servidor del portal Next.js reenvía el `X-Forwarded-For` que recibe, así que en producción se configura con la dirección de ese servidor (ver `apps/api/README.md`). |
+| `JWT_THERAPIST_EXPIRES_IN` / `JWT_PATIENT_EXPIRES_IN` | `8h` / `7d` | Caducidad de los tokens de especialista y de paciente. |
+
+### Límites de tamaño
+
+El cuerpo JSON de cualquier petición está limitado a 100 kB (413 si se supera). La foto de paciente (`PUT /patients/:id/photo`) admite hasta 2 MB exactos (2 097 152 bytes); un byte más responde 413.
 
 ### Sincronización Offline (App Móvil)
 

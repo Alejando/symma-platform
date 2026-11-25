@@ -75,7 +75,7 @@
 
 ### RF-001 — Autenticación de especialista con email y contraseña
 
-**Descripción:** El sistema debe permitir al especialista iniciar sesión en el portal web mediante la introducción de su dirección de correo electrónico y contraseña. El backend NestJS validará las credenciales contra la base de datos y, mediante NextAuth en el frontend, establecerá una sesión autenticada.
+**Descripción:** El sistema debe permitir al especialista iniciar sesión en el portal web mediante la introducción de su dirección de correo electrónico y contraseña. El backend NestJS validará las credenciales contra la base de datos y, mediante NextAuth en el frontend, establecerá una sesión autenticada. El correo se compara sin distinguir mayúsculas ni espacios alrededor: la API lo normaliza (minúsculas, sin espacios) antes de buscarlo y la base de datos solo admite correos de especialista ya normalizados (restricción `CHECK`). Para mitigar ataques de fuerza bruta, `POST /auth/login` limita los intentos fallidos en una ventana de 15 minutos: 5 por correo y dirección IP, 20 por correo desde cualquier IP y 30 por IP con cualquier correo. Al alcanzar un límite responde HTTP 429, incluso con la contraseña correcta, y el portal muestra «Demasiados intentos fallidos. Intenta de nuevo en 15 minutos.». El registro de intentos comparte el mecanismo descrito en RF-035.
 
 **US relacionada(s):** US-002
 
@@ -149,7 +149,7 @@
 
 ### RF-010 — Creación de perfil de paciente
 
-**Descripción:** El sistema debe permitir al especialista crear un nuevo perfil de paciente con los siguientes campos: nombre, apellido, correo electrónico (obligatorio), diagnóstico, fecha de nacimiento, género, teléfono, grado de parálisis según la escala House-Brackmann, notas clínicas y datos de contacto de emergencia. El registro quedará asociado al especialista autenticado.
+**Descripción:** El sistema debe permitir al especialista crear un nuevo perfil de paciente con los siguientes campos: nombre, apellido y fecha de nacimiento (obligatorios), y correo electrónico, diagnóstico, género, teléfono, grado de parálisis según la escala House-Brackmann, notas clínicas y datos de contacto de emergencia (opcionales). El registro quedará asociado al especialista autenticado. El correo es opcional: un correo vacío deja al paciente sin correo y el portal muestra «Sin correo» en su lugar. Cuando se indica, se guarda sin espacios y en minúsculas y debe ser único entre los pacientes del mismo especialista (incluidos los archivados), sin distinguir mayúsculas; si el especialista ya tiene otro paciente con ese correo, la API responde HTTP 409 con el código `PATIENT_EMAIL_IN_USE`. Los pacientes de otros especialistas no se consideran, de modo que un especialista no puede averiguar si otro atiende a una persona.
 
 **US relacionada(s):** US-003
 
@@ -157,7 +157,7 @@
 
 ### RF-011 — Consulta y búsqueda de pacientes
 
-**Descripción:** El sistema debe presentar al especialista una lista paginada de sus pacientes activos, con capacidad de búsqueda por nombre o apellido. Los resultados mostrarán el estado del paciente y su foto de perfil o, en su ausencia, un avatar con sus iniciales; el mismo avatar se usa en el encabezado del perfil del paciente. El especialista puede subir, reemplazar o eliminar la foto desde el perfil del paciente (`PUT /patients/:id/photo`, `multipart/form-data` con el campo `file`: JPEG, PNG o WebP de hasta 2 MB cuyo contenido debe coincidir con el tipo declarado; `DELETE /patients/:id/photo`); el paciente de otro especialista se trata como inexistente (404). La foto se guarda en el almacenamiento compatible con S3 de la plataforma (RNF-017), la base de datos conserva solo la clave del objeto y la API nunca la expone: cada paciente devuelto al especialista incluye `photoUrl`, una URL firmada de lectura válida durante 300 segundos, o `null` si no hay foto o el almacenamiento no está configurado.
+**Descripción:** El sistema debe presentar al especialista una lista paginada de sus pacientes activos, con capacidad de búsqueda por nombre, apellido o correo. Los resultados mostrarán el estado del paciente y su foto de perfil o, en su ausencia, un avatar con sus iniciales; el mismo avatar se usa en el encabezado del perfil del paciente. El especialista puede subir, reemplazar o eliminar la foto desde el perfil del paciente (`PUT /patients/:id/photo`, `multipart/form-data` con el campo `file`: JPEG, PNG o WebP de hasta 2 MB cuyo contenido debe coincidir con el tipo declarado; `DELETE /patients/:id/photo`); el paciente de otro especialista se trata como inexistente (404). La foto se guarda en el almacenamiento compatible con S3 de la plataforma (RNF-017), la base de datos conserva solo la clave del objeto y la API nunca la expone: cada paciente devuelto al especialista incluye `photoUrl`, una URL firmada de lectura válida durante 300 segundos, o `null` si no hay foto o el almacenamiento no está configurado.
 
 **US relacionada(s):** US-003, US-005
 
@@ -165,7 +165,7 @@
 
 ### RF-012 — Edición de perfil de paciente
 
-**Descripción:** El sistema debe permitir al especialista actualizar cualquier campo del perfil de un paciente. Los cambios se persistirán de forma inmediata y se reflejarán en todas las vistas que muestren información del paciente.
+**Descripción:** El sistema debe permitir al especialista actualizar cualquier campo del perfil de un paciente. Los cambios se persistirán de forma inmediata y se reflejarán en todas las vistas que muestren información del paciente. Los campos opcionales, incluido el correo, pueden vaciarse; los obligatorios (nombre, apellido, fecha de nacimiento y estado) no admiten un valor nulo (HTTP 400). Un correo nuevo sigue las reglas de unicidad por especialista de RF-010.
 
 **US relacionada(s):** US-003
 
@@ -199,7 +199,7 @@
 
 ### RF-016 — Creación de ejercicio en catálogo
 
-**Descripción:** El sistema debe permitir a un usuario con rol ADMIN crear un nuevo ejercicio en el catálogo global, especificando nombre, tipo (ISOTONIC o ISOMETRIC), categoría (WARMUP, CORE o COOLDOWN), módulo móvil (EYES, EYES_INVERSE, BROWS, JAW, SMILE o KISS), URLs de recursos multimedia y un identificador único de clave (key_name) empleado para internacionalización.
+**Descripción:** El sistema debe permitir a un usuario con rol ADMIN crear un nuevo ejercicio en el catálogo global, especificando nombre, tipo (ISOTONIC o ISOMETRIC), categoría (WARMUP, CORE o COOLDOWN), módulo móvil (EYES, EYES_INVERSE, BROWS, JAW, SMILE, SMILE_TEETH o KISS), URLs de recursos multimedia y un identificador único de clave (key_name) empleado para internacionalización.
 
 **US relacionada(s):** US-007
 
@@ -233,7 +233,7 @@
 
 ### RF-020 — Creación de rutina con ejercicios anidados
 
-**Descripción:** El sistema debe permitir al especialista crear una rutina asignada a un paciente específico, incluyendo en la misma operación transaccional todos los ítems de ejercicio (RoutineItems) con sus parámetros: conjuntos, repeticiones por conjunto, segundos de hold objetivo, nivel de dificultad (float), descanso entre conjuntos, modo estricto, permiso de salto, módulo móvil y tipo de ejercicio. Cada ítem admite además dos parámetros opcionales de ajuste fino, que el constructor de rutinas del portal presenta en un área avanzada como porcentajes (100 % = 1.0): el umbral de activación (`engageThreshold`, de 0.5 a 1.0) y el umbral de liberación (`releaseThreshold`, de 0.1 a 0.95), ambos expresados como fracción de la puntuación objetivo calibrada del paciente (RF-057, RF-058). El umbral de liberación debe ser menor que el de activación; si solo se envía uno, se compara con el valor por defecto del otro, y una combinación inválida se rechaza con HTTP 400 y un mensaje traducido. Dejarlos vacíos (`null`) aplica los valores por defecto de la aplicación móvil (1.0 y 0.75); la API aplica esos mismos valores al validar el orden, es decir, exige `(releaseThreshold ?? 0.75) < (engageThreshold ?? 1.0)`. Como defensa ante datos que no hayan pasado por esta validación, la aplicación móvil descarta un umbral fuera de su rango y usa el valor por defecto, y si el umbral de liberación resultante no queda por debajo del de activación lo ajusta a 0.01 por debajo de este. Ambos parámetros se devuelven en las respuestas de rutina del especialista y en `GET /mobile/routine/active`, y se copian al clonar la rutina (RF-024).
+**Descripción:** El sistema debe permitir al especialista crear una rutina asignada a un paciente específico, incluyendo en la misma operación transaccional todos los ítems de ejercicio (RoutineItems) con sus parámetros: conjuntos, repeticiones por conjunto, segundos de hold objetivo, nivel de dificultad (float), descanso entre conjuntos, modo estricto, permiso de salto, módulo móvil y tipo de ejercicio. Cada ítem admite además dos parámetros opcionales de ajuste fino, que el constructor de rutinas del portal presenta en un área avanzada como porcentajes (100 % = 1.0): el umbral de activación (`engageThreshold`, de 0.5 a 1.0) y el umbral de liberación (`releaseThreshold`, de 0.1 a 0.95), ambos expresados como fracción de la puntuación objetivo calibrada del paciente (RF-057, RF-058). El umbral de liberación debe ser menor que el de activación; si solo se envía uno, se compara con el valor por defecto del otro, y una combinación inválida se rechaza con HTTP 400 y un mensaje traducido. Dejarlos vacíos (`null`) aplica los valores por defecto de la aplicación móvil (1.0 y 0.75); la API aplica esos mismos valores al validar el orden, es decir, exige `(releaseThreshold ?? 0.6) < (engageThreshold ?? 0.8)`. Como defensa ante datos que no hayan pasado por esta validación, la aplicación móvil descarta un umbral fuera de su rango y usa el valor por defecto, y si el umbral de liberación resultante no queda por debajo del de activación lo ajusta a 0.01 por debajo de este. Ambos parámetros se devuelven en las respuestas de rutina del especialista y en `GET /mobile/routine/active`, y se copian al clonar la rutina (RF-024).
 
 **US relacionada(s):** US-004, US-007
 
@@ -249,7 +249,7 @@
 
 ### RF-022 — Restricción de edición de ejercicios en rutina activa
 
-**Descripción:** El sistema debe restringir la modificación de los ejercicios y parámetros clínicos de una rutina que ya posea sesiones registradas. En ese estado, únicamente se permitirá actualizar el nombre de la rutina y sus fechas de vigencia.
+**Descripción:** El sistema debe restringir la modificación de los ejercicios y parámetros clínicos de una rutina que ya posea sesiones registradas. En ese estado, únicamente se permitirá actualizar el nombre de la rutina, sus fechas de vigencia y las notas del especialista; un intento de reemplazar los ejercicios se rechaza con HTTP 409.
 
 **US relacionada(s):** US-004, US-006
 
@@ -265,7 +265,7 @@
 
 ### RF-024 — Clonación de rutina
 
-**Descripción:** El sistema debe permitir al especialista clonar una rutina existente, generando una nueva rutina con todos sus RoutineItems copiados y con el contador de sesiones en cero. La rutina clonada se crea en estado DRAFT (borrador): es independiente de la original, puede editarse libremente y no se entrega al paciente, por lo que la rutina original no cambia. Cuando el especialista la activa (`POST /routines/:id/activate`), el sistema la pasa a ACTIVE y archiva, en la misma transacción, la rutina ACTIVE anterior del paciente, garantizando como máximo una rutina activa por paciente.
+**Descripción:** El sistema debe permitir al especialista clonar una rutina existente, generando una nueva rutina para el mismo paciente con todos sus RoutineItems (incluidos los umbrales) y sus notas copiados, y con el contador de sesiones en cero. La copia se llama como la original más el sufijo «(Copia)», o «(Copy)» si la petición llega en inglés (cabecera `Accept-Language`); su fecha de inicio es el día de hoy en la zona horaria de la clínica (`APP_TIME_ZONE`, por defecto `America/Mexico_City`) y no tiene fecha de fin. La rutina clonada se crea en estado DRAFT (borrador): es independiente de la original, puede editarse libremente y no se entrega al paciente, por lo que la rutina original no cambia. Cuando el especialista la activa (`POST /routines/:id/activate`), el sistema la pasa a ACTIVE y archiva, en la misma transacción, la rutina ACTIVE anterior del paciente, garantizando como máximo una rutina activa por paciente. Toda rutina que pasa a ARCHIVED (al activar o crear otra, o al eliminarla con sesiones, RF-025) recibe como fecha de fin el mayor entre el día de hoy en `APP_TIME_ZONE` y su fecha de inicio, salvo que ya tuviera una fecha de fin, que se conserva; así una rutina archivada siempre tiene fecha de fin y nunca termina antes de empezar. Reactivar una rutina ARCHIVED borra su fecha de fin.
 
 **US relacionada(s):** US-004, US-008
 
@@ -273,7 +273,7 @@
 
 ### RF-025 — Eliminación de rutina según ciclo de vida
 
-**Descripción:** El sistema debe aplicar una política de eliminación diferenciada según el historial de la rutina: si la rutina no tiene sesiones registradas, se realizará una eliminación física (hard delete); si tiene al menos una sesión, se cambiará el estado a ARCHIVED (soft delete), preservando el historial clínico.
+**Descripción:** El sistema debe aplicar una política de eliminación diferenciada según el historial de la rutina: si la rutina no tiene sesiones registradas, se realizará una eliminación física (hard delete); si tiene al menos una sesión, se cambiará el estado a ARCHIVED (soft delete), preservando el historial clínico. La rutina archivada así recibe la fecha de fin descrita en RF-024 (hoy en `APP_TIME_ZONE` o su fecha de inicio si es posterior, salvo que ya tuviera una).
 
 **US relacionada(s):** US-004
 
@@ -299,7 +299,7 @@
 
 ### RF-028 — KPI de alertas de cumplimiento en dashboard
 
-**Descripción:** El sistema debe calcular y mostrar el número de pacientes que tienen una rutina activa asignada pero que no han registrado ninguna sesión en las últimas 72 horas. Cada paciente en esta condición se considerará una alerta de cumplimiento.
+**Descripción:** El sistema debe calcular y mostrar el número de pacientes con estado ACTIVE que tienen una rutina activa vigente —su fecha de inicio ya llegó y su fecha de fin, si la tiene, no ha pasado, según el día de hoy en `APP_TIME_ZONE`— pero que no han registrado ninguna sesión en las últimas 72 horas. Cada paciente en esta condición se considerará una alerta de cumplimiento; una rutina que empieza en el futuro no genera alertas. El KPI no calcula tendencia respecto a un período anterior (la API retorna siempre `trend: 0`).
 
 **US relacionada(s):** US-010
 
@@ -359,7 +359,7 @@
 
 ### RF-035 — Endpoint de autenticación móvil del paciente
 
-**Descripción:** El sistema debe exponer el endpoint POST /auth/patient/login que reciba únicamente el código de acceso (PIN de 6 dígitos), lo valide contra el hash almacenado en la base de datos (RF-003) y, en caso de éxito, retorne un JWT para uso exclusivo de la aplicación móvil. Para mitigar ataques de fuerza bruta, tras 5 intentos fallidos en 15 minutos desde una misma dirección IP el endpoint responderá HTTP 429 (incluso con el PIN correcto) hasta que expire la ventana; un login correcto antes de alcanzar el límite borra los fallos de ese cliente. El registro de intentos fallidos se guarda en la tabla `login_attempts` de PostgreSQL, no en la memoria del proceso, por lo que sobrevive a un reinicio de la API y es compartido por todas sus instancias; los registros expirados se eliminan.
+**Descripción:** El sistema debe exponer el endpoint POST /auth/patient/login que reciba únicamente el código de acceso (PIN de 6 dígitos), lo valide contra el hash almacenado en la base de datos (RF-003) y, en caso de éxito, retorne un JWT para uso exclusivo de la aplicación móvil. Para mitigar ataques de fuerza bruta, tras 5 intentos fallidos en 15 minutos desde una misma dirección IP el endpoint responderá HTTP 429 (incluso con el PIN correcto) hasta 15 minutos después de los fallos que alcanzaron el límite; los intentos bloqueados no cuentan. Cada intento se registra como fallido antes de comprobar el PIN, de modo que una ráfaga de peticiones simultáneas evalúa como máximo 5 PIN, y un login correcto solo descarta su propio intento: no borra los fallos anteriores de ese cliente. El registro de intentos se guarda en la tabla `login_attempts` de PostgreSQL, por lo que sobrevive a un reinicio de la API y es compartido por todas sus instancias; los registros expirados se eliminan. El mismo mecanismo, con contadores propios, limita el login del especialista (RF-001). La dirección IP es la del par TCP y la cabecera `X-Forwarded-For` se ignora, salvo que la variable `TRUST_PROXY` declare los proxies de confianza (RNF-033).
 
 **US relacionada(s):** US-011
 
@@ -367,7 +367,7 @@
 
 ### RF-036 — Endpoint de rutina activa para dispositivo móvil
 
-**Descripción:** El sistema debe exponer el endpoint GET /mobile/routine/active que retorne, en una única respuesta, la rutina activa del paciente autenticado junto con todos sus ejercicios anidados y sus parámetros clínicos, optimizando así el número de peticiones de red desde el dispositivo móvil.
+**Descripción:** El sistema debe exponer el endpoint GET /mobile/routine/active que retorne, en una única respuesta, la rutina activa del paciente autenticado junto con todos sus ejercicios anidados y sus parámetros clínicos, optimizando así el número de peticiones de red desde el dispositivo móvil. Si el paciente no tiene rutina activa, la respuesta es HTTP 200 con el cuerpo vacío.
 
 **US relacionada(s):** US-011
 
@@ -537,7 +537,7 @@
 
 ### RF-056 — Motor de estrategias de ejercicio por módulo facial
 
-**Descripción:** El sistema debe implementar el motor clínico de ejercicios mediante el patrón de diseño Strategy, donde cada módulo facial (EYES, EYES_INVERSE, BROWS, JAW, SMILE, KISS) cuenta con su propia implementación de la interfaz ExerciseStrategy. Cada estrategia calculará la puntuación del ejercicio a partir de los blendshapes de MediaPipe, la línea de base de calibración del paciente y el factor de dificultad configurado en la rutina: la puntuación es el valor del gesto, corregido con el tare neutral (RF-055), dividido entre la puntuación objetivo calibrada (línea de base × factor de dificultad), de modo que 1.0 equivale a alcanzar el objetivo; la puntuación se limita a un máximo de 1.0, por lo que el umbral de activación nunca supera ese valor. Los umbrales de activación y de liberación de cada ítem de rutina (RF-020) se expresan en esa misma escala; si el especialista no los define, o si llegan fuera de los rangos de RF-020, la aplicación usa 1.0 para la activación y 0.75 para la liberación.
+**Descripción:** El sistema debe implementar el motor clínico de ejercicios mediante el patrón de diseño Strategy, donde cada módulo facial (EYES, EYES_INVERSE, BROWS, JAW, SMILE, SMILE_TEETH, KISS) cuenta con su propia implementación de la interfaz ExerciseStrategy. Cada estrategia calculará la puntuación del ejercicio a partir de los blendshapes de MediaPipe, la línea de base de calibración del paciente y el factor de dificultad configurado en la rutina: la puntuación es el valor del gesto, corregido con el tare neutral (RF-055), dividido entre la puntuación objetivo calibrada (línea de base × factor de dificultad), de modo que 1.0 equivale a alcanzar el objetivo; la puntuación se limita a un máximo de 1.0, por lo que el umbral de activación nunca supera ese valor. Los umbrales de activación y de liberación de cada ítem de rutina (RF-020) se expresan en esa misma escala; si el especialista no los define, o si llegan fuera de los rangos de RF-020, la aplicación usa 0.8 para la activación y 0.6 para la liberación (RF-057). JAW mide la apertura real de la boca (jawOpen menos mouthClose), de modo que bajar la mandíbula con los labios juntos no cuenta. SMILE_TEETH exige además que el labio superior se eleve lo suficiente para mostrar los dientes (mouthUpperUp) y SMILE, al contrario, que no se muestren; en ambos la puntuación es la menor entre la sonrisa y la forma de los labios. Si el paciente sonríe con la forma equivocada, el reproductor le indica "Muestra los dientes al sonreír" o "Sonríe sin mostrar los dientes".
 
 **US relacionada(s):** US-028, US-030, US-031
 
@@ -545,7 +545,7 @@
 
 ### RF-057 — Lógica isométrica con hold timer condicional
 
-**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOMETRIC de forma que el temporizador de hold solo avance mientras la puntuación del paciente (RF-056) sea igual o superior al umbral de activación del ítem (`engageThreshold`, por defecto 1.0, es decir, la puntuación objetivo calibrada: línea de base × factor de dificultad). La repetición se completa al acumular los segundos de hold objetivo. Si el modo estricto está habilitado y la puntuación permanece por debajo del umbral de activación durante el hold más de 300 ms, el temporizador se reiniciará a cero; una caída más breve se tolera para no castigar el ruido de un solo fotograma. Tras completar una repetición, la siguiente no comienza hasta que la puntuación cae por debajo del umbral de liberación del ítem (`releaseThreshold`, por defecto 0.75).
+**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOMETRIC de forma que el temporizador de hold solo avance mientras la puntuación del paciente (RF-056) sea igual o superior al umbral de activación del ítem (`engageThreshold`, por defecto 0.8, es decir, el 80 % de la puntuación objetivo calibrada: línea de base P95 × factor de dificultad). El valor por defecto es una fracción del máximo y no el máximo porque los ejercicios isométricos se prescriben como porcentaje de la contracción voluntaria máxima, la reeducación neuromuscular facial evita las contracciones máximas por el riesgo de reforzar la sincinesia, y en dispositivo un esfuerzo máximo sostenido queda cerca del 88 % del P95 de calibración. La repetición se completa al acumular los segundos de hold objetivo. Si el modo estricto está habilitado y la puntuación permanece por debajo del umbral de activación durante el hold más de 300 ms, el temporizador se reiniciará a cero; una caída más breve se tolera para no castigar el ruido de un solo fotograma. Tras completar una repetición, la siguiente no comienza hasta que la puntuación cae por debajo del umbral de liberación del ítem (`releaseThreshold`, por defecto 0.6). Mientras la cabeza esté girada o inclinada más de 10° respecto a la cámara, el fotograma no se puntúa, el hold se pausa sin reiniciarse y se pide al paciente mirar de frente, porque las puntuaciones de ojos y cejas de MediaPipe cambian con la inclinación de la cabeza. Los ejercicios de tipo MANUAL y RELAXATION no se evalúan con la cámara: cada repetición corre con una cuenta regresiva igual al hold del ítem (5 s si no tiene) y no registra precisión.
 
 **US relacionada(s):** US-028, US-030
 
@@ -553,7 +553,7 @@
 
 ### RF-058 — Lógica isotónica con detección de repetición por borde
 
-**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOTONIC de forma que cada repetición se contabilice al detectar una transición de borde de estado negativo a positivo (False→True) en la activación del umbral, es decir, cuando la puntuación (RF-056) pasa a ser igual o superior al umbral de activación del ítem (`engageThreshold`, por defecto 1.0). Para que una misma contracción sostenida no cuente varias repeticiones, tras cada repetición la siguiente solo se habilita cuando la puntuación cae por debajo del umbral de liberación (`releaseThreshold`, por defecto 0.75); la diferencia entre ambos umbrales actúa como histéresis frente al ruido de la detección. El sistema contará las repeticiones por conjunto según los parámetros definidos en el RoutineItem.
+**Descripción:** El sistema debe implementar la lógica de ejercicios de tipo ISOTONIC de forma que cada repetición se contabilice al detectar una transición de borde de estado negativo a positivo (False→True) en la activación del umbral, es decir, cuando la puntuación (RF-056) pasa a ser igual o superior al umbral de activación del ítem (`engageThreshold`, por defecto 0.8). Para que una misma contracción sostenida no cuente varias repeticiones, tras cada repetición la siguiente solo se habilita cuando la puntuación cae por debajo del umbral de liberación (`releaseThreshold`, por defecto 0.6); la diferencia entre ambos umbrales actúa como histéresis frente al ruido de la detección. El sistema contará las repeticiones por conjunto según los parámetros definidos en el RoutineItem.
 
 **US relacionada(s):** US-028, US-031
 

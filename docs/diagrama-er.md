@@ -106,8 +106,8 @@ erDiagram
         Int rest_between_sets "segundos, default 10"
         Boolean strict_mode "default false"
         Boolean allow_skip "default true"
-        Float engage_threshold "nullable — null = valor por defecto de la app (1.0)"
-        Float release_threshold "nullable — null = valor por defecto de la app (0.75)"
+        Float engage_threshold "nullable — null = valor por defecto de la app (0.8)"
+        Float release_threshold "nullable — null = valor por defecto de la app (0.6)"
     }
 
     %% ============================================================
@@ -290,8 +290,8 @@ Representa la instancia de un ejercicio dentro de una rutina específica, con to
 | `rest_between_sets` | `Int` | NOT NULL, default `10` | Tiempo de descanso entre series (en segundos) |
 | `strict_mode` | `Boolean` | NOT NULL, default `false` | Si `true`, exige precisión máxima en el gesto |
 | `allow_skip` | `Boolean` | NOT NULL, default `true` | Permite al paciente omitir el ejercicio |
-| `engage_threshold` | `Float` | nullable, 0.5–1.0 | Umbral de activación como fracción de la puntuación objetivo calibrada: la repetición o el hold se activa con una puntuación igual o superior (RF-057, RF-058); `null` = valor por defecto de la app (1.0) |
-| `release_threshold` | `Float` | nullable, 0.1–0.95, menor que `engage_threshold` | Umbral de liberación en la misma escala: la siguiente repetición se habilita cuando la puntuación cae por debajo; `null` = valor por defecto de la app (0.75) |
+| `engage_threshold` | `Float` | nullable, 0.5–1.0 | Umbral de activación como fracción de la puntuación objetivo calibrada: la repetición o el hold se activa con una puntuación igual o superior (RF-057, RF-058); `null` = valor por defecto de la app (0.8) |
+| `release_threshold` | `Float` | nullable, 0.1–0.95, menor que `engage_threshold` | Umbral de liberación en la misma escala: la siguiente repetición se habilita cuando la puntuación cae por debajo; `null` = valor por defecto de la app (0.6) |
 
 **Relaciones:**
 - Un `RoutineItem` pertenece a **una** `Routine` (N : 1).
@@ -418,7 +418,8 @@ Identifica qué región facial o gesto monitorea el motor de MediaPipe (FaceLand
 | `EYES_INVERSE` | Apertura ocular amplia / elevación de párpados |
 | `BROWS` | Elevación o fruncimiento de las cejas |
 | `JAW` | Movimiento mandibular (apertura y cierre de la boca) |
-| `SMILE` | Sonrisa (cigomático mayor / risorio) |
+| `SMILE` | Sonrisa con los labios cerrados (cigomático mayor / risorio), sin mostrar los dientes |
+| `SMILE_TEETH` | Sonrisa mostrando los dientes (añade el elevador del labio superior) |
 | `KISS` | Gesto de beso (orbicular de los labios) |
 
 ---
