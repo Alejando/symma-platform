@@ -5,8 +5,8 @@ import {
 } from 'class-validator';
 
 /** Mirrors the mobile player defaults, which apply when a threshold is null. */
-export const DEFAULT_ENGAGE_THRESHOLD = 1.0;
-export const DEFAULT_RELEASE_THRESHOLD = 0.75;
+export const DEFAULT_ENGAGE_THRESHOLD = 0.8;
+export const DEFAULT_RELEASE_THRESHOLD = 0.6;
 
 /** The mobile score is capped at 1.0, so a higher engage threshold could never be reached. */
 export const ENGAGE_THRESHOLD_RANGE = { min: 0.5, max: 1.0 } as const;

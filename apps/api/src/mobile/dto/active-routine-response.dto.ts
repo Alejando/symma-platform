@@ -22,7 +22,7 @@ export class ActiveRoutineExerciseDto {
   @ApiProperty({
     required: false,
     description:
-      'Mobile module for strategy selection (SMILE, BROWS, JAW, KISS, EYES, EYES_INVERSE)',
+      'Mobile module for strategy selection (SMILE, SMILE_TEETH, BROWS, JAW, KISS, EYES, EYES_INVERSE)',
   })
   mobileModule: string | null;
 
@@ -64,7 +64,7 @@ export class ActiveRoutineItemDto {
     type: Number,
     nullable: true,
     description:
-      'Fraction of the calibrated target that engages a repetition; null = app default (1.0)',
+      'Fraction of the calibrated target that engages a repetition; null = app default (0.8)',
   })
   engageThreshold: number | null;
 
@@ -72,7 +72,7 @@ export class ActiveRoutineItemDto {
     type: Number,
     nullable: true,
     description:
-      'Fraction of the calibrated target below which a repetition releases; null = app default (0.75)',
+      'Fraction of the calibrated target below which a repetition releases; null = app default (0.6)',
   })
   releaseThreshold: number | null;
 

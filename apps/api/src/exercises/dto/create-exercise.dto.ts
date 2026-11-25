@@ -30,6 +30,7 @@ const MOBILE_MODULE_VALUES: MobileModule[] = [
   'BROWS',
   'JAW',
   'SMILE',
+  'SMILE_TEETH',
   'KISS',
 ];
 const MOBILE_SUPPORTED_TYPES: ExerciseType[] = ['ISOTONIC', 'ISOMETRIC'];

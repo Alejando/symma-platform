@@ -133,7 +133,7 @@ describe('Routine item thresholds (e2e)', () => {
     const response = await fixtures.http
       .put(`/api/v1/routines/${(created.body as RoutineBody).id}`)
       .set(...bearer(owner.token))
-      .send({ items: [item({ engageThreshold: 0.7 })] })
+      .send({ items: [item({ engageThreshold: 0.55 })] })
       .expect(400);
 
     expect((response.body as { message: string[] }).message).toEqual([

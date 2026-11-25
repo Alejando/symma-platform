@@ -31,7 +31,7 @@ describe('Routine item thresholds validation', () => {
     ['null', { engageThreshold: null, releaseThreshold: null }],
     ['ordered', { engageThreshold: 0.9, releaseThreshold: 0.7 }],
     ['only engage, above the default release', { engageThreshold: 0.8 }],
-    ['only release, below the default engage', { releaseThreshold: 0.9 }],
+    ['only release, below the default engage', { releaseThreshold: 0.7 }],
     ['the range limits', { engageThreshold: 1.0, releaseThreshold: 0.95 }],
   ])('accepts thresholds %s', async (_case, thresholds) => {
     expect(await failedConstraints(thresholds)).toEqual([]);
@@ -68,7 +68,7 @@ describe('Routine item thresholds validation', () => {
   );
 
   it('rejects an engage threshold at or below the default release', async () => {
-    expect(await failedConstraints({ engageThreshold: 0.75 })).toEqual([
+    expect(await failedConstraints({ engageThreshold: 0.6 })).toEqual([
       'engageThreshold:releasesBelowEngage',
     ]);
   });
